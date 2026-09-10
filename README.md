@@ -130,13 +130,8 @@ cd Frontend-SIGMA
 # 2. Install dependencies
 npm install
 
-# 3. Konfigurasi Environment Variables
-# Buat file .env.development untuk lokal dan .env.production untuk rilis server
-```
-
-### Konfigurasi `.env.development`:
-```env
-VITE_API_BASE_URL=http://localhost:8080
+# 3. Salin konfigurasi environment dari template .env.example
+cp .env.example .env.development
 ```
 
 ### Perintah Pengerjaan (Scripts):

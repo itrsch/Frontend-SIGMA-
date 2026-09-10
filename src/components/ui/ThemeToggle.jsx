@@ -1,5 +1,19 @@
+/**
+ * @file ThemeToggle.jsx
+ * @description Komponen UI Kit Tombol Switcher Tema (Light & Dark Mode)
+ * Sistem Monitoring Ruang Server RS Citra Husada.
+ * 
+ * Mengalihkan tema aktif antara mode terang (Matahari) dan mode gelap (Bulan).
+ */
+
 import { useTheme } from '../../hooks/useTheme';
 
+/**
+ * Komponen Tombol Toggle Tema.
+ * 
+ * @param {Object} props - React props
+ * @param {string} [props.className=''] - Custom Tailwind CSS classes
+ */
 export const ThemeToggle = ({ className = '' }) => {
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';

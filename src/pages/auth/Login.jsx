@@ -1,3 +1,13 @@
+/**
+ * @file Login.jsx
+ * @description Halaman Autentikasi Pengguna (Login Page)
+ * Sistem Monitoring Ruang Server RS Citra Husada.
+ * 
+ * Mengikuti wireframe resmi (Layout 2 Kolom: Kiri Visual Radar SonarGrid, Kanan Card Login),
+ * input NIK Karyawan & Password, integrasi Sonner toast notifications,
+ * penanganan Rate Limit (HTTP 429) hitung mundur live, serta pilihan Masuk Mode Guest / Tamu.
+ */
+
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
@@ -6,10 +16,15 @@ import { PasswordInput } from '../../components/ui/PasswordInput';
 import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
+import { GradientWave } from '../../components/ui/GradientWave';
 import { ApiError } from '../../services/api/apiClient';
 import { showErrorToast, showSuccessToast } from '../../utils/toast';
 
-// Helper function to format seconds into MM:SS
+/**
+ * Helper pengubah format detik menjadi string Menit:Detik (MM:SS)
+ * @param {number} totalSeconds - Total sisa detik
+ * @returns {string} String waktu terformat (contoh: "04:59")
+ */
 const formatTime = (totalSeconds) => {
   if (totalSeconds <= 0) return '00:00';
   const minutes = Math.floor(totalSeconds / 60);
@@ -25,20 +40,20 @@ export const Login = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [lockoutSeconds, setLockoutSeconds] = useState(0);
 
-  const { login, isAuthenticated } = useAuth();
+  const { login, loginAsGuest, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   const from = location.state?.from?.pathname || '/dashboard';
 
-  // Redirect if already authenticated
+  // Alihkan pengguna jika sudah terautentikasi
   useEffect(() => {
     if (isAuthenticated) {
       navigate(from, { replace: true });
     }
   }, [isAuthenticated, navigate, from]);
 
-  // Live countdown timer effect for HTTP 429 Rate Limiting
+  // Effect hitung mundur live untuk HTTP 429 Rate Limiting
   useEffect(() => {
     if (lockoutSeconds <= 0) return;
 
@@ -55,6 +70,10 @@ export const Login = () => {
     return () => clearInterval(interval);
   }, [lockoutSeconds]);
 
+  /**
+   * Validasi client-side untuk input NIK Karyawan & Password.
+   * @returns {boolean} True jika validasi sukses
+   */
   const validate = () => {
     const errors = {};
     if (!nik.trim()) {
@@ -67,6 +86,20 @@ export const Login = () => {
     return Object.keys(errors).length === 0;
   };
 
+  /**
+   * Handler login sebagai Guest / Tamu tanpa perlu mengisi NIK & Password.
+   */
+  const handleGuestLogin = () => {
+    loginAsGuest();
+    showSuccessToast('Masuk dalam Mode Guest / Tamu (Akses Terbatas)', 'Mode Guest Active');
+    navigate('/dashboard', { replace: true });
+  };
+
+  /**
+   * Handler submit form login NIK Karyawan & Password.
+   * 
+   * @param {React.FormEvent} e - Form event
+   */
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -107,7 +140,7 @@ export const Login = () => {
           errorMessage = 'Akun Anda tidak memiliki hak akses.';
           errorTitle = 'Akses Ditolak';
         } else if (err.status === 429) {
-          // Extract exact remaining seconds returned by Go backend rate limiter
+          // Ambil sisa detik terkunci dari response backend Go rate limiter
           const retrySeconds = err.data?.retry_after_seconds || 300;
           setLockoutSeconds(retrySeconds);
 
@@ -140,34 +173,43 @@ export const Login = () => {
   const isFormDisabled = isSubmitting || lockoutSeconds > 0;
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center p-6 md:p-12 relative bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-300">
+    <div className="min-h-screen w-full relative flex items-center justify-center p-6 md:p-12 overflow-hidden bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-300">
+      {/* Full Screen WebGL GradientWave Background */}
+      <GradientWave
+        colors={['#0284c7', '#0f172a', '#0369a1', '#1e293b', '#38bdf8', '#0f172a']}
+        isPlaying={true}
+        shadowPower={6}
+        deform={{ incline: 0.4, noiseAmp: 220, noiseFlow: 4 }}
+        className="fixed inset-0 w-full h-full z-0 pointer-events-none"
+      />
+
       {/* Theme Switcher Toggle */}
-      <div className="absolute top-6 right-6 z-10">
+      <div className="absolute top-6 right-6 z-20">
         <ThemeToggle />
       </div>
 
-      <div className="w-full max-w-6xl grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center">
-        {/* LEFT SECTION — Visual & Information */}
-        <div className="md:col-span-7 flex flex-col justify-between min-h-[320px] md:min-h-[420px] pr-0 md:pr-6">
-          <div className="flex items-center gap-3">
-            <span className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+      <div className="relative z-10 w-full max-w-6xl grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center">
+        {/* LEFT SECTION — Information Text without Border/Box Container */}
+        <div className="md:col-span-7 flex flex-col justify-between p-4 sm:p-6 select-none">
+          <div className="flex items-center gap-3 mb-10">
+            <span className="text-xl font-bold tracking-tight text-white drop-shadow-md">
               RS Citra Husada
             </span>
           </div>
 
-          <div className="mt-8 md:mt-16 mb-4">
-            <h1 className="text-3xl sm:text-4xl md:text-6xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight leading-tight mb-22">
+          <div className="my-6 md:my-12">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight leading-tight mb-4 drop-shadow-lg">
               Server Monitoring System
             </h1>
-            <p className="text-base sm:text-lg text-slate-600 dark:text-slate-400 max-w-lg leading-relaxed">
-              Monitoring kondisi ruang server secara real-time.
+            <p className="text-sm sm:text-base text-slate-200 max-w-lg leading-relaxed drop-shadow-md">
+              Monitoring kondisi parameter ruang server RS Citra Husada secara real-time
             </p>
           </div>
         </div>
 
         {/* RIGHT SECTION — Login Card */}
         <div className="md:col-span-5 flex justify-center md:justify-end w-full">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 sm:p-10 shadow-xl dark:shadow-slate-950/80 backdrop-blur-xl transition-colors duration-300">
+          <div className="w-full max-w-md bg-white/95 dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800/90 rounded-3xl p-8 sm:p-10 shadow-2xl backdrop-blur-2xl transition-colors duration-300">
             <div className="mb-6 text-left">
               <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight mb-1">
                 MASUK
@@ -180,6 +222,19 @@ export const Login = () => {
             {/* Live Lockout Countdown Banner */}
             {lockoutSeconds > 0 && (
               <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs leading-relaxed flex items-center gap-3 mb-5 animate-pulse">
+                <svg
+                  className="w-5 h-5 flex-shrink-0"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2"
+                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 9 0 0118 0z"
+                  />
+                </svg>
                 <div>
                   <div className="font-bold text-amber-700 dark:text-amber-300">
                     Akses Login Terkunci
@@ -279,6 +334,20 @@ export const Login = () => {
                   : 'MASUK'}
               </Button>
             </form>
+
+            <div className="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800 text-center">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
+                Ingin melihat monitoring umum tanpa login?
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handleGuestLogin}
+                className="w-full text-xs py-3"
+              >
+                Masuk sebagai Guest / Tamu
+              </Button>
+            </div>
           </div>
         </div>
       </div>

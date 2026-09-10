@@ -1,3 +1,23 @@
+/**
+ * @file Button.jsx
+ * @description Komponen UI Kit Button Reusable
+ * Sistem Monitoring Ruang Server RS Citra Husada.
+ * 
+ * Mendukung varian ('primary', 'secondary', 'danger'), state loading (spinner), dan state disabled.
+ */
+
+/**
+ * Komponen Reusable Button.
+ * 
+ * @param {Object} props - React props
+ * @param {React.ReactNode} props.children - Teks atau ikon dalam tombol
+ * @param {('button'|'submit'|'reset')} [props.type='button'] - Tipe elemen tombol
+ * @param {('primary'|'secondary'|'danger')} [props.variant='primary'] - Varian gaya warna
+ * @param {boolean} [props.isLoading=false] - Indikator pemrosesan (spinner)
+ * @param {boolean} [props.disabled=false] - State nonaktifkan tombol
+ * @param {string} [props.className=''] - Custom Tailwind CSS classes
+ * @param {Function} [props.onClick] - Event handler saat tombol diklik
+ */
 export const Button = ({
   children,
   type = 'button',

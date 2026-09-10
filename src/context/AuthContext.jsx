@@ -1,14 +1,35 @@
+/* eslint-disable react-refresh/only-export-components */
+/**
+ * @file AuthContext.jsx
+ * @description Context Provider Autentikasi & Pengelolaan Sesi Pengguna
+ * Sistem Monitoring Ruang Server RS Citra Husada.
+ * 
+ * Mengelola state token JWT, profil pengguna terautentikasi, mode Guest/Tamu,
+ * serta registrasi callback otomatis saat token kadaluarsa (HTTP 401).
+ */
+
 import { createContext, useState, useEffect, useCallback } from 'react';
 import { authService } from '../services/auth/authService';
 import { setUnauthorizedCallback } from '../services/api/apiClient';
+import { ROLES, hasMenuPermission } from '../constants/permissions';
 
 export const AuthContext = createContext(null);
 
+/**
+ * Provider komponen autentikasi global aplikasi.
+ * 
+ * @param {Object} props - React props
+ * @param {React.ReactNode} props.children - Child components
+ */
 export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(() => authService.getToken());
   const [user, setUser] = useState(() => authService.getCurrentUser());
   const [loading] = useState(false);
 
+  /**
+   * Fungsi Logout pengguna dari sistem.
+   * Membersihkan storage lokal dan mengosongkan state token & user.
+   */
   const logout = useCallback(() => {
     authService.logout();
     setUser(null);
@@ -16,12 +37,19 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    // Register 401 callback to automatically trigger logout when session expires
+    // Daftarkan callback 401 ke apiClient agar otomatis logout saat sesi kadaluarsa
     setUnauthorizedCallback(() => {
       logout();
     });
   }, [logout]);
 
+  /**
+   * Mengautentikasi pengguna menggunakan NIK Karyawan & Password via API Backend.
+   * 
+   * @param {string} nik - NIK Karyawan
+   * @param {string} password - Password akun
+   * @returns {Promise<Object>} Response data autentikasi (token, user, message)
+   */
   const login = async (nik, password) => {
     const response = await authService.login(nik, password);
     setToken(response.token);
@@ -29,6 +57,28 @@ export const AuthProvider = ({ children }) => {
     return response;
   };
 
+  /**
+   * Mengaktifkan Mode Sesi Guest / Tamu tanpa perlu login NIK.
+   * Pengguna diberikan role 'Guest / Tamu' untuk melihat dashboard umum terbatas.
+   */
+  const loginAsGuest = useCallback(() => {
+    const guestUser = {
+      nik: 'GUEST',
+      nama: 'Tamu / Guest',
+      role: ROLES.GUEST,
+      isGuest: true,
+    };
+    setUser(guestUser);
+    setToken('guest-demo-token');
+    authService.logout(); // Clear real JWT storage
+  }, []);
+
+  /**
+   * Memeriksa apakah pengguna memiliki salah satu role yang diizinkan.
+   * 
+   * @param {...string} allowedRoles - Daftar role yang diperbolehkan
+   * @returns {boolean} True jika role sesuai
+   */
   const hasRole = useCallback(
     (...allowedRoles) => {
       if (!user || !user.role) return false;
@@ -38,15 +88,32 @@ export const AuthProvider = ({ children }) => {
     [user]
   );
 
+  /**
+   * Memeriksa apakah role pengguna aktif memiliki izin mengakses kunci menu tertentu.
+   * 
+   * @param {string} menuKey - Kunci nama menu (contoh: 'dashboard', 'sensors', 'reports')
+   * @returns {boolean} True jika diizinkan
+   */
+  const canAccessMenu = useCallback(
+    (menuKey) => {
+      const activeRole = user ? user.role : ROLES.GUEST;
+      return hasMenuPermission(activeRole, menuKey);
+    },
+    [user]
+  );
+
   const value = {
     user,
-    role: user ? user.role : null,
+    role: user ? user.role : ROLES.GUEST,
     token,
-    isAuthenticated: Boolean(token && user),
+    isAuthenticated: Boolean(user),
+    isGuest: user?.isGuest || user?.role === ROLES.GUEST,
     loading,
     login,
+    loginAsGuest,
     logout,
     hasRole,
+    canAccessMenu,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -4,7 +4,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { Login } from './pages/auth/Login';
-import { DashboardPlaceholder } from './pages/DashboardPlaceholder';
+import { Dashboard } from './pages/dashboard/Dashboard';
 import { Unauthorized } from './pages/Unauthorized';
 
 function App() {
@@ -17,9 +17,9 @@ function App() {
             {/* Public Login Route */}
             <Route path="/login" element={<Login />} />
 
-            {/* Protected Routes */}
+            {/* Dashboard & Protected Routes */}
             <Route element={<ProtectedRoute />}>
-              <Route path="/dashboard" element={<DashboardPlaceholder />} />
+              <Route path="/dashboard" element={<Dashboard />} />
             </Route>
 
             {/* 403 Forbidden Route */}
