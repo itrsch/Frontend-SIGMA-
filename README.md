@@ -1,10 +1,10 @@
-# 🖥️ Frontend SIGMA — Sistem Monitoring Ruang Server
+# Frontend SIGMA — Sistem Monitoring Ruang Server
 > **RS Citra Husada Server Room Monitoring System**  
 > Tech Stack: React (Vite) + JavaScript + Tailwind CSS v4 + Sonner
 
 ---
 
-## 📌 1. Panduan Strategi & Cabang Git (Git Branching Strategy)
+## 1. Panduan Strategi & Cabang Git (Git Branching Strategy)
 
 Proyek ini menggunakan 3 cabang (*branch*) utama untuk menjaga stabilitas kode antara lingkungan pengembangan (*development*) dan lingkungan produksi (*production*):
 
@@ -18,17 +18,17 @@ Proyek ini menggunakan 3 cabang (*branch*) utama untuk menjaga stabilitas kode a
        [main]   ── (Production Ready Code)
 ```
 
-### 🌳 Deskripsi & Peruntukan Branch
+### Deskripsi & Peruntukan Branch
 
 | Nama Branch | Peruntukan & Tanggung Jawab | Aturan Akses |
 |---|---|---|
-| 🟢 **`main`** | **Production Branch**. Berisi kode stabil yang siap di-deploy ke server live RS Citra Husada. | Dilarang *commit* langsung. Hanya menerima gabungan (*merge*) dari `Development` melalui Pull Request (PR). |
-| 🟡 **`Development`** | **Integration / Staging Branch**. Tempat penggabungan seluruh fitur yang telah selesai diuji sebelum naik ke `main`. | Digunakan untuk pengujian integrasi REST API backend. |
-| 🔵 **`Dimas`** | **Feature & Developer Branch**. Cabang pengerjaan harian khusus oleh pengembang (Dimas). | Tempat membuat fitur baru, perbaikan bug, dan penyesuaian UI. |
+| **`main`** | **Production Branch**. Berisi kode stabil yang siap di-deploy ke server live RS Citra Husada. | Dilarang *commit* langsung. Hanya menerima gabungan (*merge*) dari `Development` melalui Pull Request (PR). |
+| **`Development`** | **Integration / Staging Branch**. Tempat penggabungan seluruh fitur yang telah selesai diuji sebelum naik ke `main`. | Digunakan untuk pengujian integrasi REST API backend. |
+| **`Dimas`** | **Feature & Developer Branch**. Cabang pengerjaan harian khusus oleh pengembang (Dimas). | Tempat membuat fitur baru, perbaikan bug, dan penyesuaian UI. |
 
 ---
 
-## 🔄 2. Alur Kerja Kolaborasi Harian (Daily Workflow)
+## 2. Alur Kerja Kolaborasi Harian (Daily Workflow)
 
 ### Langkah 1: Memulai Pekerjaan Harian
 Sebelum mulai menulis kode baru, pastikan branch `Dimas` selalu diperbarui dengan kode terbaru dari `Development`:
@@ -59,7 +59,7 @@ git add .
 git commit -m "feat: tambahkan fitur rate limit countdown pada halaman login"
 ```
 
-#### 🏷️ Standar Awalan Pesan Commit:
+#### Standar Awalan Pesan Commit:
 * `feat:` — Menambahkan fitur baru (contoh: `feat: integrasi sonner toast`).
 * `fix:` — Memperbaiki bug (contoh: `fix: perbaiki payload nik pada login service`).
 * `style:` — Penyesuaian tampilan/Tailwind (contoh: `style: refactor login card ke tailwind css`).
@@ -93,7 +93,7 @@ Ketika semua fitur pada `Development` telah diuji dan siap di-deploy ke server R
 
 ---
 
-## 🛠️ 3. Panduan Penanganan Konflik (Handling Merge Conflicts)
+## 3. Panduan Penanganan Konflik (Handling Merge Conflicts)
 
 Jika terjadi bentrokan kode (*conflict*) saat melakukan merge dari `Development` ke `Dimas`:
 
@@ -114,7 +114,7 @@ git push origin Dimas
 
 ---
 
-## 🚀 4. Cara Menjalankan Proyek (Setup & Execution)
+## 4. Cara Menjalankan Proyek (Setup & Execution)
 
 ### Prasyarat:
 * Node.js versi 18+ atau yang lebih baru
@@ -145,7 +145,7 @@ cp .env.example .env.development
 
 ---
 
-## 🛡️ 5. Pemeriksaan Kualitas Sebelum PR (Pre-PR Quality Checklist)
+## 5. Pemeriksaan Kualitas Sebelum PR (Pre-PR Quality Checklist)
 
 Sebelum melakukan Pull Request ke `Development` atau `main`, pastikan:
 - [ ] Menjalankan `npm run lint` dan hasil 0 error.
