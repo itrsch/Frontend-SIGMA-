@@ -29,13 +29,13 @@ export const Button = ({
   ...props
 }) => {
   const baseClasses =
-    'inline-flex items-center justify-center px-5 py-3 rounded-xl font-semibold text-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 active:scale-[0.98] disabled:opacity-60 disabled:pointer-events-none disabled:transform-none';
+    'inline-flex items-center justify-center px-4 py-2.5 rounded-lg font-semibold text-xs transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 active:scale-[0.98] disabled:opacity-60 disabled:pointer-events-none disabled:transform-none';
 
   const variants = {
     primary:
-      'bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-600/30 focus:ring-indigo-500',
+      'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm focus:ring-indigo-500',
     danger:
-      'bg-red-600 hover:bg-red-700 text-white shadow-lg shadow-red-600/30 focus:ring-red-500',
+      'bg-red-600 hover:bg-red-700 text-white shadow-sm focus:ring-red-500',
     secondary:
       'bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 focus:ring-slate-400',
   };
@@ -50,7 +50,7 @@ export const Button = ({
     >
       {isLoading ? (
         <span className="flex items-center gap-2">
-          <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+          <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
           <span>Memproses...</span>
         </span>
       ) : (

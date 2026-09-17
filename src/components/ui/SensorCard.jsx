@@ -1,16 +1,16 @@
 /**
  * @file SensorCard.jsx
- * @description Komponen UI Kit Sensor Card Generic Reusable
+ * @description Komponen UI Kit Sensor Card Generic Reusable (Ultra-Compact)
  * Sistem Monitoring Ruang Server RS Citra Husada.
  * 
- * Digunakan untuk menampilkan telemetri 6 parameter utama sensor ruang server
- * (Suhu, Kelembapan, Smoke/Asap, Pintu, Getaran, Kebocoran Air).
+ * Didesain ultra-kompak untuk 6 sensor sejajar lurus horizontal (1 baris)
+ * dengan badge status ringkas, title truncate, & layout presisi.
  */
 
 import { Badge } from './Badge';
 
 /**
- * Komponen Reusable Card Sensor.
+ * Komponen Reusable Card Sensor Ultra-Kompak.
  * 
  * @param {Object} props - React props
  * @param {string} props.title - Judul parameter sensor (contoh: "1. Suhu (Temperature)")
@@ -34,44 +34,49 @@ export const SensorCard = ({
 }) => {
   return (
     <div
-      className={`p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-all flex flex-col justify-between ${className}`}
+      className={`p-3.5 sm:p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-all flex flex-col justify-between min-w-0 ${className}`}
     >
-      <div className="flex items-start justify-between mb-4">
-        <div className="flex items-center gap-3">
-          {icon && (
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-              {icon}
-            </div>
-          )}
-          <div>
-            <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-              {title}
-            </h3>
-            {threshold && (
-              <span className="text-xs text-slate-400 dark:text-slate-500">
-                Ambang: {threshold}
-              </span>
-            )}
+      {/* Top Header: Icon + Badge Status */}
+      <div className="flex items-center justify-between gap-1.5 mb-2.5">
+        {icon ? (
+          <div className="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center flex-shrink-0">
+            {icon}
           </div>
-        </div>
-        <Badge status={status}>{status}</Badge>
+        ) : (
+          <div />
+        )}
+        <Badge status={status} className="flex-shrink-0 text-[10px] sm:text-[11px] px-2 py-0.5" />
       </div>
 
-      <div className="my-2">
-        <div className="flex items-baseline gap-1.5">
-          <span className="text-3xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">
+      {/* Middle Section: Title & Threshold */}
+      <div className="mb-2 min-w-0">
+        <h3 className="text-xs xl:text-[13px] font-bold text-slate-800 dark:text-slate-200 truncate leading-snug" title={title}>
+          {title}
+        </h3>
+        {threshold && (
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate leading-none mt-1" title={`Ambang: ${threshold}`}>
+            Ambang: <span className="font-mono text-slate-500 dark:text-slate-400">{threshold}</span>
+          </p>
+        )}
+      </div>
+
+      {/* Main Value & Unit */}
+      <div className="my-1">
+        <div className="flex items-baseline gap-1.5 flex-wrap">
+          <span className="text-xl xl:text-2xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight leading-none">
             {value}
           </span>
           {unit && (
-            <span className="text-sm font-medium text-slate-500 dark:text-slate-400">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
               {unit}
             </span>
           )}
         </div>
       </div>
 
+      {/* Footer: Last Updated */}
       {lastUpdated && (
-        <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs text-slate-400 dark:text-slate-500">
+        <div className="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500">
           <span>Diperbarui</span>
           <span className="font-mono">{lastUpdated}</span>
         </div>

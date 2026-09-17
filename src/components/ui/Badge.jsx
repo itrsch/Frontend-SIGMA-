@@ -7,7 +7,7 @@
  */
 
 /**
- * Komponen Badge Indikator Status.
+ * Komponen Badge Indikator Status (Crisp Enterprise Tag).
  * 
  * @param {Object} props - React props
  * @param {React.ReactNode} [props.children] - Teks khusus dalam badge
@@ -26,9 +26,9 @@ export const Badge = ({ children, status = 'NORMAL', className = '' }) => {
 
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ${currentStyle} ${className}`}
+      className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold border ${currentStyle} ${className}`}
     >
-      <span className="w-1.5 h-1.5 rounded-full bg-current mr-1.5 animate-pulse" />
+      <span className="w-1.5 h-1.5 rounded-full bg-current mr-1.5 animate-pulse flex-shrink-0" />
       {children || status}
     </span>
   );
