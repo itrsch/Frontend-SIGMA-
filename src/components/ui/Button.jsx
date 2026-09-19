@@ -33,9 +33,9 @@ export const Button = ({
 
   const variants = {
     primary:
-      'bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm focus:ring-indigo-500',
+      'bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white shadow-md border border-slate-700/60 focus:ring-slate-500',
     danger:
-      'bg-red-600 hover:bg-red-700 text-white shadow-sm focus:ring-red-500',
+      'bg-rose-700 hover:bg-rose-800 active:bg-rose-900 text-white shadow-sm focus:ring-rose-500',
     secondary:
       'bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 focus:ring-slate-400',
   };

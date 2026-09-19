@@ -2,10 +2,6 @@
  * @file Login.jsx
  * @description Halaman Autentikasi Pengguna (Login Page)
  * Sistem Monitoring Ruang Server RS Citra Husada.
- * 
- * Mengikuti wireframe resmi (Layout 2 Kolom: Kiri Visual Radar SonarGrid, Kanan Card Login),
- * input NIK Karyawan & Password, integrasi Sonner toast notifications,
- * penanganan Rate Limit (HTTP 429) hitung mundur live, serta pilihan Masuk Mode Guest / Tamu.
  */
 
 import { useState, useEffect } from 'react';
@@ -16,9 +12,10 @@ import { PasswordInput } from '../../components/ui/PasswordInput';
 import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
-import { GradientWave } from '../../components/ui/GradientWave';
+import { BackgroundSlider } from '../../components/auth/BackgroundSlider';
 import { ApiError } from '../../services/api/apiClient';
 import { showErrorToast, showSuccessToast } from '../../utils/toast';
+import logoImg from '../../assets/images/media_1789701912967.png';
 
 /**
  * Helper pengubah format detik menjadi string Menit:Detik (MM:SS)
@@ -173,57 +170,56 @@ export const Login = () => {
   const isFormDisabled = isSubmitting || lockoutSeconds > 0;
 
   return (
-    <div className="min-h-screen w-full relative flex items-center justify-center p-6 md:p-12 overflow-hidden bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-300">
-      {/* Full Screen WebGL GradientWave Background */}
-      <GradientWave
-        colors={['#0284c7', '#0f172a', '#0369a1', '#1e293b', '#38bdf8', '#0f172a']}
-        isPlaying={true}
-        shadowPower={6}
-        deform={{ incline: 0.4, noiseAmp: 220, noiseFlow: 4 }}
-        className="fixed inset-0 w-full h-full z-0 pointer-events-none"
-      />
+    <div className="relative min-h-screen w-full flex flex-col justify-between p-6 md:px-12 md:py-8 overflow-hidden text-slate-900 dark:text-slate-100 transition-colors duration-300">
+      {/* Full Screen Auto-Slideshow Background */}
+      <BackgroundSlider />
 
-      {/* Theme Switcher Toggle */}
-      <div className="absolute top-6 right-6 z-20">
-        <ThemeToggle />
-      </div>
-
-      <div className="relative z-10 w-full max-w-6xl grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center">
-        {/* LEFT SECTION — Information Text without Border/Box Container */}
-        <div className="md:col-span-7 flex flex-col justify-between p-4 sm:p-6 select-none">
-          <div className="flex items-center gap-3 mb-10">
-            <span className="text-xl font-bold tracking-tight text-white drop-shadow-md">
-              RS Citra Husada
-            </span>
-          </div>
-
-          <div className="my-6 md:my-12">
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight leading-tight mb-4 drop-shadow-lg">
-              Server Monitoring System
-            </h1>
-            <p className="text-sm sm:text-base text-slate-200 max-w-lg leading-relaxed drop-shadow-md">
-              Monitoring kondisi parameter ruang server RS Citra Husada secara real-time
-            </p>
-          </div>
+      {/* 1. TOP HEADER ROW — Logo & RS Name (Kiri) & Theme Toggle (Kanan) Sejajar Presisi */}
+      <header className="relative z-20 w-full max-w-6xl mx-auto flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <img
+            src={logoImg}
+            alt="RS Citra Husada Logo"
+            className="h-9 sm:h-11 w-auto object-contain drop-shadow-sm"
+          />
+          <span className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white drop-shadow-sm transition-colors duration-300">
+            RS Citra Husada
+          </span>
         </div>
 
-        {/* RIGHT SECTION — Login Card */}
+        {/* Theme Switcher Toggle (Sejajar sempurna dengan Logo & Nama RS) */}
+        <ThemeToggle />
+      </header>
+
+      {/* 2. MAIN CONTENT GRID — Teks Utama di Tengah & Form Login Compact */}
+      <main className="relative z-10 w-full max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center my-auto py-6">
+        {/* LEFT SECTION — Title & Description di Tengah-tengah */}
+        <div className="md:col-span-7 flex flex-col justify-center text-left select-none py-4">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight mb-4 drop-shadow-md transition-colors duration-300">
+            Server Monitoring System
+          </h1>
+          <p className="text-sm sm:text-base text-slate-700 dark:text-slate-200 max-w-lg leading-relaxed drop-shadow-sm transition-colors duration-300">
+            Monitoring kondisi parameter ruang server RS Citra Husada secara real-time
+          </p>
+        </div>
+
+        {/* RIGHT SECTION — Form Login Card Compact */}
         <div className="md:col-span-5 flex justify-center md:justify-end w-full">
-          <div className="w-full max-w-md bg-white/95 dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800/90 rounded-3xl p-8 sm:p-10 shadow-2xl backdrop-blur-2xl transition-colors duration-300">
-            <div className="mb-6 text-left">
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight mb-1">
+          <div className="w-full max-w-[340px] sm:max-w-[350px] bg-white/95 dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800/90 rounded-3xl p-5 sm:p-6 shadow-2xl backdrop-blur-2xl transition-colors duration-300">
+            <div className="mb-4 text-left">
+              <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight mb-1">
                 MASUK
               </h2>
-              <p className="text-sm text-slate-600 dark:text-slate-400">
+              <p className="text-xs text-slate-600 dark:text-slate-400">
                 Silakan masukkan NIK Karyawan Anda
               </p>
             </div>
 
             {/* Live Lockout Countdown Banner */}
             {lockoutSeconds > 0 && (
-              <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs leading-relaxed flex items-center gap-3 mb-5 animate-pulse">
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs leading-relaxed flex items-center gap-2.5 mb-4 animate-pulse">
                 <svg
-                  className="w-5 h-5 flex-shrink-0"
+                  className="w-4 h-4 flex-shrink-0"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -251,7 +247,7 @@ export const Login = () => {
             )}
 
             {/* Login Form */}
-            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5">
               <FormField label="NIK Karyawan" htmlFor="nik" required error={fieldErrors.nik}>
                 <Input
                   id="nik"
@@ -327,7 +323,7 @@ export const Login = () => {
                 variant="primary"
                 isLoading={isSubmitting}
                 disabled={isFormDisabled}
-                className="w-full mt-2 py-3.5"
+                className="w-full mt-1 py-2.5"
               >
                 {lockoutSeconds > 0
                   ? `Terkunci (${formatTime(lockoutSeconds)})`
@@ -335,22 +331,29 @@ export const Login = () => {
               </Button>
             </form>
 
-            <div className="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800 text-center">
-              <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
+            <div className="mt-4 pt-3.5 border-t border-slate-200 dark:border-slate-800 text-center">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-2">
                 Ingin melihat monitoring umum tanpa login?
               </p>
               <Button
                 type="button"
                 variant="secondary"
                 onClick={handleGuestLogin}
-                className="w-full text-xs py-3"
+                className="w-full text-xs py-2"
               >
                 Masuk sebagai Guest / Tamu
               </Button>
             </div>
           </div>
         </div>
-      </div>
+      </main>
+
+      {/* 3. FOOTER COPYRIGHT — Mentok di Paling Bawah Layar di Bawah Form Login */}
+      <footer className="relative z-10 w-full max-w-6xl mx-auto text-center md:text-left pt-4 select-none">
+        <div className="text-xs font-medium text-slate-600 dark:text-slate-400 tracking-wide drop-shadow-sm">
+          © 2026 Tim 2 SIGMA IoT RS Citra Husada v1.0
+        </div>
+      </footer>
     </div>
   );
 };

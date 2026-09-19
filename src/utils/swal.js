@@ -10,13 +10,13 @@ const getSwalConfig = () => {
   return {
     background: isDark ? '#1e293b' : '#ffffff',
     color: isDark ? '#f8fafc' : '#0f172a',
-    confirmButtonColor: '#4f46e5',
+    confirmButtonColor: '#1e293b',
     cancelButtonColor: '#ef4444',
     customClass: {
       popup: 'rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl font-sans',
       title: 'text-xl font-bold',
       htmlContainer: 'text-sm text-slate-600 dark:text-slate-300',
-      confirmButton: 'px-5 py-2.5 rounded-xl font-medium text-white shadow-lg focus:outline-none focus:ring-2 focus:ring-indigo-500',
+      confirmButton: 'px-5 py-2.5 rounded-xl font-medium text-white bg-slate-800 hover:bg-slate-900 shadow-lg focus:outline-none focus:ring-2 focus:ring-slate-500',
       cancelButton: 'px-5 py-2.5 rounded-xl font-medium text-white shadow-lg focus:outline-none focus:ring-2 focus:ring-red-500',
     },
   };
