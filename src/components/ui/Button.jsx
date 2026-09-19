@@ -33,11 +33,11 @@ export const Button = ({
 
   const variants = {
     primary:
-      'bg-slate-800 hover:bg-slate-900 active:bg-slate-950 text-white shadow-md border border-slate-700/60 focus:ring-slate-500',
-    danger:
-      'bg-rose-700 hover:bg-rose-800 active:bg-rose-900 text-white shadow-sm focus:ring-rose-500',
+      'bg-slate-900 hover:bg-slate-800 active:bg-black text-white border border-slate-900 shadow-sm focus:ring-slate-900 dark:bg-slate-100 dark:hover:bg-white dark:active:bg-slate-200 dark:text-slate-900 dark:border-slate-100 dark:focus:ring-slate-300',
     secondary:
-      'bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 focus:ring-slate-400',
+      'bg-slate-200 hover:bg-slate-300 active:bg-slate-400 text-slate-800 border border-slate-300/80 focus:ring-slate-400 dark:bg-slate-800 dark:hover:bg-slate-700 dark:active:bg-slate-900 dark:text-slate-100 dark:border-slate-700/80 dark:focus:ring-slate-500',
+    danger:
+      'bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white shadow-sm focus:ring-rose-500 dark:bg-rose-600 dark:hover:bg-rose-500 dark:text-white dark:focus:ring-rose-400',
   };
 
   return (
@@ -50,7 +50,7 @@ export const Button = ({
     >
       {isLoading ? (
         <span className="flex items-center gap-2">
-          <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+          <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
           <span>Memproses...</span>
         </span>
       ) : (

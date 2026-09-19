@@ -8,9 +8,7 @@ import { useState, useEffect } from 'react';
 import bg1 from '../../assets/images/depan-rs.png';
 import bg2 from '../../assets/images/patung-rs.png';
 
-/**
- * Array 2 gambar background utama RS Citra Husada
- */
+
 const backgrounds = [
   bg1,
   bg2,

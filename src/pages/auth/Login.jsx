@@ -198,7 +198,7 @@ export const Login = () => {
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight mb-4 drop-shadow-md transition-colors duration-300">
             Server Monitoring System
           </h1>
-          <p className="text-sm sm:text-base text-slate-700 dark:text-slate-200 max-w-lg leading-relaxed drop-shadow-sm transition-colors duration-300">
+          <p className="text-sm sm:text-base text-slate-700 dark:text-slate-200 max-w-2xl whitespace-nowrap leading-relaxed drop-shadow-sm transition-colors duration-300">
             Monitoring kondisi parameter ruang server RS Citra Husada secara real-time
           </p>
         </div>

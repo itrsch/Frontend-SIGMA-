@@ -10,7 +10,7 @@ import { Unauthorized } from './pages/Unauthorized';
 function App() {
   return (
     <ThemeProvider>
-      <Toaster richColors position="top-right" closeButton />
+      <Toaster richColors position="top-center" closeButton />
       <BrowserRouter>
         <AuthProvider>
           <Routes>
