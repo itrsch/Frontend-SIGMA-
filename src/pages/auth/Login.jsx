@@ -1,7 +1,6 @@
 /**
  * @file Login.jsx
  * @description Halaman Autentikasi Pengguna (Login Page)
- * Sistem Monitoring Ruang Server RS Citra Husada.
  */
 
 import { useState, useEffect } from 'react';
@@ -37,7 +36,7 @@ export const Login = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [lockoutSeconds, setLockoutSeconds] = useState(0);
 
-  const { login, loginAsGuest, isAuthenticated } = useAuth();
+  const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -81,15 +80,6 @@ export const Login = () => {
     }
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
-  };
-
-  /**
-   * Handler login sebagai Guest / Tamu tanpa perlu mengisi NIK & Password.
-   */
-  const handleGuestLogin = () => {
-    loginAsGuest();
-    showSuccessToast('Masuk dalam Mode Guest / Tamu (Akses Terbatas)', 'Mode Guest Active');
-    navigate('/dashboard', { replace: true });
   };
 
   /**
@@ -174,43 +164,58 @@ export const Login = () => {
       {/* Full Screen Auto-Slideshow Background */}
       <BackgroundSlider />
 
-      {/* 1. TOP HEADER ROW — Logo & RS Name (Kiri) & Theme Toggle (Kanan) Sejajar Presisi */}
+      {/* 1. TOP HEADER */}
       <header className="relative z-20 w-full max-w-6xl mx-auto flex items-center justify-between">
-        <div className="flex items-center gap-3">
+        <div className="flex items-start gap-3">
           <img
             src={logoImg}
             alt="RS Citra Husada Logo"
             className="h-9 sm:h-11 w-auto object-contain drop-shadow-sm"
           />
-          <span className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white drop-shadow-sm transition-colors duration-300">
-            RS Citra Husada
-          </span>
+
+          <div className="flex flex-col">
+            {/* SIGMA IoT */}
+            <p className="text-base font-bold leading-5 tracking-normal">
+              <span className="text-slate-900 dark:text-white transition-colors duration-300">
+                SIGMA
+              </span>
+              <span className="text-blue-600 dark:text-blue-400">&nbsp;</span>
+              <span className="text-slate-900 dark:text-white transition-colors duration-300">
+                IoT
+              </span>
+            </p>
+
+            {/* RS Citra Husada */}
+            <span className="text-xs font-semibold leading-[15px] tracking-normal text-slate-900 dark:text-slate-100 transition-colors duration-300">
+              RS Citra Husada
+            </span>
+          </div>
         </div>
 
-        {/* Theme Switcher Toggle (Sejajar sempurna dengan Logo & Nama RS) */}
         <ThemeToggle />
       </header>
 
-      {/* 2. MAIN CONTENT GRID — Teks Utama di Tengah & Form Login Compact */}
+      {/* 2. MAIN CONTENT GRID */}
       <main className="relative z-10 w-full max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center my-auto py-6">
-        {/* LEFT SECTION — Title & Description di Tengah-tengah */}
         <div className="md:col-span-7 flex flex-col justify-center text-left select-none py-4">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight mb-4 drop-shadow-md transition-colors duration-300">
-            Server Monitoring System
+          <h1 className="text-5xl sm:text-6xl md:text-7xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.05] mb-5 drop-shadow-lg transition-colors duration-300">
+            Server<br />
+            Monitoring<br />
+            System
           </h1>
-          <p className="text-sm sm:text-base text-slate-700 dark:text-slate-200 max-w-2xl whitespace-nowrap leading-relaxed drop-shadow-sm transition-colors duration-300">
+          <p className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 max-w-2xl whitespace-nowrap leading-relaxed drop-shadow-md transition-colors duration-300">
             Monitoring kondisi parameter ruang server RS Citra Husada secara real-time
           </p>
         </div>
 
-        {/* RIGHT SECTION — Form Login Card Compact */}
+        {/* RIGHT SECTION — Form Login Card Compact dengan Transparansi Lebih Tinggi */}
         <div className="md:col-span-5 flex justify-center md:justify-end w-full">
-          <div className="w-full max-w-[340px] sm:max-w-[350px] bg-white/95 dark:bg-slate-900/95 border border-slate-200/90 dark:border-slate-800/90 rounded-3xl p-5 sm:p-6 shadow-2xl backdrop-blur-2xl transition-colors duration-300">
+          <div className="w-full max-w-[340px] sm:max-w-[350px] bg-white/60 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/60 rounded-3xl p-5 sm:p-6 shadow-2xl backdrop-blur-md transition-colors duration-300">
             <div className="mb-4 text-left">
               <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight mb-1">
                 MASUK
               </h2>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
+              <p className="text-xs font-semibold text-slate-900 dark:text-slate-200">
                 Silakan masukkan NIK Karyawan Anda
               </p>
             </div>
@@ -330,27 +335,13 @@ export const Login = () => {
                   : 'MASUK'}
               </Button>
             </form>
-
-            <div className="mt-4 pt-3.5 border-t border-slate-200 dark:border-slate-800 text-center">
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-2">
-                Ingin melihat monitoring umum tanpa login?
-              </p>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={handleGuestLogin}
-                className="w-full text-xs py-2"
-              >
-                Masuk sebagai Guest / Tamu
-              </Button>
-            </div>
           </div>
         </div>
       </main>
 
-      {/* 3. FOOTER COPYRIGHT — Mentok di Paling Bawah Layar di Bawah Form Login */}
+      {/* 3. FOOTER COPYRIGHT */}
       <footer className="relative z-10 w-full max-w-6xl mx-auto text-center md:text-left pt-4 select-none">
-        <div className="text-xs font-medium text-slate-600 dark:text-slate-400 tracking-wide drop-shadow-sm">
+        <div className="text-xs font-bold text-slate-900 dark:text-slate-100 tracking-wide drop-shadow-md">
           © 2026 Tim 2 SIGMA IoT RS Citra Husada v1.0
         </div>
       </footer>

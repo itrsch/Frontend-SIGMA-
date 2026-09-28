@@ -2,15 +2,6 @@
  * @file Dashboard.jsx
  * @description Blueprint Dashboard Utama Pemantauan Kondisi Ruang Server (Single-Screen Telemetry Dashboard)
  * Sistem Monitoring Ruang Server RS Citra Husada.
- * 
- * Mencakup seluruh persyaratan Blueprint Dashboard:
- * 1. Status Ruang Server (Normal / Warning / Critical + waktu update)
- * 2. Environment (Suhu, RH, grafik 24 jam, min/max/average)
- * 3. Fire & Smoke (Status asap & event terakhir)
- * 4. Security (Status Pintu, durasi terbuka, getaran)
- * 5. Water Leakage (Status kebocoran & lokasi sensor)
- * 6. Alarm Log (10–20 alarm terakhir + acknowledgement)
- * 7. Ticket Incident (Jumlah open, critical, SLA)
  */
 
 import { useState, useEffect } from 'react';
@@ -162,16 +153,18 @@ export const Dashboard = () => {
                 IoT Gateway: <strong className="text-emerald-300">Terhubung (14 ms)</strong>
               </span>
             </div>
+            {/* Refresh Icon-Only Button */}
             <Button
               onClick={handleManualRefresh}
               isLoading={isRefreshing}
               variant="secondary"
-              className="px-3.5 py-2 text-xs bg-white/20 hover:bg-white/30 text-white border-none shadow-none backdrop-blur-md flex items-center gap-2 rounded-lg"
+              className="p-2.5 bg-white/20 hover:bg-white/30 text-white border-none shadow-none backdrop-blur-md flex items-center justify-center rounded-lg"
+              title="Perbarui Telemetri"
+              aria-label="Perbarui Telemetri"
             >
-              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
               </svg>
-              <span>Perbarui Telemetri</span>
             </Button>
           </div>
         </div>
@@ -287,72 +280,7 @@ export const Dashboard = () => {
           </div>
         </div>
 
-        {/* 4. SUB-PANELS (FIRE/SMOKE, SECURITY, WATER LEAKAGE DETAILS) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {/* Fire & Smoke Panel */}
-          <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <span>Proteksi Kebakaran & Asap</span>
-                </h3>
-                <Badge status="NORMAL">Normal (0 PPM)</Badge>
-              </div>
-              <div className="space-y-2 text-xs">
-                <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50">
-                  <span className="text-[10px] text-slate-400 block font-medium">Konsentrasi Asap Detektor</span>
-                  <span className="font-bold text-slate-800 dark:text-slate-200">{sensorData.smoke.value} {sensorData.smoke.unit}</span>
-                </div>
-                <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50">
-                  <span className="text-[10px] text-slate-400 block font-medium">Riwayat Event Terakhir</span>
-                  <span className="text-[11px] text-slate-600 dark:text-slate-300 leading-tight block">{sensorData.smoke.lastEvent}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Security Panel (Pintu, Durasi, Getaran) */}
-          <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <span>Keamanan Akses & Getaran</span>
-                </h3>
-                <Badge status="NORMAL">Terkunci</Badge>
-              </div>
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50">
-                  <span className="text-[10px] text-slate-400 block font-medium">Durasi Pintu Terbuka</span>
-                  <span className="font-bold text-slate-800 dark:text-slate-200">{sensorData.door.openDuration}</span>
-                </div>
-                <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50">
-                  <span className="text-[10px] text-slate-400 block font-medium">Tingkat Getaran</span>
-                  <span className="font-bold text-slate-800 dark:text-slate-200">{sensorData.vibration.value} {sensorData.vibration.unit}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Water Leakage Location Panel */}
-          <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <span>Sistem Deteksi Kebocoran Air</span>
-                </h3>
-                <Badge status="NORMAL">Bebas Genangan</Badge>
-              </div>
-              <div className="space-y-2 text-xs">
-                <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50">
-                  <span className="text-[10px] text-slate-400 block font-medium">Lokasi Sensor Detektor</span>
-                  <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-200 leading-tight block">{sensorData.waterLeak.location}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 5. ALARM LOG PANEL (10-20 ALARM TERAKHIR + ACKNOWLEDGEMENT) */}
+        {/* 4. ALARM LOG PANEL */}
         <div>
           <AlarmLogTable />
         </div>

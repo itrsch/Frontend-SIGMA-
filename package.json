@@ -10,7 +10,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@ant-design/icons": "^6.3.4",
     "@tailwindcss/vite": "^4.3.3",
+    "antd": "^6.6.5",
     "autoprefixer": "^10.5.4",
     "clsx": "^2.1.1",
     "lucide-react": "^1.38.0",

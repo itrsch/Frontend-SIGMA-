@@ -42,9 +42,9 @@ export const BackgroundSlider = () => {
               isActive ? 'opacity-100 z-10' : 'opacity-0 z-0'
             }`}
           >
-            {/* Inner div with bg-cover, bg-center, subtle blur & slow scale zoom */}
+            {/* Inner div with bg-cover, bg-center, sharp clear image & slow scale zoom */}
             <div
-              className={`w-full h-full bg-cover bg-center filter blur-[2px] transform transition-transform duration-[7000ms] ease-out ${
+              className={`w-full h-full bg-cover bg-center transform transition-transform duration-[7000ms] ease-out ${
                 isActive ? 'scale-110' : 'scale-100'
               }`}
               style={{
@@ -56,7 +56,7 @@ export const BackgroundSlider = () => {
       })}
 
       {/* Dynamic Light/Dark Overlay Layer untuk Keterbacaan Teks & Focus Form */}
-      <div className="absolute inset-0 z-20 bg-slate-100/50 dark:bg-slate-950/70 backdrop-blur-[1px] transition-colors duration-300" />
+      <div className="absolute inset-0 z-20 bg-slate-100/40 dark:bg-slate-950/65 transition-colors duration-300" />
     </div>
   );
 };
