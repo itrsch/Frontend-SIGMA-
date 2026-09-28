@@ -16,6 +16,7 @@ import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { NAVIGATION_ITEMS } from '../../constants/navigation';
+import logoImg from '../../assets/images/media_1789701912967.png';
 
 /**
  * Komponen Compact Navigation Rail Sidebar.
@@ -78,10 +79,12 @@ export const Sidebar = ({
           {/* Header & Logo Section */}
           <div className="h-16 flex items-center px-3.5 border-b border-slate-200 dark:border-slate-800 flex-shrink-0">
             <div className="flex items-center gap-3 overflow-hidden w-full">
-              {/* Logo Box */}
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center text-white font-bold shadow-md shadow-indigo-500/20 flex-shrink-0">
-                S
-              </div>
+              {/* Logo RS Citra Husada */}
+              <img
+                src={logoImg}
+                alt="RS Citra Husada Logo"
+                className="w-9 h-9 object-contain drop-shadow-sm flex-shrink-0"
+              />
               
               {/* Application Brand Title (Visible only when expanded/hovered) */}
               <div

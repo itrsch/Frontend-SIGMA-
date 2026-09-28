@@ -3,88 +3,76 @@
  * @description Master Matriks Hak Akses (Role-Based Access Control / RBAC)
  * Sistem Monitoring Ruang Server RS Citra Husada.
  * 
- * Mendefinisikan 8 Role pengguna beserta hak akses navigasi menu aplikasi.
+ * Mendefinisikan 6 Role pengguna resmi yang selaras 100% dengan backend Go & database PostgreSQL.
  */
 
 /**
- * Daftar 8 Role Pengguna Sistem Monitoring
+ * 6 Role Resmi Pengguna Sistem Monitoring RS Citra Husada
  * @type {Object.<string, string>}
  */
 export const ROLES = {
-  SUPER_ADMIN: 'Super Admin',
+  SUPER_ADMIN_IT: 'Super Admin IT',
   IT_SUPPORT: 'IT Support',
-  SECURITY: 'Security / Petugas Jaga',
-  FACILITY: 'Facility / Engineering',
-  MANAGEMENT_ADMIN: 'Manajemen Admin',
-  AUDITOR: 'Auditor / Internal Control',
-  VIEWER: 'Viewer',
-  GUEST: 'Guest / Tamu',
+  FACILITY: 'Facility/Engineering',
+  SECURITY: 'Security',
+  MANAJEMEN: 'Manajemen',
+  GUEST: 'Guest',
 };
 
 /**
- * Matriks Izin Navigasi Menu berdasarkan Role
+ * Matriks Izin Navigasi Menu berdasarkan Role (Sesuaikkan dengan router backend Go)
  * Kunci mewakili nama menu, nilai berisi array role yang diizinkan mengakses menu tersebut.
  * @type {Object.<string, Array<string>>}
  */
 export const MENU_PERMISSIONS = {
-  // Dashboard: Dapat diakses oleh semua 8 role (termasuk Guest dalam mode terbatas)
+  // 1. Dashboard: Semua 6 role diizinkan
   dashboard: [
-    ROLES.SUPER_ADMIN,
+    ROLES.SUPER_ADMIN_IT,
     ROLES.IT_SUPPORT,
-    ROLES.SECURITY,
     ROLES.FACILITY,
-    ROLES.MANAGEMENT_ADMIN,
-    ROLES.AUDITOR,
-    ROLES.VIEWER,
+    ROLES.SECURITY,
+    ROLES.MANAJEMEN,
     ROLES.GUEST,
   ],
-  // Sensor & Konfigurasi: Khusus role teknis & audit
+  // 2. Sensor & Konfigurasi: Super Admin IT, IT Support, Facility/Engineering
   sensors: [
-    ROLES.SUPER_ADMIN,
+    ROLES.SUPER_ADMIN_IT,
     ROLES.IT_SUPPORT,
     ROLES.FACILITY,
-    ROLES.AUDITOR,
   ],
-  // Alarm & Peringatan: Akses monitoring alarm (Guest tidak diizinkan)
+  // 3. Alarm & Peringatan: Semua 6 role diizinkan
   alarms: [
-    ROLES.SUPER_ADMIN,
+    ROLES.SUPER_ADMIN_IT,
     ROLES.IT_SUPPORT,
-    ROLES.SECURITY,
     ROLES.FACILITY,
-    ROLES.MANAGEMENT_ADMIN,
-    ROLES.AUDITOR,
-    ROLES.VIEWER,
+    ROLES.SECURITY,
+    ROLES.MANAJEMEN,
+    ROLES.GUEST,
   ],
-  // Manajemen User / RBAC: Khusus Super Admin & Auditor
+  // 4. Manajemen User / RBAC: Khusus Super Admin IT
   users: [
-    ROLES.SUPER_ADMIN,
-    ROLES.AUDITOR,
+    ROLES.SUPER_ADMIN_IT,
   ],
-  // Laporan & Rekapitulasi: Khusus role terautentikasi (selain Guest)
+  // 5. Laporan & Rekapitulasi: Semua 6 role diizinkan
   reports: [
-    ROLES.SUPER_ADMIN,
+    ROLES.SUPER_ADMIN_IT,
     ROLES.IT_SUPPORT,
-    ROLES.SECURITY,
     ROLES.FACILITY,
-    ROLES.MANAGEMENT_ADMIN,
-    ROLES.AUDITOR,
-    ROLES.VIEWER,
+    ROLES.SECURITY,
+    ROLES.MANAJEMEN,
+    ROLES.GUEST,
   ],
-  // Helpdesk Insiden: Khusus role operasional & manajemen
+  // 6. Helpdesk Insiden: Super Admin IT, IT Support, Facility/Engineering, Security
   helpdesk: [
-    ROLES.SUPER_ADMIN,
+    ROLES.SUPER_ADMIN_IT,
     ROLES.IT_SUPPORT,
+    ROLES.FACILITY,
     ROLES.SECURITY,
-    ROLES.FACILITY,
-    ROLES.MANAGEMENT_ADMIN,
-    ROLES.AUDITOR,
   ],
-  // Audit Log Aktivitas: Khusus role teknis & auditor
+  // 7. Audit Log Aktivitas: Super Admin IT, IT Support
   auditLog: [
-    ROLES.SUPER_ADMIN,
+    ROLES.SUPER_ADMIN_IT,
     ROLES.IT_SUPPORT,
-    ROLES.FACILITY,
-    ROLES.AUDITOR,
   ],
 };
 
@@ -97,6 +85,11 @@ export const MENU_PERMISSIONS = {
  */
 export const hasMenuPermission = (role, menuKey) => {
   if (!role) return menuKey === 'dashboard';
+
   const allowedRoles = MENU_PERMISSIONS[menuKey] || [];
-  return allowedRoles.includes(role);
+  
+  // Normalisasi pengecekan role agar kompatibel jika ada variasi string
+  return allowedRoles.some(
+    (allowed) => allowed.toLowerCase().trim() === role.toLowerCase().trim()
+  );
 };
