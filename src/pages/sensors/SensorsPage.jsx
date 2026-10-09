@@ -2,10 +2,6 @@
  * @file SensorsPage.jsx
  * @description Halaman Pengaturan & Manajemen Sensor SuperAdmin (Refactored & Modern)
  * Sistem Monitoring Ruang Server RS Citra Husada Jember.
- * 
- * Menggunakan Flexbox & Grid terstruktur, terintegrasi ke AppLayout,
- * terhubung ke REST API Backend (`GET /api/secure/dashboard/sensors`),
- * serta mematuhi ANTI AI-SLOP DESIGN RULES ("Quiet, structured, functional, and intentional").
  */
 
 import { useState, useEffect } from 'react';
@@ -395,11 +391,8 @@ export const SensorsPage = () => {
                   <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                     ONLINE
                   </span>
-                  <div className="flex items-baseline gap-2 mt-1">
-                    <span className="text-2xl font-extrabold text-slate-900 dark:text-white">
-                      {onlineCount}
-                    </span>
-                    <Badge status="NORMAL">{onlinePercent}% aktif</Badge>
+                  <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
+                    {onlineCount}
                   </div>
                   <span className="text-xs text-slate-500 dark:text-slate-400">
                     Koneksi stabil
@@ -418,11 +411,8 @@ export const SensorsPage = () => {
                   <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                     OFFLINE
                   </span>
-                  <div className="flex items-baseline gap-2 mt-1">
-                    <span className="text-2xl font-extrabold text-slate-900 dark:text-white">
-                      {offlineCount}
-                    </span>
-                    <Badge status="OFFLINE">{offlinePercent}% tidak aktif</Badge>
+                  <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
+                    {offlineCount}
                   </div>
                   <span className="text-xs text-slate-500 dark:text-slate-400">
                     Butuh pengecekan
@@ -602,22 +592,43 @@ export const SensorsPage = () => {
                               </div>
                             </td>
 
-                            <td className="px-4 py-3.5 text-center">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  showSuccessToast(
-                                    `Pengaturan ambang ${item.sensor_name} dibuka.`,
-                                    'Konfigurasi Sensor'
-                                  )
-                                }
-                                className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition-colors"
-                              >
-                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                </svg>
-                                <span>Edit</span>
-                              </button>
+                            <td className="px-4 py-3.5 text-center whitespace-nowrap">
+                              <div className="flex items-center justify-center gap-3">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    showSuccessToast(
+                                      `Detail telemetri & histori ${item.sensor_name} dibuka.`,
+                                      'Detail Sensor'
+                                    )
+                                  }
+                                  className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                                >
+                                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                  </svg>
+                                  <span>Lihat Detail</span>
+                                </button>
+
+                                <span className="text-slate-300 dark:text-slate-700">|</span>
+
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    showSuccessToast(
+                                      `Pengaturan ambang ${item.sensor_name} dibuka.`,
+                                      'Konfigurasi Sensor'
+                                    )
+                                  }
+                                  className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition-colors"
+                                >
+                                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                  </svg>
+                                  <span>Edit</span>
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         );
