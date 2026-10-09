@@ -11,9 +11,11 @@ import { PasswordInput } from '../../components/ui/PasswordInput';
 import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
+import { AIResponse } from '../../components/ui/AIResponse';
 import { BackgroundSlider } from '../../components/auth/BackgroundSlider';
 import { ApiError } from '../../services/api/apiClient';
 import { showErrorToast, showSuccessToast } from '../../utils/toast';
+import { Footer } from '../../components/layout/Footer';
 import logoImg from '../../assets/images/media_1789701912967.png';
 
 /**
@@ -196,21 +198,22 @@ export const Login = () => {
       </header>
 
       {/* 2. MAIN CONTENT GRID */}
-      <main className="relative z-10 w-full max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center my-auto py-6">
-        <div className="md:col-span-7 flex flex-col justify-center text-left select-none py-4">
-          <h1 className="text-5xl sm:text-6xl md:text-7xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.05] mb-5 drop-shadow-lg transition-colors duration-300">
-            Server<br />
-            Monitoring<br />
+      <main className="relative z-10 w-full max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-12 items-center my-auto py-4 md:py-6">
+        <div className="md:col-span-7 flex flex-col justify-center text-center md:text-left select-none py-3 md:py-4">
+          <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight mb-4 sm:mb-5 drop-shadow-lg transition-colors duration-300">
+            Server<br className="hidden md:inline" />{' '}
+            Monitoring<br className="hidden md:inline" />{' '}
             System
           </h1>
-          <p className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 max-w-2xl whitespace-nowrap leading-relaxed drop-shadow-md transition-colors duration-300">
-            Monitoring kondisi parameter ruang server RS Citra Husada secara real-time
-          </p>
+          <AIResponse
+            text="Monitoring kondisi parameter ruang server RS Citra Husada secara real-time"
+            className="text-sm sm:text-base md:text-lg font-semibold text-slate-800 dark:text-slate-100 max-w-xl mx-auto md:mx-0 leading-relaxed drop-shadow-md"
+          />
         </div>
 
-        {/* RIGHT SECTION — Form Login Card Compact dengan Transparansi Lebih Tinggi */}
+        {/* RIGHT SECTION — Form Login Card Compact */}
         <div className="md:col-span-5 flex justify-center md:justify-end w-full">
-          <div className="w-full max-w-[340px] sm:max-w-[350px] bg-white/60 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/60 rounded-3xl p-5 sm:p-6 shadow-2xl backdrop-blur-md transition-colors duration-300">
+          <div className="w-full max-w-[340px] sm:max-w-[350px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 shadow-md transition-colors duration-300">
             <div className="mb-4 text-left">
               <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight mb-1">
                 MASUK
@@ -340,11 +343,7 @@ export const Login = () => {
       </main>
 
       {/* 3. FOOTER COPYRIGHT */}
-      <footer className="relative z-10 w-full max-w-6xl mx-auto text-center md:text-left pt-4 select-none">
-        <div className="text-xs font-bold text-slate-900 dark:text-slate-100 tracking-wide drop-shadow-md">
-          © 2026 Tim 2 SIGMA IoT RS Citra Husada v1.0
-        </div>
-      </footer>
+      <Footer className="relative z-10 w-full max-w-6xl mx-auto text-center md:text-left pt-4 drop-shadow-md" />
     </div>
   );
 };

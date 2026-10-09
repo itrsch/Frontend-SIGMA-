@@ -1,18 +1,13 @@
 /**
  * @file Header.jsx
  * @description Komponen Top Bar / Header Layout Aplikasi
- * Sistem Monitoring Ruang Server RS Citra Husada.
- * 
- * Menampilkan judul halaman dinamis sesuai rute aktif, switcher tema, ikon notifikasi,
- * badge profil pengguna (Nama & Role), serta tombol Logout.
  */
 
 import { useState, useRef, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { ThemeToggle } from '../ui/ThemeToggle';
-import { Button } from '../ui/Button';
-import { showConfirmToast, showSuccessToast } from '../../utils/toast';
+import { showConfirmToast, showSuccessToast, showWarningToast } from '../../utils/toast';
 
 /**
  * Pemetaan judul dan subjudul halaman berdasarkan rute (pathname)
@@ -20,15 +15,11 @@ import { showConfirmToast, showSuccessToast } from '../../utils/toast';
 const ROUTE_INFO = {
   '/dashboard': {
     title: 'Dashboard Monitoring',
-    subtitle: 'Sistem Monitoring Ruang Server — RS Citra Husada',
+    subtitle: 'Sistem Monitoring Ruang Server RS Citra Husada',
   },
   '/sensors': {
     title: 'Sensor & Konfigurasi',
     subtitle: 'Pemantauan Parameter Telemetri IoT Ruang Server',
-  },
-  '/alarms': {
-    title: 'Alarm & Peringatan',
-    subtitle: 'Histori & Konfirmasi Peristiwa Alarm Telemetri',
   },
   '/users': {
     title: 'User & Pengaturan RBAC',
@@ -49,25 +40,46 @@ const ROUTE_INFO = {
 };
 
 /**
- * Komponen Header Aplikasi.
+ * Helper Web Audio API Synth Beep (Pemutar Bunyi Alarm Bawaan Browser)
+ */
+const playAlarmBeepSound = () => {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, ctx.currentTime); // 880Hz warning pitch
+    gain.gain.setValueAtTime(0.08, ctx.currentTime); // Volume aman 8%
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start();
+    osc.stop(ctx.currentTime + 0.25); // Bunyi 250ms
+  } catch (err) {
+    console.log('Audio Context Autoplay Policy:', err);
+  }
+};
+
+/**
+ * Komponen Header Aplikasi dengan Audio Alarm & Simulasinya.
  * 
  * @param {Object} props - React props
- * @param {Function} props.onToggleSidebar - Handler untuk membuka/tutup sidebar mobile
+ * @param {Function} props.onToggleMobileSidebar - Handler untuk membuka/tutup sidebar mobile
+ * @param {boolean} [props.isSidebarCollapsed=false] - Status ciut/lebar sidebar desktop
+ * @param {Function} [props.onToggleSidebar] - Handler toggle ciut/lebar sidebar desktop
  */
-export const Header = ({ onToggleSidebar }) => {
+export const Header = ({ onToggleMobileSidebar, isSidebarCollapsed = false, onToggleSidebar }) => {
   const { user, role, logout, isGuest } = useAuth();
   const location = useLocation();
   const [showNotifications, setShowNotifications] = useState(false);
   const dropdownRef = useRef(null);
 
-  // Mengambil info halaman aktif berdasarkan pathname
-  const currentRoute = ROUTE_INFO[location.pathname] || {
-    title: 'Sistem Monitoring Ruang Server',
-    subtitle: 'RS Citra Husada — Real-time IoT Monitoring',
-  };
-
-  // Sample data notifikasi sistem
-  const notifications = [
+  // State daftar notifikasi sistem
+  const [notifications, setNotifications] = useState([
     {
       id: 1,
       title: 'Peringatan Suhu Ruangan',
@@ -92,9 +104,66 @@ export const Header = ({ onToggleSidebar }) => {
       type: 'NORMAL',
       unread: false,
     },
-  ];
+  ]);
+
+  // State kontrol alarm audio berulang
+  const [isAlarmSounding, setIsAlarmSounding] = useState(false);
 
   const unreadCount = notifications.filter((n) => n.unread).length;
+  const hasUnreadWarning = notifications.some((n) => n.unread && (n.type === 'WARNING' || n.type === 'CRITICAL'));
+
+  // Effect Loop Pemutar Alarm Audio Suara
+  useEffect(() => {
+    let intervalId = null;
+
+    if (hasUnreadWarning && isAlarmSounding && !showNotifications) {
+      // Putar bunyi alarm bip setiap 1.2 detik
+      playAlarmBeepSound();
+      intervalId = setInterval(() => {
+        playAlarmBeepSound();
+      }, 1200);
+    }
+
+    return () => {
+      if (intervalId) clearInterval(intervalId);
+    };
+  }, [hasUnreadWarning, isAlarmSounding, showNotifications]);
+
+  // Handler Klik Lonceng Notifikasi (Membuka Dropdown & Mematikan Alarm)
+  const handleToggleNotifications = () => {
+    const nextState = !showNotifications;
+    setShowNotifications(nextState);
+
+    // Saat dropdown dibuka, matikan alarm & tandai notifikasi sudah dibaca
+    if (nextState) {
+      setIsAlarmSounding(false);
+      setNotifications((prev) =>
+        prev.map((item) => ({ ...item, unread: false }))
+      );
+    }
+  };
+
+  // Handler Simulasi Alarm Masuk (Khusus Pengujian Dev Lokal)
+  const handleSimulateIncomingAlarm = () => {
+    const newAlarm = {
+      id: Date.now(),
+      title: '⚠️ SUHU KRITIS TERDETEKSI (SIMULASI)',
+      desc: 'SUHU-02 mencapai 26.8 °C! Alarm bunyi aktif.',
+      time: new Date().toLocaleTimeString(),
+      type: 'CRITICAL',
+      unread: true,
+    };
+
+    setNotifications((prev) => [newAlarm, ...prev]);
+    setIsAlarmSounding(true);
+    showWarningToast('Alarm simulasi dipicu! Klik lonceng notifikasi untuk mematikan alarm.', 'Simulasi Dev');
+  };
+
+  // Mengambil info halaman aktif berdasarkan pathname
+  const currentRoute = ROUTE_INFO[location.pathname] || {
+    title: 'Sistem Monitoring Ruang Server',
+    subtitle: 'RS Citra Husada — Real-time IoT Monitoring',
+  };
 
   // Handler klik di luar dropdown untuk menutup popover
   useEffect(() => {
@@ -107,20 +176,7 @@ export const Header = ({ onToggleSidebar }) => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleLogout = () => {
-    showConfirmToast(
-      'Konfirmasi Logout',
-      isGuest
-        ? 'Apakah Anda ingin keluar dari Mode Guest?'
-        : 'Apakah Anda yakin ingin keluar dari akun ini?',
-      () => {
-        logout();
-        showSuccessToast('Berhasil keluar.', 'Logout');
-      }
-    );
-  };
-
-  // Mengambil nama pengguna secara dinamis dari berbagai kemungkinan key field database
+  // Mengambil nama pengguna secara dinamis dari database
   const displayName =
     user?.nama ||
     user?.name ||
@@ -137,10 +193,11 @@ export const Header = ({ onToggleSidebar }) => {
 
   return (
     <header className="h-16 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 px-4 sm:px-6 flex items-center justify-between transition-colors">
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3">
         {/* Mobile Hamburger Menu Toggle */}
         <button
-          onClick={onToggleSidebar}
+          type="button"
+          onClick={onToggleMobileSidebar}
           className="lg:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           aria-label="Buka Menu"
         >
@@ -169,10 +226,14 @@ export const Header = ({ onToggleSidebar }) => {
         <div className="relative" ref={dropdownRef}>
           <button
             type="button"
-            onClick={() => setShowNotifications(!showNotifications)}
-            className="relative w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 backdrop-blur-md flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            onClick={handleToggleNotifications}
+            className={`relative w-10 h-10 rounded-xl border bg-white/80 dark:bg-slate-800/80 backdrop-blur-md flex items-center justify-center transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
+              isAlarmSounding && unreadCount > 0
+                ? 'border-red-500 text-red-600 dark:text-red-400 animate-bounce bg-red-50 dark:bg-red-950/30'
+                : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
+            }`}
             aria-label="Notifikasi"
-            title="Notifikasi Sistem"
+            title={isAlarmSounding ? "Alarm Bunyi! Klik untuk mematikan." : "Notifikasi Sistem"}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -189,14 +250,14 @@ export const Header = ({ onToggleSidebar }) => {
               />
             </svg>
             {unreadCount > 0 && (
-              <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-red-500 rounded-full ring-2 ring-white dark:ring-slate-900 animate-pulse" />
+              <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-red-500 rounded-full ring-2 ring-white dark:ring-slate-900" />
             )}
           </button>
 
           {/* Popover Dropdown Notifikasi */}
           {showNotifications && (
             <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
-              {/* Header Dropdown */}
+              {/* Header Dropdown & Tombol Simulasi Dev */}
               <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
@@ -208,11 +269,15 @@ export const Header = ({ onToggleSidebar }) => {
                     </span>
                   )}
                 </div>
+
+                {/* Tombol Simulasi Alarm Baru (Pengujian Dev Lokal) */}
                 <button
-                  onClick={() => setShowNotifications(false)}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs font-semibold"
+                  type="button"
+                  onClick={handleSimulateIncomingAlarm}
+                  className="px-2 py-1 rounded bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[10px] font-bold transition-colors"
+                  title="Simulasi Notifikasi & Audio Alarm Peringatan Baru"
                 >
-                  Tutup
+                  ⚡ Tes Alarm
                 </button>
               </div>
 
@@ -225,15 +290,6 @@ export const Header = ({ onToggleSidebar }) => {
                       item.unread ? 'bg-indigo-50/30 dark:bg-indigo-950/10' : ''
                     }`}
                   >
-                    <div
-                      className={`w-2 h-2 mt-1.5 rounded-full flex-shrink-0 ${
-                        item.type === 'WARNING'
-                          ? 'bg-amber-500'
-                          : item.type === 'CRITICAL'
-                          ? 'bg-red-500'
-                          : 'bg-emerald-500'
-                      }`}
-                    />
                     <div className="flex-1 text-xs">
                       <div className="flex items-center justify-between mb-0.5">
                         <span className="font-bold text-slate-800 dark:text-slate-200">
@@ -265,7 +321,7 @@ export const Header = ({ onToggleSidebar }) => {
           )}
         </div>
 
-        {/* User Info Badge (Menampilkan Nama & Role murni dari Database) */}
+        {/* User Info Badge */}
         <div className="hidden sm:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80">
           <div className="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs font-bold uppercase">
             {avatarInitial}
@@ -279,15 +335,6 @@ export const Header = ({ onToggleSidebar }) => {
             </div>
           </div>
         </div>
-
-        {/* Action Button */}
-        <Button
-          variant="danger"
-          onClick={handleLogout}
-          className="px-3 py-2 text-xs"
-        >
-          {isGuest ? 'Keluar Guest' : 'Logout'}
-        </Button>
       </div>
     </header>
   );

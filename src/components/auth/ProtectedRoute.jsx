@@ -1,10 +1,6 @@
 /**
  * @file ProtectedRoute.jsx
  * @description Komponen Guard Rute Terproteksi & Pengontrol Akses RBAC
- * Sistem Monitoring Ruang Server RS Citra Husada.
- * 
- * Memastikan rute terproteksi hanya dapat diakses pengguna terautentikasi (atau Guest),
- * serta melakukan validasi hak akses role sebelum mengizinkan render halaman.
  */
 
 import { Navigate, useLocation, Outlet } from 'react-router-dom';
@@ -14,9 +10,9 @@ import { LoadingSpinner } from '../ui/LoadingSpinner';
 /**
  * Komponen Guard Rute React Router.
  * 
- * @param {Object} props - React props
- * @param {Array<string>} [props.allowedRoles=[]] - Array role yang diizinkan
- * @param {React.ReactNode} [props.children] - Child elements
+ * @param {Object} props 
+ * @param {Array<string>} [props.allowedRoles=[]] 
+ * @param {React.ReactNode} [props.children] 
  */
 export const ProtectedRoute = ({ allowedRoles = [], children }) => {
   const { isAuthenticated, loading, hasRole } = useAuth();

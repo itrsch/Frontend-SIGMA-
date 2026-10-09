@@ -58,19 +58,24 @@ export const AuthProvider = ({ children }) => {
   };
 
   /**
-   * Mengaktifkan Mode Sesi Guest / Tamu tanpa perlu login NIK.
-   * Pengguna diberikan role 'Guest / Tamu' untuk melihat dashboard umum terbatas.
+   * Mengaktifkan Mode Sesi Guest / Tamu via backend Go (NIK guest / pass guest123).
    */
-  const loginAsGuest = useCallback(() => {
-    const guestUser = {
-      nik: 'GUEST',
-      nama: 'Tamu / Guest',
-      role: ROLES.GUEST,
-      isGuest: true,
-    };
-    setUser(guestUser);
-    setToken('guest-demo-token');
-    authService.logout(); // Clear real JWT storage
+  const loginAsGuest = useCallback(async () => {
+    try {
+      const response = await authService.login('guest', 'guest123');
+      setToken(response.token);
+      setUser({ ...response.user, isGuest: true });
+    } catch {
+      // Fallback jika backend offline
+      const guestUser = {
+        nik: 'guest',
+        nama: 'Tamu / Guest',
+        role: ROLES.GUEST,
+        isGuest: true,
+      };
+      setUser(guestUser);
+      setToken('guest-demo-token');
+    }
   }, []);
 
   /**

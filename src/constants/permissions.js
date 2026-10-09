@@ -7,21 +7,20 @@
  */
 
 /**
- * 6 Role Resmi Pengguna Sistem Monitoring RS Citra Husada
+ * 6 Role Resmi Pengguna Sistem Monitoring RS Citra Husada (Selaras 100% dengan Database PostgreSQL & Backend Go)
  * @type {Object.<string, string>}
  */
 export const ROLES = {
-  SUPER_ADMIN_IT: 'Super Admin IT',
+  SUPER_ADMIN_IT: 'Super Admin',
   IT_SUPPORT: 'IT Support',
-  FACILITY: 'Facility/Engineering',
+  FACILITY: 'Engineering',
   SECURITY: 'Security',
   MANAJEMEN: 'Manajemen',
   GUEST: 'Guest',
 };
 
 /**
- * Matriks Izin Navigasi Menu berdasarkan Role (Sesuaikkan dengan router backend Go)
- * Kunci mewakili nama menu, nilai berisi array role yang diizinkan mengakses menu tersebut.
+ * Matriks Izin Navigasi Menu berdasarkan Role (Sesuai dengan router backend Go)
  * @type {Object.<string, Array<string>>}
  */
 export const MENU_PERMISSIONS = {
@@ -34,7 +33,7 @@ export const MENU_PERMISSIONS = {
     ROLES.MANAJEMEN,
     ROLES.GUEST,
   ],
-  // 2. Sensor & Konfigurasi: Super Admin IT, IT Support, Facility/Engineering
+  // 2. Sensor & Konfigurasi: Super Admin, IT Support, Engineering
   sensors: [
     ROLES.SUPER_ADMIN_IT,
     ROLES.IT_SUPPORT,
@@ -49,7 +48,7 @@ export const MENU_PERMISSIONS = {
     ROLES.MANAJEMEN,
     ROLES.GUEST,
   ],
-  // 4. Manajemen User / RBAC: Khusus Super Admin IT
+  // 4. Manajemen User / RBAC: Khusus Super Admin
   users: [
     ROLES.SUPER_ADMIN_IT,
   ],
@@ -62,14 +61,14 @@ export const MENU_PERMISSIONS = {
     ROLES.MANAJEMEN,
     ROLES.GUEST,
   ],
-  // 6. Helpdesk Insiden: Super Admin IT, IT Support, Facility/Engineering, Security
+  // 6. Helpdesk Insiden: Super Admin, IT Support, Engineering, Security
   helpdesk: [
     ROLES.SUPER_ADMIN_IT,
     ROLES.IT_SUPPORT,
     ROLES.FACILITY,
     ROLES.SECURITY,
   ],
-  // 7. Audit Log Aktivitas: Super Admin IT, IT Support
+  // 7. Audit Log Aktivitas: Super Admin, IT Support
   auditLog: [
     ROLES.SUPER_ADMIN_IT,
     ROLES.IT_SUPPORT,
