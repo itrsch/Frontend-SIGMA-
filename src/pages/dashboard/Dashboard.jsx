@@ -1,7 +1,7 @@
 /**
  * @file Dashboard.jsx
  * @description Blueprint Dashboard Utama Pemantauan Kondisi Ruang Server (Single-Screen Telemetry Dashboard)
- * Sistem Monitoring Ruang Server RS Citra Husada.
+ * Sistem Monitoring Ruang Server RS Citra Husada. Terintegrasi ke REST API Backend Go (`GET /api/secure/dashboard/sensors`).
  */
 
 import { useState, useEffect } from 'react';
@@ -13,75 +13,261 @@ import { Button } from '../../components/ui/Button';
 import { TrendChart24h } from '../../components/dashboard/TrendChart24h';
 import { AlarmLogTable } from '../../components/dashboard/AlarmLogTable';
 import { TicketSummaryCard } from '../../components/dashboard/TicketSummaryCard';
+import { sensorService } from '../../services/sensor/sensorService';
 import { showSuccessToast } from '../../utils/toast';
+
+/**
+ * Helper pemeta ikon sensor berdasarkan kode / nama sensor
+ */
+const getSensorIcon = (code = '', name = '') => {
+  const codeUpper = (code || '').toUpperCase();
+  const nameUpper = (name || '').toUpperCase();
+
+  if (codeUpper.includes('TEMP') || nameUpper.includes('SUHU')) {
+    return (
+      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+      </svg>
+    );
+  }
+  if (codeUpper.includes('HUM') || nameUpper.includes('KELEMBAPAN')) {
+    return (
+      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L5.6 15.12a2 2 0 00-1.022.547l-1.3 1.3a2 2 0 001.414 3.414h14.616a2 2 0 001.414-3.414l-1.3-1.3z" />
+      </svg>
+    );
+  }
+  if (codeUpper.includes('SMOKE') || nameUpper.includes('ASAP')) {
+    return (
+      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 1-4 4-4 3 3 2 5 2 5l1.657 1.657a8 8 0 011 5.657z" />
+      </svg>
+    );
+  }
+  if (codeUpper.includes('DOOR') || nameUpper.includes('PINTU')) {
+    return (
+      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
+      </svg>
+    );
+  }
+  if (codeUpper.includes('VIB') || nameUpper.includes('GETARAN')) {
+    return (
+      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+      </svg>
+    );
+  }
+  if (codeUpper.includes('WATER') || nameUpper.includes('AIR') || nameUpper.includes('BOCOR')) {
+    return (
+      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
+      </svg>
+    );
+  }
+  if (codeUpper.includes('MOTION') || nameUpper.includes('GERAK')) {
+    return (
+      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+      </svg>
+    );
+  }
+  return (
+    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+    </svg>
+  );
+};
+
+// 9 Spesifikasi Parameter Sensor Utama Ruang Server RS Citra Husada
+const DEFAULT_9_SENSORS = [
+  {
+    sensor_code: 'TEMP-01',
+    sensor_name: 'Suhu 01',
+    current_value: 0,
+    unit: '°C',
+    status: 'NORMAL',
+    min_threshold: 0,
+    max_threshold: 26,
+  },
+  {
+    sensor_code: 'TEMP-02',
+    sensor_name: 'Suhu 02',
+    current_value: 0,
+    unit: '°C',
+    status: 'NORMAL',
+    min_threshold: 0,
+    max_threshold: 26,
+  },
+  {
+    sensor_code: 'HUM-01',
+    sensor_name: 'Kelembapan 01',
+    current_value: 0,
+    unit: '%',
+    status: 'NORMAL',
+    min_threshold: 40,
+    max_threshold: 60,
+  },
+  {
+    sensor_code: 'HUM-02',
+    sensor_name: 'Kelembapan 02',
+    current_value: 0,
+    unit: '%',
+    status: 'NORMAL',
+    min_threshold: 40,
+    max_threshold: 60,
+  },
+  {
+    sensor_code: 'SMOKE-01',
+    sensor_name: 'Deteksi Asap',
+    current_value: 0,
+    unit: 'Boolean',
+    status: 'NORMAL',
+    min_threshold: 0,
+    max_threshold: 0,
+  },
+  {
+    sensor_code: 'DOOR-01',
+    sensor_name: 'Keamanan Pintu',
+    current_value: 0,
+    unit: 'Boolean',
+    status: 'NORMAL',
+    min_threshold: 0,
+    max_threshold: 0,
+  },
+  {
+    sensor_code: 'VIB-01',
+    sensor_name: 'Sensor Getaran',
+    current_value: 0,
+    unit: 'Boolean',
+    status: 'NORMAL',
+    min_threshold: 0,
+    max_threshold: 2,
+  },
+  {
+    sensor_code: 'WATER-01',
+    sensor_name: 'Kebocoran Air',
+    current_value: 0,
+    unit: 'Boolean',
+    status: 'NORMAL',
+    min_threshold: 0,
+    max_threshold: 0,
+  },
+  {
+    sensor_code: 'MOTION-01',
+    sensor_name: 'Deteksi Gerak',
+    current_value: 0,
+    unit: 'Boolean',
+    status: 'NORMAL',
+    min_threshold: 0,
+    max_threshold: 2,
+  },
+];
 
 export const Dashboard = () => {
   const { isGuest } = useAuth();
   const [lastUpdated, setLastUpdated] = useState(new Date().toLocaleTimeString());
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [sensorsList, setSensorsList] = useState(DEFAULT_9_SENSORS);
+  const [isLiveApi, setIsLiveApi] = useState(false);
+  const [overallStatus, setOverallStatus] = useState('NORMAL');
 
-  // Status Keseluruhan Ruang Server (NORMAL / WARNING / CRITICAL)
-  const [overallStatus] = useState('NORMAL');
+  /**
+   * Helper menggabungkan data sensor dari API Backend Go dengan 9 parameter standar FE
+   */
+  const mergeSensorsData = (apiSensors) => {
+    if (!apiSensors || !Array.isArray(apiSensors) || apiSensors.length === 0) {
+      return DEFAULT_9_SENSORS;
+    }
 
-  // Data Telemetri 6 Sensor Utama Ruang Server
-  const [sensorData] = useState({
-    temperature: {
-      title: 'Suhu Ruangan',
-      value: '21.5',
-      unit: '°C',
-      status: 'NORMAL',
-      threshold: '18 - 24 °C',
-      min: '19.8 °C',
-      max: '23.1 °C',
-      avg: '21.2 °C',
-    },
-    humidity: {
-      title: 'Kelembapan (RH)',
-      value: '48.2',
-      unit: '%',
-      status: 'NORMAL',
-      threshold: '40 - 60 %',
-      min: '42.0 %',
-      max: '55.4 %',
-      avg: '47.8 %',
-    },
-    smoke: {
-      title: 'Proteksi Asap',
-      value: '0',
-      unit: 'PPM (Aman)',
-      status: 'NORMAL',
-      threshold: '< 10 PPM',
-      lastEvent: 'Self-Test Sensor Detektor Asap Optik OK (15 Sep 2026, 08:00 WIB)',
-    },
-    door: {
-      title: 'Keamanan Pintu',
-      value: 'Tertutup',
-      unit: 'Locked',
-      status: 'NORMAL',
-      threshold: 'Closed',
-      openDuration: '00:00:00 (Aman)',
-    },
-    vibration: {
-      title: 'Sensor Getaran',
-      value: '0.02',
-      unit: 'g',
-      status: 'NORMAL',
-      threshold: '< 0.05 g',
-    },
-    waterLeak: {
-      title: 'Kebocoran Air',
-      value: 'Kering',
-      unit: 'No Leak',
-      status: 'NORMAL',
-      threshold: 'Dry',
-      location: 'Sens-W01: Zone A (Raised Floor Under-AC Main Unit)',
-    },
-  });
+    const cleanName = (name = '') =>
+      String(name)
+        .toLowerCase()
+        .replace(/ruangan|sensor|deteksi/g, '')
+        .replace(/0(?=\d)/g, '')
+        .replace(/[^a-z0-9]/g, '');
 
-  // Pembaruan Timestamp otomatis setiap 5 detik
+    return DEFAULT_9_SENSORS.map((defItem, idx) => {
+      const defCleanName = cleanName(defItem.sensor_name);
+
+      // 1. Cari berdasarkan pencocokan nama
+      let match = apiSensors.find((s) => {
+        const apiCleanName = cleanName(s.sensor_name);
+        return (
+          apiCleanName &&
+          (apiCleanName === defCleanName ||
+            apiCleanName.includes(defCleanName) ||
+            defCleanName.includes(apiCleanName))
+        );
+      });
+
+      // 2. Fallback pencocokan berdasarkan urutan index jika nama tidak match
+      if (!match && apiSensors[idx]) {
+        match = apiSensors[idx];
+      }
+
+      if (match) {
+        return {
+          ...defItem,
+          sensor_id: match.sensor_id || defItem.sensor_id,
+          sensor_name: match.sensor_name || defItem.sensor_name,
+          current_value:
+            match.current_value !== undefined && match.current_value !== null
+              ? match.current_value
+              : defItem.current_value,
+          unit: match.unit || defItem.unit,
+          status: match.status || defItem.status,
+          min_threshold: match.min_threshold !== undefined ? match.min_threshold : defItem.min_threshold,
+          max_threshold: match.max_threshold !== undefined ? match.max_threshold : defItem.max_threshold,
+        };
+      }
+      return defItem;
+    });
+  };
+
+  /**
+   * Fungsi mengambil data telemetri sensor dari API backend Go (`GET /api/secure/dashboard/sensors`)
+   */
+  const fetchDashboardSensors = async () => {
+    try {
+      const data = await sensorService.getDashboardSensors();
+      if (data && Array.isArray(data) && data.length > 0) {
+        const mergedList = mergeSensorsData(data);
+        setSensorsList(mergedList);
+        setIsLiveApi(true);
+        setLastUpdated(new Date().toLocaleTimeString());
+
+        // Hitung status keseluruhan berdasarkan keparahan tertinggi
+        let highestStatus = 'NORMAL';
+        for (const item of mergedList) {
+          if (item.status === 'EMERGENCY') {
+            highestStatus = 'EMERGENCY';
+            break;
+          }
+          if (item.status === 'CRITICAL') {
+            highestStatus = 'CRITICAL';
+          } else if (item.status === 'WARNING' && highestStatus !== 'CRITICAL') {
+            highestStatus = 'WARNING';
+          }
+        }
+        setOverallStatus(highestStatus);
+      } else {
+        setSensorsList(DEFAULT_9_SENSORS);
+        setIsLiveApi(false);
+      }
+    } catch (error) {
+      console.warn('Backend API GET /api/secure/dashboard/sensors gagal dihubungi.', error);
+      setIsLiveApi(false);
+      setSensorsList(DEFAULT_9_SENSORS);
+    }
+  };
+
+  // Fetch pertama saat komponen di-mount & auto-polling setiap 5 detik (Real-Time MQTT Sync)
   useEffect(() => {
+    fetchDashboardSensors();
+
     const timer = setInterval(() => {
-      setLastUpdated(new Date().toLocaleTimeString());
+      fetchDashboardSensors();
     }, 5000);
 
     return () => clearInterval(timer);
@@ -90,14 +276,14 @@ export const Dashboard = () => {
   /**
    * Handler Refresh Manual Data Telemetri
    */
-  const handleManualRefresh = () => {
+  const handleManualRefresh = async () => {
     setIsRefreshing(true);
-    setTimeout(() => {
-      setLastUpdated(new Date().toLocaleTimeString());
-      setIsRefreshing(false);
-      showSuccessToast('Data telemetri ruang server diperbarui.', 'Refresh Telemetri');
-    }, 600);
+    await fetchDashboardSensors();
+    setIsRefreshing(false);
+    showSuccessToast('Data telemetri ruang server diperbarui dari backend.', 'Refresh Telemetri');
   };
+
+  const activeSensorsToRender = sensorsList.length > 0 ? sensorsList : DEFAULT_9_SENSORS;
 
   return (
     <AppLayout>
@@ -118,164 +304,78 @@ export const Dashboard = () => {
           </div>
         )}
 
-        {/* 1. SERVER ROOM STATUS BANNER */}
-        <div
-          className={`p-6 sm:p-7 rounded-xl text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-6 transition-all duration-300 ${
-            overallStatus === 'NORMAL'
-              ? 'bg-emerald-600 border border-emerald-500/30'
-              : overallStatus === 'WARNING'
-              ? 'bg-amber-600 border border-amber-500/30'
-              : 'bg-red-600 border border-red-500/30'
-          }`}
-        >
-          <div>
-            <div className="flex items-center gap-3 mb-2">
-              <span className="px-2.5 py-0.5 rounded bg-white/20 text-white text-[11px] font-semibold backdrop-blur-md flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-300 animate-pulse" />
-                Status Ruang Server Utama
-              </span>
-              <span className="text-xs text-emerald-100 font-mono">
-                Pembaruan Terakhir: {lastUpdated}
-              </span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              SISTEM MONITORING {overallStatus}
-            </h1>
-            <p className="text-xs sm:text-sm text-emerald-100 mt-1 max-w-2xl leading-relaxed">
-              Seluruh parameter lingkungan dan keamanan fisik Ruang Server Utama RS Citra Husada beroperasi dalam kondisi optimal dan aman.
-            </p>
-          </div>
 
-          {/* Quick Telemetry Indicators & Refresh Controls */}
-          <div className="flex flex-wrap md:flex-col items-start md:items-end justify-between gap-3 border-t md:border-t-0 md:border-l border-white/20 pt-4 md:pt-0 md:pl-6">
-            <div className="flex items-center gap-2 text-xs">
-              <span className="px-2.5 py-1 rounded-md bg-white/10 text-white font-mono">
-                IoT Gateway: <strong className="text-emerald-300">Terhubung (14 ms)</strong>
-              </span>
-            </div>
-            {/* Refresh Icon-Only Button */}
-            <Button
-              onClick={handleManualRefresh}
-              isLoading={isRefreshing}
-              variant="secondary"
-              className="p-2.5 bg-white/20 hover:bg-white/30 text-white border-none shadow-none backdrop-blur-md flex items-center justify-center rounded-lg"
-              title="Perbarui Telemetri"
-              aria-label="Perbarui Telemetri"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-            </Button>
-          </div>
-        </div>
 
-        {/* 2. 6 MAIN PARAMETER SENSOR CARDS GRID */}
+        {/* 2. DYNAMIC SENSOR CARDS GRID TERHUBUNG DENGAN ENDPOINT BACKEND GO */}
         <div>
-          <div className="mb-3">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              Parameter Utama Ruang Server
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Pemantauan parameter telemetri fisik dan lingkungan secara real-time.
-            </p>
+          <div className="mb-3 flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                Kondisi Ruang Server
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Memantau kondisi ruang server secara langsung melalui berbagai sensor yang terpasang.
+              </p>
+            </div>
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
+              Total {activeSensorsToRender.length} Sensor
+            </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-            {/* 1. Suhu */}
-            <SensorCard
-              title={sensorData.temperature.title}
-              value={sensorData.temperature.value}
-              unit={sensorData.temperature.unit}
-              status={sensorData.temperature.status}
-              threshold={sensorData.temperature.threshold}
-              icon={
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                </svg>
-              }
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+            {activeSensorsToRender.map((item) => {
+              const isBoolean = item.unit === 'Boolean' || item.unit === 'boolean' || item.unit === '';
+              const valNum = Number(item.current_value);
+              const nameLower = (item.sensor_name || '').toLowerCase();
 
-            {/* 2. Kelembapan (RH) */}
-            <SensorCard
-              title={sensorData.humidity.title}
-              value={sensorData.humidity.value}
-              unit={sensorData.humidity.unit}
-              status={sensorData.humidity.status}
-              threshold={sensorData.humidity.threshold}
-              icon={
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L5.6 15.12a2 2 0 00-1.022.547l-1.3 1.3a2 2 0 001.414 3.414h14.616a2 2 0 001.414-3.414l-1.3-1.3z" />
-                </svg>
-              }
-            />
+              let displayValue = String(item.current_value);
+              let displayUnit = item.unit || '';
 
-            {/* 3. Smoke / Asap */}
-            <SensorCard
-              title={sensorData.smoke.title}
-              value={sensorData.smoke.value}
-              unit={sensorData.smoke.unit}
-              status={sensorData.smoke.status}
-              threshold={sensorData.smoke.threshold}
-              icon={
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 1-4 4-4 3 3 2 5 2 5l1.657 1.657a8 8 0 011 5.657z" />
-                </svg>
+              if (isBoolean) {
+                displayUnit = '';
+                if (nameLower.includes('pintu')) {
+                  displayValue = valNum === 1 ? 'Terbuka' : 'Terkunci';
+                } else if (nameLower.includes('asap')) {
+                  displayValue = valNum === 1 ? 'TERDETEKSI!' : 'Normal';
+                } else if (nameLower.includes('getaran')) {
+                  displayValue = valNum === 1 ? 'Terdeteksi' : 'Normal';
+                } else if (nameLower.includes('bocor') || nameLower.includes('air')) {
+                  displayValue = valNum === 1 ? 'BOCOR!' : 'Aman (Kering)';
+                } else if (nameLower.includes('gerak')) {
+                  displayValue = valNum === 1 ? 'Ada Gerakan' : 'Tidak Ada';
+                } else {
+                  displayValue = valNum === 1 ? 'Aktif' : 'Normal';
+                }
               }
-            />
 
-            {/* 4. Status Pintu */}
-            <SensorCard
-              title={sensorData.door.title}
-              value={sensorData.door.value}
-              unit={sensorData.door.unit}
-              status={sensorData.door.status}
-              threshold={sensorData.door.threshold}
-              icon={
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
-                </svg>
-              }
-            />
+              const thresholdStr = isBoolean
+                ? 'Normal'
+                : item.min_threshold !== undefined && item.max_threshold !== undefined && (item.min_threshold !== 0 || item.max_threshold !== 0)
+                ? `${item.min_threshold} - ${item.max_threshold} ${item.unit || ''}`
+                : item.threshold || 'Normal';
 
-            {/* 5. Getaran (Vibration) */}
-            <SensorCard
-              title={sensorData.vibration.title}
-              value={sensorData.vibration.value}
-              unit={sensorData.vibration.unit}
-              status={sensorData.vibration.status}
-              threshold={sensorData.vibration.threshold}
-              icon={
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                </svg>
-              }
-            />
-
-            {/* 6. Kebocoran Air */}
-            <SensorCard
-              title={sensorData.waterLeak.title}
-              value={sensorData.waterLeak.value}
-              unit={sensorData.waterLeak.unit}
-              status={sensorData.waterLeak.status}
-              threshold={sensorData.waterLeak.threshold}
-              icon={
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
-                </svg>
-              }
-            />
+              return (
+                <SensorCard
+                  key={item.sensor_id || item.sensor_code || item.sensor_name}
+                  title={item.sensor_name}
+                  value={displayValue}
+                  unit={displayUnit}
+                  status={item.status || 'NORMAL'}
+                  threshold={thresholdStr}
+                  icon={getSensorIcon(item.sensor_code || '', item.sensor_name || '')}
+                />
+              );
+            })}
           </div>
         </div>
 
         {/* 3. ENVIRONMENT PANEL & TICKET SUMMARY */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          {/* Environment 24-Hour Trend Chart (Col Span 2) */}
-          <div className="lg:col-span-2">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
+          <div className="lg:col-span-2 h-full">
             <TrendChart24h />
           </div>
 
-          {/* Incident Ticket & SLA Summary Panel */}
-          <div>
+          <div className="lg:col-span-1 h-full">
             <TicketSummaryCard />
           </div>
         </div>

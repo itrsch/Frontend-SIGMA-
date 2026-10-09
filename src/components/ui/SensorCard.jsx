@@ -1,19 +1,18 @@
 /**
  * @file SensorCard.jsx
- * @description Komponen UI Kit Sensor Card Generic Reusable (Ultra-Compact)
+ * @description Komponen UI Kit Sensor Card Generic Reusable (Ultra-Compact & Responsive)
  * Sistem Monitoring Ruang Server RS Citra Husada.
  * 
- * Didesain ultra-kompak untuk 6 sensor sejajar lurus horizontal (1 baris)
- * dengan badge status ringkas, title truncate, & layout presisi.
+ * Didesain ultra-kompak & seragam, tetap rapi saat sidebar dibuka maupun ditutup.
  */
 
 import { Badge } from './Badge';
 
 /**
- * Komponen Reusable Card Sensor Ultra-Kompak.
+ * Komponen Reusable Card Sensor Ultra-Kompak & Responsif.
  * 
  * @param {Object} props - React props
- * @param {string} props.title - Judul parameter sensor (contoh: "1. Suhu (Temperature)")
+ * @param {string} props.title - Judul parameter sensor (contoh: "Suhu Ruangan 01")
  * @param {string|number} props.value - Nilai aktual sensor (contoh: "21.5")
  * @param {string} [props.unit] - Satuan sensor (contoh: "°C", "%", "ppm")
  * @param {('NORMAL'|'WARNING'|'CRITICAL'|'OFFLINE')} [props.status='NORMAL'] - Kode status sensor
@@ -32,42 +31,51 @@ export const SensorCard = ({
   icon,
   className = '',
 }) => {
+  // Penyesuaian ukuran font dinamis berdasarkan panjang karakter teks nilai telemetri
+  const valueLength = String(value ?? '').length;
+  const valueFontSize =
+    valueLength > 6
+      ? 'text-xs sm:text-sm'
+      : valueLength > 4
+      ? 'text-sm sm:text-base'
+      : 'text-base sm:text-lg';
+
   return (
     <div
-      className={`p-3.5 sm:p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-all flex flex-col justify-between min-w-0 ${className}`}
+      className={`p-2.5 sm:p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-all flex flex-col justify-between min-w-0 overflow-hidden ${className}`}
     >
       {/* Top Header: Icon + Badge Status */}
-      <div className="flex items-center justify-between gap-1.5 mb-2.5">
+      <div className="flex items-center justify-between gap-1 mb-1.5 min-w-0">
         {icon ? (
-          <div className="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center flex-shrink-0">
+          <div className="w-6.5 h-6.5 sm:w-7 sm:h-7 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center flex-shrink-0">
             {icon}
           </div>
         ) : (
           <div />
         )}
-        <Badge status={status} className="flex-shrink-0 text-[10px] sm:text-[11px] px-2 py-0.5" />
+        <Badge status={status} className="flex-shrink-0 text-[9px] sm:text-[9.5px] px-1.5 py-0.5 min-w-[50px] sm:min-w-[56px]" />
       </div>
 
       {/* Middle Section: Title & Threshold */}
-      <div className="mb-2 min-w-0">
-        <h3 className="text-xs xl:text-[13px] font-bold text-slate-800 dark:text-slate-200 truncate leading-snug" title={title}>
+      <div className="mb-1 min-w-0">
+        <h3 className="text-[10.5px] sm:text-xs font-bold text-slate-800 dark:text-slate-200 truncate leading-snug" title={title}>
           {title}
         </h3>
         {threshold && (
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 truncate leading-none mt-1" title={`Ambang: ${threshold}`}>
+          <p className="text-[9.5px] sm:text-[10px] text-slate-400 dark:text-slate-500 truncate leading-none mt-0.5" title={`Ambang: ${threshold}`}>
             Ambang: <span className="font-mono text-slate-500 dark:text-slate-400">{threshold}</span>
           </p>
         )}
       </div>
 
-      {/* Main Value & Unit */}
-      <div className="my-1">
-        <div className="flex items-baseline gap-1.5 flex-wrap">
-          <span className="text-xl xl:text-2xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight leading-none">
+      {/* Main Value & Unit (dengan padding bawah agar karakter descender seperti 'g', 'y' tidak terpotong) */}
+      <div className="my-0.5 pb-0.5 min-w-0">
+        <div className="flex items-baseline gap-1 truncate">
+          <span className={`${valueFontSize} font-extrabold text-slate-900 dark:text-slate-100 tracking-tight leading-tight truncate`}>
             {value}
           </span>
           {unit && (
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
+            <span className="text-[9.5px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
               {unit}
             </span>
           )}
@@ -76,7 +84,7 @@ export const SensorCard = ({
 
       {/* Footer: Last Updated */}
       {lastUpdated && (
-        <div className="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500">
+        <div className="mt-1.5 pt-1 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[8.5px] sm:text-[9px] text-slate-400 dark:text-slate-500">
           <span>Diperbarui</span>
           <span className="font-mono">{lastUpdated}</span>
         </div>

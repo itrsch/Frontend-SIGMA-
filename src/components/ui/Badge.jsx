@@ -1,35 +1,62 @@
 /**
  * @file Badge.jsx
- * @description Komponen UI Kit Badge Indikator Status Sensor
+ * @description Komponen Standar Badge Indikator Status Terpusat
  * Sistem Monitoring Ruang Server RS Citra Husada.
  * 
- * Mendukung status: 'NORMAL' (Emerald), 'WARNING' (Amber), 'CRITICAL' (Red), dan 'OFFLINE' (Slate).
+ * Menyediakan ukuran border, font, padding, dan min-width seragam
+ * untuk seluruh indikator status di website (tanpa titik berkedip / clean enterprise look):
+ * - 'NORMAL' / 'RESOLVED' (Emerald)
+ * - 'WARNING' / 'PENDING' / 'HIGH' (Amber)
+ * - 'CRITICAL' / 'DANGER' (Red)
+ * - 'IN_PROGRESS' / 'OPEN' (Blue)
+ * - 'OFFLINE' / 'CLOSED' (Slate)
  */
 
 /**
- * Komponen Badge Indikator Status (Crisp Enterprise Tag).
+ * Normalisasi kode status ke key style yang valid
+ */
+const normalizeStatusKey = (status) => {
+  if (!status) return 'NORMAL';
+  const str = String(status).toUpperCase().replace(/\s+/g, '_');
+  
+  if (str === 'IN_PROGRESS' || str === 'INPROGRESS' || str === 'OPEN') return 'IN_PROGRESS';
+  if (str === 'PENDING' || str === 'WARNING' || str === 'HIGH') return 'WARNING';
+  if (str === 'CRITICAL' || str === 'DANGER' || str === 'ERROR') return 'CRITICAL';
+  if (str === 'NORMAL' || str === 'RESOLVED' || str === 'SUCCESS' || str === 'OK') return 'NORMAL';
+  if (str === 'OFFLINE' || str === 'CLOSED') return 'OFFLINE';
+
+  return 'NORMAL';
+};
+
+/**
+ * Komponen Badge Indikator Status Seragam.
  * 
  * @param {Object} props - React props
  * @param {React.ReactNode} [props.children] - Teks khusus dalam badge
- * @param {('NORMAL'|'WARNING'|'CRITICAL'|'OFFLINE')} [props.status='NORMAL'] - Kode status sensor
- * @param {string} [props.className=''] - Custom Tailwind CSS classes
+ * @param {string} [props.status='NORMAL'] - Kode status sensor / tiket / alarm
+ * @param {boolean} [props.showDot=false] - Indikator titik (default: false)
+ * @param {string} [props.className=''] - Custom Tailwind CSS classes tambahan
  */
-export const Badge = ({ children, status = 'NORMAL', className = '' }) => {
+export const Badge = ({ children, status = 'NORMAL', showDot = false, className = '' }) => {
   const styles = {
     NORMAL: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
     WARNING: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
     CRITICAL: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20',
+    IN_PROGRESS: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
     OFFLINE: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20',
   };
 
-  const currentStyle = styles[status] || styles.NORMAL;
+  const key = normalizeStatusKey(status);
+  const currentStyle = styles[key] || styles.NORMAL;
 
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold border ${currentStyle} ${className}`}
+      className={`inline-flex items-center justify-center min-w-[64px] px-2 py-0.5 rounded-md text-[10px] font-bold border whitespace-nowrap transition-all ${currentStyle} ${className}`}
     >
-      <span className="w-1.5 h-1.5 rounded-full bg-current mr-1.5 animate-pulse flex-shrink-0" />
-      {children || status}
+      {showDot && (
+        <span className="w-1.5 h-1.5 rounded-full bg-current mr-1 flex-shrink-0" />
+      )}
+      <span className="truncate">{children || status}</span>
     </span>
   );
 };
