@@ -1,10 +1,6 @@
 /**
  * @file apiClient.js
  * @description Modul Klien HTTP Terpusat (API Client Abstraction)
- * Sistem Monitoring Ruang Server RS Citra Husada.
- * 
- * Menangani pembuatan URL dinamis (`VITE_API_BASE_URL`), penambahan header Authorization Bearer token,
- * pembacaan response JSON, serta klasifikasi error HTTP (400, 401, 403, 429, 500, Network error).
  */
 
 import { storage } from '../../utils/storage';
@@ -22,9 +18,6 @@ export const setUnauthorizedCallback = (callback) => {
   onUnauthorizedCallback = callback;
 };
 
-/**
- * Class Error Kustom untuk menangkap informasi error API dari backend.
- */
 export class ApiError extends Error {
   /**
    * @param {string} message - Pesan kesalahan
@@ -42,7 +35,7 @@ export class ApiError extends Error {
 /**
  * Fungsi pembungkus HTTP fetch untuk berkomunikasi dengan REST API Backend.
  * 
- * @param {string} endpoint - Path API endpoint (contoh: '/api/login')
+ * @param {string} endpoint - Path API endpoint
  * @param {Object} [options={}] - Opsi request fetch (method, body, headers, dll.)
  * @returns {Promise<Object>} Response data JSON backend
  * @throws {ApiError} Jika response HTTP tidak sukses
@@ -97,7 +90,6 @@ export const apiClient = async (endpoint, options = {}) => {
       throw error;
     }
 
-    // Tangani kesalahan jaringan / server mati
     throw new ApiError(
       'Server tidak dapat dihubungi. Silakan periksa koneksi atau coba kembali nanti.',
       0

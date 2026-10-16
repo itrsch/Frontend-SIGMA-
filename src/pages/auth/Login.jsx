@@ -11,11 +11,11 @@ import { PasswordInput } from '../../components/ui/PasswordInput';
 import { Button } from '../../components/ui/Button';
 import { FormField } from '../../components/ui/FormField';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
-import { AIResponse } from '../../components/ui/AIResponse';
 import { BackgroundSlider } from '../../components/auth/BackgroundSlider';
 import { ApiError } from '../../services/api/apiClient';
 import { showErrorToast, showSuccessToast } from '../../utils/toast';
 import { Footer } from '../../components/layout/Footer';
+import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import logoImg from '../../assets/images/media_1789701912967.png';
 
 /**
@@ -38,7 +38,7 @@ export const Login = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [lockoutSeconds, setLockoutSeconds] = useState(0);
 
-  const { login, isAuthenticated } = useAuth();
+  const { login, isAuthenticated, loading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -161,13 +161,21 @@ export const Login = () => {
 
   const isFormDisabled = isSubmitting || lockoutSeconds > 0;
 
+  if (loading) return <LoadingSpinner label="Memeriksa sesi pengguna..." />;
+
   return (
-    <div className="relative min-h-screen w-full flex flex-col justify-between p-6 md:px-12 md:py-8 overflow-hidden text-slate-900 dark:text-slate-100 transition-colors duration-300">
+    <div className="relative min-h-screen w-full flex flex-col justify-between py-6 md:py-8 overflow-hidden text-slate-900 dark:text-slate-100 transition-colors duration-300">
       {/* Full Screen Auto-Slideshow Background */}
       <BackgroundSlider />
 
+      {/* Gradien halus dari sisi kiri ke kanan: memberi kontras maksimal bagi teks tanpa kotak kaku */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-y-0 left-0 w-full lg:w-3/5 bg-gradient-to-r from-white/95 via-white/80 to-transparent dark:from-slate-950/95 dark:via-slate-950/80 dark:to-transparent pointer-events-none transition-colors duration-300 z-0"
+      />
+
       {/* 1. TOP HEADER */}
-      <header className="relative z-20 w-full max-w-6xl mx-auto flex items-center justify-between">
+      <header className="relative z-20 shrink-0 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <img
             src={logoImg}
@@ -175,21 +183,20 @@ export const Login = () => {
             className="h-9 sm:h-11 w-auto object-contain drop-shadow-sm"
           />
 
-          <div className="flex flex-col">
+          <div className="flex flex-col text-left">
             {/* SIGMA IoT */}
-            <p className="text-base font-bold leading-5 tracking-normal">
-              <span className="text-slate-900 dark:text-white transition-colors duration-300">
+            <p className="text-base font-extrabold leading-5 tracking-wide flex items-center gap-1.5">
+              <span className="text-black dark:text-white transition-colors duration-300">
                 SIGMA
               </span>
-              <span className="text-blue-600 dark:text-blue-400">&nbsp;</span>
-              <span className="text-slate-900 dark:text-white transition-colors duration-300">
+              <span className="text-indigo-600 dark:text-indigo-400">
                 IoT
               </span>
             </p>
 
             {/* RS Citra Husada */}
-            <span className="text-xs font-semibold leading-[15px] tracking-normal text-slate-900 dark:text-slate-100 transition-colors duration-300">
-              RS Citra Husada
+            <span className="text-xs font-semibold leading-[15px] tracking-normal text-slate-600 dark:text-slate-400 transition-colors duration-300">
+              RS Citra Husada Jember
             </span>
           </div>
         </div>
@@ -198,27 +205,36 @@ export const Login = () => {
       </header>
 
       {/* 2. MAIN CONTENT GRID */}
-      <main className="relative z-10 w-full max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-12 items-center my-auto py-4 md:py-6">
-        <div className="md:col-span-7 flex flex-col justify-center text-center md:text-left select-none py-3 md:py-4">
-          <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight mb-4 sm:mb-5 drop-shadow-lg transition-colors duration-300">
-            Server<br className="hidden md:inline" />{' '}
-            Monitoring<br className="hidden md:inline" />{' '}
-            System
+      <main className="relative z-10 shrink-0 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 lg:gap-12 items-center my-auto py-8 md:py-10">
+        <div className="md:col-span-7 flex flex-col items-start justify-center text-left py-3 md:py-4 space-y-4 sm:space-y-5">
+          {/* Eyebrow / Kicker */}
+          <span className="inline-block text-xs sm:text-sm font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+            Kenali Sistem Monitoring
+          </span>
+
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-black dark:text-white tracking-tight leading-tight transition-colors duration-300">
+            Sistem Monitoring <br />
+            <span className="text-indigo-600 dark:text-indigo-400">
+              Ruang Server
+            </span>
           </h1>
-          <AIResponse
-            text="Monitoring kondisi parameter ruang server RS Citra Husada secara real-time"
-            className="text-sm sm:text-base md:text-lg font-semibold text-slate-800 dark:text-slate-100 max-w-xl mx-auto md:mx-0 leading-relaxed drop-shadow-md"
-          />
+
+          {/* Accent Line */}
+          <div className="w-16 h-1 bg-indigo-600 dark:bg-indigo-500 rounded-full" />
+
+          <p className="text-xs sm:text-sm md:text-base text-black dark:text-slate-200 font-medium sm:font-semibold max-w-xl leading-relaxed pt-1">
+            Sistem ini membantu memantau kondisi ruang server melalui sensor yang memeriksa suhu, kelembapan, asap, pintu, gerakan, getaran, dan kebocoran air.
+          </p>
         </div>
 
-        {/* RIGHT SECTION — Form Login Card Compact */}
+        {/* Login form stays in document flow below the theme toggle header. */}
         <div className="md:col-span-5 flex justify-center md:justify-end w-full">
-          <div className="w-full max-w-[340px] sm:max-w-[350px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 shadow-md transition-colors duration-300">
-            <div className="mb-4 text-left">
-              <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight mb-1">
+          <div className="w-full max-w-[420px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8 shadow-md transition-colors duration-300">
+            <div className="mb-6 text-left">
+              <h2 className="text-2xl font-extrabold text-black dark:text-white tracking-tight mb-2">
                 MASUK
               </h2>
-              <p className="text-xs font-semibold text-slate-900 dark:text-slate-200">
+              <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
                 Silakan masukkan NIK Karyawan Anda
               </p>
             </div>
@@ -255,7 +271,7 @@ export const Login = () => {
             )}
 
             {/* Login Form */}
-            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5">
+            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
               <FormField label="NIK Karyawan" htmlFor="nik" required error={fieldErrors.nik}>
                 <Input
                   id="nik"
@@ -331,7 +347,7 @@ export const Login = () => {
                 variant="primary"
                 isLoading={isSubmitting}
                 disabled={isFormDisabled}
-                className="w-full mt-1 py-2.5"
+                className="w-full mt-1 py-3"
               >
                 {lockoutSeconds > 0
                   ? `Terkunci (${formatTime(lockoutSeconds)})`
@@ -343,7 +359,7 @@ export const Login = () => {
       </main>
 
       {/* 3. FOOTER COPYRIGHT */}
-      <Footer className="relative z-10 w-full max-w-6xl mx-auto text-center md:text-left pt-4 drop-shadow-md" />
+      <Footer className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center md:text-left pt-4 text-slate-700 dark:text-slate-400 font-semibold" />
     </div>
   );
 };

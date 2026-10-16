@@ -1,17 +1,14 @@
 /**
  * @file authService.js
  * @description Layer Layanan Autentikasi (Auth Service Domain Abstraction)
- * Sistem Monitoring Ruang Server RS Citra Husada.
- * 
- * Mengisolasi logika komunikasi API autentikasi dari komponen UI.
  */
 
 import { apiClient } from '../api/apiClient';
+import { readSession } from '../../utils/authSession';
 import { storage } from '../../utils/storage';
 
 export const authService = {
   /**
-   * Melakukan request login dengan mengirimkan NIK Karyawan & Password ke backend Go.
    * 
    * @param {string} nik - NIK Karyawan
    * @param {string} password - Password akun
@@ -23,17 +20,17 @@ export const authService = {
       body: JSON.stringify({ nik, password }),
     });
 
-    if (data.token) {
-      storage.setToken(data.token);
+    const session = readSession(data.token, data.user);
+    if (!session) {
+      storage.clearAll();
+      throw new Error('Respons sesi login tidak valid.');
     }
-
-    if (data.user) {
-      storage.setUser(data.user);
-    }
+    storage.setToken(session.token);
+    storage.setUser(session.user);
 
     return {
       token: data.token,
-      user: data.user,
+      user: session.user,
       message: data.message,
     };
   },
@@ -67,7 +64,7 @@ export const authService = {
    */
   isAuthenticated: () => {
     const token = storage.getToken();
-    return Boolean(token);
+    return Boolean(readSession(token, storage.getUser()));
   },
 
   /**

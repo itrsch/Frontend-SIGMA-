@@ -9,22 +9,23 @@ import bg2 from '../../assets/images/patung-rs.png';
 
 const backgrounds = [bg1, bg2];
 
-export const BackgroundSlider = () => {
+export const BackgroundSlider = ({ className = '', overlayClassName = '', fixed = true, active = true }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
 
   // Auto-slideshow interval 5 detik per gambar
   useEffect(() => {
+    if (!active) return;
     const interval = setInterval(() => {
       setCurrentIndex((prevIndex) => (prevIndex + 1) % backgrounds.length);
     }, 5000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [active]);
 
   return (
     <div
       aria-hidden="true"
-      className="fixed inset-0 z-0 overflow-hidden w-full h-full pointer-events-none select-none"
+      className={`${fixed ? 'fixed' : 'absolute'} inset-0 z-0 overflow-hidden w-full h-full pointer-events-none select-none ${className}`}
     >
       {backgrounds.map((bgUrl, index) => {
         const isActive = index === currentIndex;
@@ -48,8 +49,8 @@ export const BackgroundSlider = () => {
         );
       })}
 
-      {/* Layer overlay yang adaptif: Putih transparan pada tema terang (bg-white/75) & Gelap transparan pada tema gelap (dark:bg-slate-950/75) agar teks 100% kontras dan mudah dibaca */}
-      <div className="absolute inset-0 z-20 bg-white/75 dark:bg-slate-950/75 backdrop-blur-[1px] transition-colors duration-300" />
+      {/* Layer overlay gelap adaptif khusus dark mode agar teks tetap kontras, tanpa overlay putih dan blur di mode terang agar transisi gambar animasi terlihat jelas */}
+      <div className={`absolute inset-0 z-20 dark:bg-slate-950/75 transition-colors duration-300 ${overlayClassName}`} />
     </div>
   );
 };

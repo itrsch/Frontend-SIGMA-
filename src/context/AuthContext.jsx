@@ -11,6 +11,8 @@
 import { createContext, useState, useEffect, useCallback } from 'react';
 import { authService } from '../services/auth/authService';
 import { setUnauthorizedCallback } from '../services/api/apiClient';
+import { storage } from '../utils/storage';
+import { readSession } from '../utils/authSession';
 import { ROLES, hasMenuPermission } from '../constants/permissions';
 
 export const AuthContext = createContext(null);
@@ -22,9 +24,9 @@ export const AuthContext = createContext(null);
  * @param {React.ReactNode} props.children - Child components
  */
 export const AuthProvider = ({ children }) => {
-  const [token, setToken] = useState(() => authService.getToken());
-  const [user, setUser] = useState(() => authService.getCurrentUser());
-  const [loading] = useState(false);
+  const [token, setToken] = useState(null);
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   /**
    * Fungsi Logout pengguna dari sistem.
@@ -37,11 +39,49 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    // Daftarkan callback 401 ke apiClient agar otomatis logout saat sesi kadaluarsa
-    setUnauthorizedCallback(() => {
-      logout();
-    });
+    let active = true;
+    setUnauthorizedCallback(logout);
+    const restore = async () => {
+      const session = readSession(authService.getToken(), authService.getCurrentUser());
+      if (!session) {
+        logout();
+        setLoading(false);
+        return;
+      }
+      try {
+        await authService.testProtectedStatus();
+        if (active && storage.getToken() === session.token && readSession(session.token, session.user)) {
+          setToken(session.token);
+          setUser(session.user);
+        }
+      } catch {
+        if (active) logout();
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    restore();
+    return () => {
+      active = false;
+      setUnauthorizedCallback(null);
+    };
   }, [logout]);
+
+  useEffect(() => {
+    if (!token || !user) return;
+    const session = readSession(token, user);
+    const timer = setTimeout(logout, session ? Math.min(session.expiresAt - Date.now(), 2147483647) : 0);
+    const checkSession = () => {
+      if (!readSession(token, user) || storage.getToken() !== token) logout();
+    };
+    window.addEventListener('focus', checkSession);
+    window.addEventListener('storage', checkSession);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('focus', checkSession);
+      window.removeEventListener('storage', checkSession);
+    };
+  }, [token, user, logout]);
 
   /**
    * Mengautentikasi pengguna menggunakan NIK Karyawan & Password via API Backend.
@@ -61,21 +101,9 @@ export const AuthProvider = ({ children }) => {
    * Mengaktifkan Mode Sesi Guest / Tamu via backend Go (NIK guest / pass guest123).
    */
   const loginAsGuest = useCallback(async () => {
-    try {
-      const response = await authService.login('guest', 'guest123');
-      setToken(response.token);
-      setUser({ ...response.user, isGuest: true });
-    } catch {
-      // Fallback jika backend offline
-      const guestUser = {
-        nik: 'guest',
-        nama: 'Tamu / Guest',
-        role: ROLES.GUEST,
-        isGuest: true,
-      };
-      setUser(guestUser);
-      setToken('guest-demo-token');
-    }
+    const response = await authService.login('guest', 'guest123');
+    setToken(response.token);
+    setUser(response.user);
   }, []);
 
   /**
@@ -111,7 +139,7 @@ export const AuthProvider = ({ children }) => {
     user,
     role: user ? user.role : ROLES.GUEST,
     token,
-    isAuthenticated: Boolean(user),
+    isAuthenticated: !loading && Boolean(token && user),
     isGuest: user?.isGuest || user?.role === ROLES.GUEST,
     loading,
     login,
