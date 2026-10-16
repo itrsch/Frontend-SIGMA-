@@ -13,9 +13,16 @@
  * @param {Object} props - React props
  * @param {string} [props.className=''] - Custom Tailwind CSS classes tambahan
  */
+import { cn } from '../../lib/utils';
+
 export const Footer = ({ className = '' }) => {
   return (
-    <footer className={`text-[9px] sm:text-[10px] font-semibold text-slate-500 dark:text-slate-400 text-center tracking-tighter leading-none select-none whitespace-nowrap ${className}`}>
+    <footer
+      className={cn(
+        'text-[9px] sm:text-[10px] font-semibold text-slate-600 dark:text-slate-400 text-center tracking-tighter leading-none select-none whitespace-nowrap',
+        className
+      )}
+    >
       © 2026 Tim 2 SIGMA IoT RS Citra Husada v1.0
     </footer>
   );

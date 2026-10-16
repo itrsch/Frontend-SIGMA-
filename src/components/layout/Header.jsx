@@ -17,6 +17,14 @@ const ROUTE_INFO = {
     title: 'Dashboard Monitoring',
     subtitle: 'Sistem Monitoring Ruang Server RS Citra Husada',
   },
+  '/alarms': {
+    title: 'Alarm & Peringatan',
+    subtitle: 'Monitoring Alarm Aktif & Riwayat Insiden Ruang Server',
+  },
+  '/alarm': {
+    title: 'Alarm & Peringatan',
+    subtitle: 'Monitoring Alarm Aktif & Riwayat Insiden Ruang Server',
+  },
   '/sensors': {
     title: 'Sensor & Konfigurasi',
     subtitle: 'Pemantauan Parameter Telemetri IoT Ruang Server',

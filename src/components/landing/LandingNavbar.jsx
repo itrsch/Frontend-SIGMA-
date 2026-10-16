@@ -3,7 +3,7 @@
  * @description Header / Top bar navigasi publik Landing Page RS Citra Husada
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import logoImg from '../../assets/images/media_1789701912967.png';
 import { ThemeToggle } from '../ui/ThemeToggle';
@@ -19,22 +19,55 @@ const navItems = [
 export const LandingNavbar = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('overview');
+  const isClickScrollingRef = useRef(false);
+  const clickTimeoutRef = useRef(null);
   const navigate = useNavigate();
 
-  // Scroll spy effect untuk menandai seksi navigasi aktif yang sedang dilihat
+  // Scroll spy effect akurat menggunakan deteksi posisi focal point dalam viewport
   useEffect(() => {
     const handleScroll = () => {
-      const scrollPosition = window.scrollY + 200;
+      // Jika pengguna baru saja mengklik menu navigasi, jangan timpa garis aktif saat smooth scroll sedang berlangsung
+      if (isClickScrollingRef.current) {
+        return;
+      }
+
+      // 1. Jika pengguna berada di bagian paling atas halaman (Hero / Overview)
+      if (window.scrollY < 80) {
+        setActiveSection('overview');
+        return;
+      }
+
+      // 2. Jika scroll sudah benar-benar mencapai ujung paling bawah halaman (CTA / Footer)
+      const isAtBottom =
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 20;
+      if (isAtBottom) {
+        setActiveSection('how-it-works');
+        return;
+      }
+
+      // 3. Focal point garis pandang baca pengguna di layar (200px dari atas viewport, tepat di bawah header 72px)
+      const focalPoint = 200;
+      let matchedSection = '';
 
       for (const item of navItems) {
         const element = document.getElementById(item.id);
         if (element) {
-          const top = element.offsetTop;
-          const height = element.offsetHeight;
-          if (scrollPosition >= top && scrollPosition < top + height) {
-            setActiveSection(item.id);
+          const rect = element.getBoundingClientRect();
+          if (rect.top <= focalPoint && rect.bottom > focalPoint) {
+            matchedSection = item.id;
             break;
           }
+        }
+      }
+
+      if (matchedSection) {
+        setActiveSection(matchedSection);
+      } else {
+        // Fallback jika sudah melewati batas bawah seksi terakhir (Alur Kerja) ke area CTA/Footer
+        const lastEl = document.getElementById('how-it-works');
+        if (lastEl && lastEl.getBoundingClientRect().bottom <= focalPoint) {
+          setActiveSection('how-it-works');
         }
       }
     };
@@ -42,16 +75,44 @@ export const LandingNavbar = () => {
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
 
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (clickTimeoutRef.current) {
+        clearTimeout(clickTimeoutRef.current);
+      }
+    };
   }, []);
 
   const handleNavClick = (e, sectionId) => {
     e.preventDefault();
     setActiveSection(sectionId);
     setMobileMenuOpen(false);
+
+    // Kunci scroll spy sementara (1000ms) agar animasi smooth scroll tidak melompatkan garis indikator saat melintasi seksi lain
+    isClickScrollingRef.current = true;
+    if (clickTimeoutRef.current) {
+      clearTimeout(clickTimeoutRef.current);
+    }
+    clickTimeoutRef.current = setTimeout(() => {
+      isClickScrollingRef.current = false;
+    }, 1000);
+
+    if (sectionId === 'overview') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     const element = document.getElementById(sectionId);
     if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
+      // Header sticky setinggi 72px (h-18) diberi offset 72px agar pas di bawah navbar
+      const headerOffset = 72;
+      const elementPosition = element.getBoundingClientRect().top;
+      const offsetPosition = elementPosition + window.scrollY - headerOffset;
+
+      window.scrollTo({
+        top: offsetPosition,
+        behavior: 'smooth',
+      });
     }
   };
 

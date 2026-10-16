@@ -5,6 +5,7 @@
 
 import { useState, useEffect } from 'react';
 import logoImg from '../../assets/images/media_1789701912967.png';
+import firstBackground from '../../assets/images/depan-rs.png';
 
 /**
  * SplashScreen Component
@@ -14,35 +15,37 @@ import logoImg from '../../assets/images/media_1789701912967.png';
  */
 export const SplashScreen = ({ onFinish }) => {
   const [fading, setFading] = useState(false);
-  const [hidden, setHidden] = useState(false);
-
-  const handleFinish = () => {
-    if (fading || hidden) return;
-    setFading(true);
-    setTimeout(() => {
-      setHidden(true);
-      if (onFinish) onFinish();
-    }, 400); 
-  };
 
   useEffect(() => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (prefersReducedMotion) {
-      const timer = setTimeout(() => {
-        handleFinish();
-      }, 300);
-      return () => clearTimeout(timer);
-    }
-
-    const fallbackTimer = setTimeout(() => {
-      handleFinish();
-    }, 3800);
-
-    return () => clearTimeout(fallbackTimer);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let active = true;
+    let minimumTimer;
+    let fallbackTimer;
+    const image = new Image();
+    image.src = firstBackground;
+    const assetsReady = Promise.allSettled([image.decode(), document.fonts.ready]);
+    const minimumDuration = new Promise(resolve => {
+      minimumTimer = setTimeout(resolve, reduced ? 300 : 3300);
+    });
+    const boundedAssets = Promise.race([
+      assetsReady,
+      new Promise(resolve => { fallbackTimer = setTimeout(resolve, 8000); }),
+    ]);
+    Promise.all([minimumDuration, boundedAssets]).then(() => {
+      if (active) setFading(true);
+    });
+    return () => {
+      active = false;
+      clearTimeout(minimumTimer);
+      clearTimeout(fallbackTimer);
+    };
   }, []);
 
-  if (hidden) return null;
+  useEffect(() => {
+    if (!fading) return;
+    const timer = setTimeout(onFinish, 400);
+    return () => clearTimeout(timer);
+  }, [fading, onFinish]);
 
   return (
     <>
@@ -81,8 +84,8 @@ export const SplashScreen = ({ onFinish }) => {
       `}</style>
 
       <div
-        className={`fixed inset-0 z-[100] flex flex-col justify-center items-center bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-opacity duration-400 ease-in-out select-none px-4 ${
-          fading ? 'opacity-0 pointer-events-none' : 'opacity-100'
+        className={`fixed inset-0 z-[100] flex flex-col justify-center items-center bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-opacity duration-[400ms] ease-in-out select-none px-4 ${
+          fading ? 'opacity-0' : 'opacity-100'
         }`}
       >
 
@@ -113,7 +116,7 @@ export const SplashScreen = ({ onFinish }) => {
             <div className="relative overflow-hidden w-64 sm:w-80 h-2 sm:h-2.5 bg-slate-200 dark:bg-slate-800/80 rounded-full shadow-inner">
               <div
                 className="absolute top-0 bottom-0 w-1/3 bg-indigo-600 dark:bg-indigo-500 rounded-full splash-beam-anim"
-                onAnimationEnd={handleFinish}
+                
               />
             </div>
           </div>

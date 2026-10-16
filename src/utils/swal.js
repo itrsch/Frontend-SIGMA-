@@ -8,6 +8,7 @@ const isDarkTheme = () => {
 const getSwalConfig = () => {
   const isDark = isDarkTheme();
   return {
+    position: 'top-end',
     background: isDark ? '#1e293b' : '#ffffff',
     color: isDark ? '#f8fafc' : '#0f172a',
     confirmButtonColor: '#1e293b',

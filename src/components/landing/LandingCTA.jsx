@@ -7,7 +7,7 @@ import { AnimatedLoginButton } from '../ui/AnimatedLoginButton';
 
 export const LandingCTA = () => {
   return (
-    <section className="py-16 md:py-20 relative">
+    <section className="py-16 md:py-20 bg-white dark:bg-slate-950 relative">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 sm:p-12 text-center text-white">
           <div className="max-w-xl mx-auto space-y-4">

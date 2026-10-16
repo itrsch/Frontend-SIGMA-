@@ -29,7 +29,7 @@ export const Button = ({
   ...props
 }) => {
   const baseClasses =
-    'inline-flex items-center justify-center px-4 py-2.5 rounded-lg font-semibold text-xs transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 active:scale-[0.98] disabled:opacity-60 disabled:pointer-events-none disabled:transform-none';
+    'inline-flex items-center justify-center whitespace-nowrap px-4 py-2.5 rounded-lg font-semibold text-xs transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 active:scale-[0.98] disabled:opacity-60 disabled:pointer-events-none disabled:transform-none';
 
   const variants = {
     primary:

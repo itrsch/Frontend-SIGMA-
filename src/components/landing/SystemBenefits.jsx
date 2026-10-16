@@ -7,7 +7,7 @@ import { SYSTEM_BENEFITS } from '../../constants/landingData';
 
 export const SystemBenefits = () => {
   return (
-    <section id="benefits" className="py-20 md:py-24 relative overflow-hidden">
+    <section id="benefits" className="scroll-mt-20 py-20 md:py-24 bg-white dark:bg-slate-950 relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Section Header */}
         <div className="text-center space-y-3.5 mb-16 max-w-2xl mx-auto">
@@ -27,12 +27,12 @@ export const SystemBenefits = () => {
           {SYSTEM_BENEFITS.map((item) => (
             <div
               key={item.id}
-              className="bg-white dark:bg-slate-900 rounded-lg p-6 border border-slate-200 dark:border-slate-800 text-left flex flex-col justify-between h-full"
+              className="bg-white dark:bg-slate-900 rounded-lg p-6 border border-slate-200 dark:border-slate-800 text-left grid grid-rows-subgrid row-span-4 gap-y-3 content-start"
             >
               {/* Upper Portion (Icon + Title + Description) */}
-              <div className="flex-1 flex flex-col">
+              <div className="contents">
                 {/* Header Icon */}
-                <div className="w-10 h-10 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-4">
+                <div className="w-10 h-10 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
                   {item.icon || (
                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 9 0 0118 0z" />
@@ -41,22 +41,22 @@ export const SystemBenefits = () => {
                 </div>
 
                 {/* Title */}
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-2 leading-snug min-h-[2.5rem] flex items-center">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-5 self-start">
                   {item.title}
                 </h3>
 
                 {/* Description */}
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-5 flex-1">
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-5">
                   {item.description}
                 </p>
               </div>
 
               {/* Bottom Portion: Feature Highlights List (Aligned Border Top) */}
-              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 mt-auto">
-                <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">
+              <div className="flex flex-col gap-2 self-start pt-3 border-t border-slate-100 dark:border-slate-800">
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 leading-5">
                   {item.highlightsHeader || 'Informasi yang tersedia:'}
                 </p>
-                <ul className="space-y-2">
+                <ul className="flex flex-col gap-1">
                   {item.highlights.map((highlight, idx) => (
                     <li key={idx} className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">
                       <div className="w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0 mt-0.5 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
@@ -64,7 +64,7 @@ export const SystemBenefits = () => {
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
                         </svg>
                       </div>
-                      <span className="leading-snug">{highlight}</span>
+                      <span className="leading-[18px]">{highlight}</span>
                     </li>
                   ))}
                 </ul>

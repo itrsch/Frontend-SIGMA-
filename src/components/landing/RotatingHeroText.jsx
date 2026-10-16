@@ -22,18 +22,18 @@ const DYNAMIC_SUPPORTING_TEXTS = [
  * @param {Object} props
  * @param {string} [props.className=""] - Class Tailwind tambahan untuk kontainer
  */
-export const RotatingHeroText = ({ className = '' }) => {
+export const RotatingHeroText = ({ className = '', align = 'center', active = true }) => {
   const [index, setIndex] = useState(0);
+  const [prefersReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [displayedText, setDisplayedText] = useState('');
   const [isExiting, setIsExiting] = useState(false);
 
   useEffect(() => {
+    if (!active) return;
     // Memeriksa preferensi reduced motion dari OS pengguna
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const currentFullText = DYNAMIC_SUPPORTING_TEXTS[index];
 
     if (prefersReducedMotion) {
-      setDisplayedText(currentFullText);
       const timer = setTimeout(() => {
         setIndex((prev) => (prev + 1) % DYNAMIC_SUPPORTING_TEXTS.length);
       }, 2800);
@@ -41,8 +41,6 @@ export const RotatingHeroText = ({ className = '' }) => {
     }
 
     let charIndex = 0;
-    setDisplayedText('');
-    setIsExiting(false);
 
     let holdTimeout;
     let exitTimeout;
@@ -62,6 +60,8 @@ export const RotatingHeroText = ({ className = '' }) => {
 
           // Pindah ke kalimat berikutnya setelah animasi keluar selesai (300ms)
           exitTimeout = setTimeout(() => {
+            setDisplayedText('');
+            setIsExiting(false);
             setIndex((prev) => (prev + 1) % DYNAMIC_SUPPORTING_TEXTS.length);
           }, 300);
         }, 1500);
@@ -73,21 +73,37 @@ export const RotatingHeroText = ({ className = '' }) => {
       if (holdTimeout) clearTimeout(holdTimeout);
       if (exitTimeout) clearTimeout(exitTimeout);
     };
-  }, [index]);
+  }, [index, active, prefersReducedMotion]);
+
+  const isLeft = align === 'left';
 
   return (
     <div
-      className={`relative min-h-[44px] sm:min-h-[36px] flex items-center justify-center overflow-hidden max-w-xl mx-auto px-2 ${className}`}
+      className={`relative min-h-[44px] sm:min-h-[36px] grid items-center ${
+        isLeft ? 'w-full' : 'max-w-xl mx-auto px-2'
+      } overflow-hidden ${className}`}
       aria-live="polite"
     >
+      {/* Reserve the full text height before typing begins, including wrapping. */}
+      {DYNAMIC_SUPPORTING_TEXTS.map((text) => (
+        <span
+          key={text}
+          aria-hidden="true"
+          className={`invisible col-start-1 row-start-1 text-xs sm:text-sm md:text-base font-extrabold leading-relaxed ${isLeft ? 'text-left' : 'text-center'}`}
+        >
+          {text}<span className="inline-block w-[2px] h-4 ml-1 align-middle" />
+        </span>
+      ))}
       <p
-        className={`text-xs sm:text-sm md:text-base text-indigo-600 dark:text-indigo-400 font-extrabold leading-relaxed text-center transform transition-all duration-300 ${
+        className={`col-start-1 row-start-1 text-xs sm:text-sm md:text-base text-indigo-600 dark:text-indigo-400 font-extrabold leading-relaxed ${
+          isLeft ? 'text-left' : 'text-center'
+        } transform transition-all duration-300 ${
           isExiting ? 'opacity-0 -translate-x-8' : 'opacity-100 translate-x-0'
         }`}
       >
-        <span>{displayedText}</span>
+        <span>{prefersReducedMotion ? DYNAMIC_SUPPORTING_TEXTS[index] : displayedText}</span>
         {/* Subtle typing cursor indicator */}
-        {displayedText.length < DYNAMIC_SUPPORTING_TEXTS[index].length && !isExiting && (
+        {!prefersReducedMotion && displayedText.length < DYNAMIC_SUPPORTING_TEXTS[index].length && !isExiting && (
           <span className="inline-block w-[2px] h-4 bg-indigo-600 dark:bg-indigo-400 ml-1 animate-pulse align-middle" />
         )}
       </p>

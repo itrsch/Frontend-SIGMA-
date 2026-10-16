@@ -4,6 +4,8 @@
 
 @layer base {
   html {
+    /* Keep the viewport width unchanged when splash scroll locking ends. */
+    scrollbar-gutter: stable;
     @apply transition-colors duration-300;
   }
 
