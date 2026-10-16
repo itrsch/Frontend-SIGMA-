@@ -15,9 +15,13 @@
     "antd": "^6.6.5",
     "autoprefixer": "^10.5.4",
     "clsx": "^2.1.1",
+    "exceljs": "^4.4.0",
     "framer-motion": "^13.4.6",
+    "jspdf": "^4.2.1",
     "lucide-react": "^1.38.0",
     "motion": "^13.4.6",
+    "papaparse": "^5.7.0",
+    "pdfjs-dist": "^6.4.299",
     "postcss": "^8.5.26",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
@@ -26,6 +30,11 @@
     "sweetalert2": "^11.26.25",
     "tailwind-merge": "^3.6.0",
     "tailwindcss": "^4.3.3"
+  },
+  "overrides": {
+    "exceljs": {
+      "uuid": "^11.1.1"
+    }
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
