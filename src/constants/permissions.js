@@ -1,13 +1,9 @@
 /**
  * @file permissions.js
  * @description Master Matriks Hak Akses (Role-Based Access Control / RBAC)
- * Sistem Monitoring Ruang Server RS Citra Husada.
- * 
- * Mendefinisikan 6 Role pengguna resmi yang selaras 100% dengan backend Go & database PostgreSQL.
  */
 
 /**
- * 6 Role Resmi Pengguna Sistem Monitoring RS Citra Husada (Selaras 100% dengan Database PostgreSQL & Backend Go)
  * @type {Object.<string, string>}
  */
 export const ROLES = {
@@ -20,7 +16,6 @@ export const ROLES = {
 };
 
 /**
- * Matriks Izin Navigasi Menu berdasarkan Role (Sesuai dengan router backend Go)
  * @type {Object.<string, Array<string>>}
  */
 export const MENU_PERMISSIONS = {
@@ -79,7 +74,7 @@ export const MENU_PERMISSIONS = {
  * Memeriksa apakah role tertentu memiliki izin untuk mengakses menu tertentu.
  * 
  * @param {string} role - Role pengguna aktif saat ini
- * @param {string} menuKey - Kunci nama menu (contoh: 'dashboard', 'sensors', 'users')
+ * @param {string} menuKey - Kunci nama menu
  * @returns {boolean} True jika diizinkan, false jika ditolak
  */
 export const hasMenuPermission = (role, menuKey) => {
