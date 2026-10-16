@@ -4,133 +4,201 @@
  * Sistem Monitoring Ruang Server RS Citra Husada Jember.
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { AppLayout } from '../../components/layout/AppLayout';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { SensorDetailModal } from '../../components/sensors/SensorDetailModal';
+import { SensorEditModal } from '../../components/sensors/SensorEditModal';
+import { SensorHistoryModal } from '../../components/sensors/SensorHistoryModal';
+import { useAuth } from '../../hooks/useAuth';
 import { sensorService } from '../../services/sensor/sensorService';
-import { showSuccessToast, showErrorToast } from '../../utils/toast';
+import { showSuccessToast } from '../../utils/toast';
 
-// Master data 7 parameter sensor dasar dengan ambang batas lengkap
+// Master data 9 parameter sensor terintegrasi dengan ambang batas backend Go
 const BASE_SENSORS_CONFIG = [
   {
     id: 1,
-    sensor_code: 'SHU-01',
-    sensor_name: 'Suhu',
+    sensor_code: 'TEMP-01',
+    sensor_name: 'Suhu 1',
     location: 'Server Room 1',
     current_value: 21.5,
     unit: '°C',
     status: 'NORMAL',
-    last_updated: '5 detik lalu',
+    last_updated: 'Baru saja',
     threshold_info: [
-      { label: 'Normal: 18 – 26 °C', color: 'emerald' },
+      { label: 'Normal: 0 – 26 °C', color: 'emerald' },
       { label: 'Warning: 27 – 29 °C', color: 'amber' },
       { label: 'Kritis: ≥ 30 °C', color: 'rose' },
     ],
   },
   {
     id: 2,
-    sensor_code: 'HUM-01',
-    sensor_name: 'Kelembapan',
-    location: 'Server Room 1',
-    current_value: 48.2,
-    unit: '%RH',
+    sensor_code: 'TEMP-02',
+    sensor_name: 'Suhu 2',
+    location: 'Server Room 2',
+    current_value: 22.1,
+    unit: '°C',
     status: 'NORMAL',
-    last_updated: '5 detik lalu',
+    last_updated: 'Baru saja',
     threshold_info: [
-      { label: 'Normal: 40 – 60 %RH', color: 'emerald' },
-      { label: 'Warning: 61 – 69 %RH', color: 'amber' },
-      { label: 'Kritis: ≥ 70 %RH', color: 'rose' },
+      { label: 'Normal: 0 – 26 °C', color: 'emerald' },
+      { label: 'Warning: 27 – 29 °C', color: 'amber' },
+      { label: 'Kritis: ≥ 30 °C', color: 'rose' },
     ],
   },
   {
     id: 3,
-    sensor_code: 'SMK-01',
-    sensor_name: 'Asap',
+    sensor_code: 'HUM-01',
+    sensor_name: 'Kelembaban 1',
     location: 'Server Room 1',
-    current_value: '0 ppm',
-    unit: '',
+    current_value: 48.2,
+    unit: '%RH',
     status: 'NORMAL',
-    display_status: 'Tidak Terdeteksi',
-    last_updated: '5 detik lalu',
+    last_updated: 'Baru saja',
     threshold_info: [
-      { label: 'Normal: Tidak Terdeteksi', color: 'emerald' },
-      { label: 'Kritis: Terdeteksi', color: 'rose' },
+      { label: 'Normal: 40 – 60 %RH', color: 'emerald' },
+      { label: 'Warning: 30 – 39 % & 61 – 70 %RH', color: 'amber' },
+      { label: 'Kritis: ≤ 29 % & ≥ 71 %RH', color: 'rose' },
     ],
   },
   {
     id: 4,
-    sensor_code: 'DR-01',
-    sensor_name: 'Pintu',
-    location: 'Server Room 1',
-    current_value: 'Tertutup',
-    unit: '',
+    sensor_code: 'HUM-02',
+    sensor_name: 'Kelembaban 2',
+    location: 'Server Room 2',
+    current_value: 49.0,
+    unit: '%RH',
     status: 'NORMAL',
-    display_status: 'Aman',
-    last_updated: '8 detik lalu',
+    last_updated: 'Baru saja',
     threshold_info: [
-      { label: 'Normal: Tertutup', color: 'emerald' },
-      { label: 'Warning: Terbuka > 3m', color: 'amber' },
-      { label: 'Kritis: Terbuka > 5m', color: 'rose' },
+      { label: 'Normal: 40 – 60 %RH', color: 'emerald' },
+      { label: 'Warning: 30 – 39 % & 61 – 70 %RH', color: 'amber' },
+      { label: 'Kritis: ≤ 29 % & ≥ 71 %RH', color: 'rose' },
     ],
   },
   {
     id: 5,
-    sensor_code: 'VBR-01',
-    sensor_name: 'Getaran',
+    sensor_code: 'SMK-01',
+    sensor_name: 'Deteksi Asap',
     location: 'Server Room 1',
-    current_value: '0.02 g',
-    unit: '',
+    current_value: 'Tidak Terdeteksi',
+    unit: 'Boolean',
     status: 'NORMAL',
-    display_status: 'Normal',
-    last_updated: '6 detik lalu',
+    display_status: 'Aman',
+    last_updated: 'Baru saja',
     threshold_info: [
-      { label: 'Normal: 0 – 0.5 g', color: 'emerald' },
-      { label: 'Warning: 0.6 – 1.0 g', color: 'amber' },
-      { label: 'Kritis: > 1.0 g', color: 'rose' },
+      { label: 'Normal: Tidak Terdeteksi (0)', color: 'emerald' },
+      { label: 'Emergency: Terdeteksi Asap (1)', color: 'rose' },
     ],
   },
   {
     id: 6,
-    sensor_code: 'LKD-01',
-    sensor_name: 'Kebocoran',
+    sensor_code: 'DR-01',
+    sensor_name: 'Keamanan Pintu',
     location: 'Server Room 1',
-    current_value: 'Kering',
-    unit: '',
+    current_value: 'Tertutup',
+    unit: 'Boolean',
     status: 'NORMAL',
     display_status: 'Aman',
-    last_updated: '9 detik lalu',
+    last_updated: 'Baru saja',
     threshold_info: [
-      { label: 'Normal: Kering', color: 'emerald' },
-      { label: 'Kritis: Terdeteksi', color: 'rose' },
+      { label: 'Normal: Tertutup (0)', color: 'emerald' },
+      { label: 'Warning: Terbuka (1)', color: 'amber' },
     ],
   },
   {
     id: 7,
-    sensor_code: 'MOT-01',
-    sensor_name: 'Gerakan',
+    sensor_code: 'VBR-01',
+    sensor_name: 'Sensor Getaran',
     location: 'Server Room 1',
-    current_value: 'Tidak Ada',
-    unit: '',
+    current_value: 'Normal',
+    unit: 'Boolean',
+    status: 'NORMAL',
+    display_status: 'Normal',
+    last_updated: 'Baru saja',
+    threshold_info: [
+      { label: 'Normal: Durasi ≤ 2 detik', color: 'emerald' },
+      { label: 'Warning: Durasi 3 – 4 detik', color: 'amber' },
+      { label: 'Kritis: Durasi ≥ 5 detik', color: 'rose' },
+    ],
+  },
+  {
+    id: 8,
+    sensor_code: 'LKD-01',
+    sensor_name: 'Kebocoran Air',
+    location: 'Server Room 1',
+    current_value: 'Kering',
+    unit: 'Boolean',
     status: 'NORMAL',
     display_status: 'Aman',
-    last_updated: '9 detik lalu',
+    last_updated: 'Baru saja',
     threshold_info: [
-      { label: 'Normal: Tidak Ada Gerakan', color: 'emerald' },
-      { label: 'Event: Ada Gerakan', color: 'rose' },
+      { label: 'Normal: Kering / Aman (0)', color: 'emerald' },
+      { label: 'Kritis: Terdeteksi Air (1)', color: 'rose' },
+    ],
+  },
+  {
+    id: 9,
+    sensor_code: 'MOT-01',
+    sensor_name: 'Sensor Gerakan',
+    location: 'Server Room 1',
+    current_value: 'Tidak Ada',
+    unit: 'Boolean',
+    status: 'NORMAL',
+    display_status: 'Aman',
+    last_updated: 'Baru saja',
+    threshold_info: [
+      { label: 'Normal: Durasi ≤ 2 detik', color: 'emerald' },
+      { label: 'Warning: Durasi 3 – 4 detik', color: 'amber' },
+      { label: 'Kritis: Durasi ≥ 5 detik', color: 'rose' },
     ],
   },
 ];
 
 export const SensorsPage = () => {
+  const { role } = useAuth();
+  const canImport = ['Super Admin', 'IT Support'].includes(role);
+  const canExport = ['Super Admin', 'IT Support', 'Guest'].includes(role);
+  const [historyMode, setHistoryMode] = useState(null);
+  const [apiSensors, setApiSensors] = useState([]);
+  const [syncError, setSyncError] = useState('');
   const [activeTab, setActiveTab] = useState('management');
-  const [sensorsList, setSensorsList] = useState(BASE_SENSORS_CONFIG);
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [sensorsList, setSensorsList] = useState(() => BASE_SENSORS_CONFIG.map((sensor) => ({ ...sensor, status: 'OFFLINE', current_value: null, last_updated: 'Belum ada data' })));
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState('ALL');
   const [selectedStatusFilter, setSelectedStatusFilter] = useState('ALL');
-  const [lastSyncText, setLastSyncText] = useState('Baru saja');
-  const [lastSyncTimeFull, setLastSyncTimeFull] = useState(new Date().toLocaleString('id-ID'));
+  const [lastSyncText, setLastSyncText] = useState('Belum tersinkron');
+  const [lastSyncTimeFull, setLastSyncTimeFull] = useState('Belum tersinkron');
+
+  // State kontrol Modal Detail & Edit Sensor
+  const [selectedSensor, setSelectedSensor] = useState(null);
+  const [detailModalOpen, setDetailModalOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+
+  const handleOpenDetail = (sensor) => {
+    setSelectedSensor(sensor);
+    setDetailModalOpen(true);
+  };
+
+  const handleOpenEdit = (sensor) => {
+    setSelectedSensor(sensor);
+    setEditModalOpen(true);
+  };
+
+  const handleSaveSensor = (updatedSensor) => {
+    setSensorsList((prev) =>
+      prev.map((s) =>
+        s.id === updatedSensor.id || s.sensor_code === updatedSensor.sensor_code
+          ? { ...s, ...updatedSensor }
+          : s
+      )
+    );
+    showSuccessToast(
+      `Konfigurasi ${updatedSensor.sensor_name} diperbarui sementara di halaman ini, belum disimpan ke server.`,
+      'Perubahan Lokal'
+    );
+  };
 
   /**
    * Helper pemeta ikon SVG berdasarkan jenis sensor
@@ -140,49 +208,75 @@ export const SensorsPage = () => {
     if (nameLower.includes('suhu') || nameLower.includes('temp')) {
       return (
         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+            d="M14.8 5.5v7.5a4.5 4.5 0 1 1-5.6 0V5.5a2.8 2.8 0 0 1 5.6 0Z"
+          />
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="1.8"
+            d="M12 7.5v6"
+          />
+          <circle cx="12" cy="16.5" r="2" fill="currentColor" stroke="none" />
         </svg>
       );
     }
-    if (nameLower.includes('kelembapan') || nameLower.includes('hum')) {
+    if (nameLower.includes('kelembapan') || nameLower.includes('kelembaban') || nameLower.includes('hum')) {
       return (
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L5.6 15.12a2 2 0 00-1.022.547l-1.3 1.3a2 2 0 001.414 3.414h14.616a2 2 0 001.414-3.414l-1.3-1.3z" />
+        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+          <path
+            fillRule="evenodd"
+            clipRule="evenodd"
+            d="M12 2.5c.35 0 .68.18.88.48 2.2 3.32 5.72 9.07 5.72 11.76a6.6 6.6 0 0 1-13.2 0c0-2.69 3.52-8.44 5.72-11.76.2-.3.53-.48.88-.48zm-3.39 8.85l6.78 6.78a4.8 4.8 0 0 1-6.78-6.78z"
+          />
         </svg>
       );
     }
     if (nameLower.includes('asap') || nameLower.includes('smoke')) {
       return (
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 1-4 4-4 3 3 2 5 2 5l1.657 1.657a8 8 0 011 5.657z" />
+        <svg className="w-5 h-5" viewBox="0 -960 960 960" fill="currentColor">
+          <path d="m520-68-76-24 16-52q6-24 4-46.5T448-236q-25-38-31.5-78.5T424-400l16-52 76 24-16 52q-8 23-5 47.5t17 44.5q23 38 30.5 80t-6.5 84l-16 52Zm-176 0-76-24 16-52q6-23 4-47t-16-45q-26-37-32-79t8-85l16-52 76 24-16 52q-8 23-5 48t17 44q24 36 31 79.5t-7 84.5l-16 52Zm348 0-76-24 16-52q6-23 4-47t-16-45q-26-37-32-79t8-85l16-52 76 24-16 52q-8 24-5 47.5t17 44.5q24 38 30.5 80t-6.5 84l-16 52ZM200-760v40h560v-40H200Zm124 120 12 40h288l12-40H324Zm12 120q-26 0-47-15.5T260-576l-20-64h-40q-33 0-56.5-23.5T120-720v-120h720v120q0 33-23.5 56.5T760-640h-40l-26 68q-9 23-29 37.5T620-520H336ZM200-760v40-40Z" />
         </svg>
       );
     }
     if (nameLower.includes('pintu') || nameLower.includes('door')) {
       return (
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
+        <svg className="w-5 h-5" viewBox="0 -960 960 960" fill="currentColor">
+          <path d="M160-80v-720q0-33 23.5-56.5T240-880h480q33 0 56.5 23.5T800-800v720H160Zm80-80h480v-640H240v640Zm380-260q25 0 42.5-17.5T680-480q0-25-17.5-42.5T620-540q-25 0-42.5 17.5T560-480q0 25 17.5 42.5T620-420ZM240-160v-640 640Z" />
         </svg>
       );
     }
     if (nameLower.includes('getaran') || nameLower.includes('vib')) {
       return (
         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+            d="M12 3v18M9 6v12M15 6v12M6 8.5v7M18 8.5v7M3 10.5v3M21 10.5v3"
+          />
         </svg>
       );
     }
     if (nameLower.includes('kebocoran') || nameLower.includes('bocor') || nameLower.includes('water')) {
       return (
         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+            d="M12 2.5c.35 0 .68.18.88.48 2.2 3.32 5.72 9.07 5.72 11.76a6.6 6.6 0 0 1-13.2 0c0-2.69 3.52-8.44 5.72-11.76.2-.3.53-.48.88-.48z"
+          />
         </svg>
       );
     }
     if (nameLower.includes('gerakan') || nameLower.includes('motion')) {
       return (
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M10,0.2C9,0.2 8.2,1 8.2,2C8.2,3 9,3.8 10,3.8C11,3.8 11.8,3 11.8,2C11.8,1 11,0.2 10,0.2M15.67,1A7.33,7.33 0 0,0 23,8.33V7A6,6 0 0,1 17,1H15.67M18.33,1C18.33,3.58 20.42,5.67 23,5.67V4.33C21.16,4.33 19.67,2.84 19.67,1H18.33M21,1A2,2 0 0,0 23,3V1H21M7.92,4.03C7.75,4.03 7.58,4.06 7.42,4.11L2,5.8V11H3.8V7.33L5.91,6.67L2,22H3.8L6.67,13.89L9,17V22H10.8V15.59L8.31,11.05L9.04,8.18L10.12,10H15V8.2H11.38L9.38,4.87C9.08,4.37 8.54,4.03 7.92,4.03Z" />
         </svg>
       );
     }
@@ -196,12 +290,18 @@ export const SensorsPage = () => {
   /**
    * Helper penggabungan data live dari REST API Backend
    */
-  const mergeApiSensors = (apiData) => {
+  const mergeApiSensors = useCallback((apiData) => {
     if (!apiData || !Array.isArray(apiData) || apiData.length === 0) {
-      return BASE_SENSORS_CONFIG;
+      return BASE_SENSORS_CONFIG.map((sensor) => ({ ...sensor, status: 'OFFLINE', current_value: null, last_updated: 'Belum ada data' }));
     }
 
-    const cleanName = (name = '') => String(name).toLowerCase().replace(/ruangan|sensor|deteksi/g, '').replace(/[^a-z0-9]/g, '');
+    const cleanName = (name = '') =>
+      String(name)
+        .toLowerCase()
+        .replace(/kelembaban/g, 'kelembapan')
+        .replace(/ruangan|sensor|deteksi/g, '')
+        .replace(/0(?=\d)/g, '')
+        .replace(/[^a-z0-9]/g, '');
 
     return BASE_SENSORS_CONFIG.map((baseItem) => {
       const baseClean = cleanName(baseItem.sensor_name);
@@ -213,63 +313,66 @@ export const SensorsPage = () => {
       if (match) {
         return {
           ...baseItem,
-          ...match,
-          sensor_name: match.sensor_name || baseItem.sensor_name,
+          sensor_id: match.sensor_id || baseItem.id,
+          sensor_name: baseItem.sensor_name,
           current_value: match.current_value !== undefined ? match.current_value : baseItem.current_value,
+          unit: match.unit || baseItem.unit,
           status: match.status || baseItem.status,
-          last_updated: 'Baru saja',
+          threshold_info: baseItem.threshold_info,
+          last_updated: match.last_updated ? new Date(match.last_updated).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) : 'Belum ada data',
         };
       }
-      return baseItem;
+      return { ...baseItem, status: 'OFFLINE', current_value: null, last_updated: 'Belum ada data' };
     });
-  };
+  }, []);
 
   /**
    * Ambil data dari API Backend (`GET /api/secure/dashboard/sensors`)
    */
-  const fetchSensors = async () => {
+  const fetchSensors = useCallback(async () => {
     try {
       const data = await sensorService.getDashboardSensors();
       if (data && Array.isArray(data)) {
+        setApiSensors(data);
+        setSyncError('');
         const merged = mergeApiSensors(data);
-        setSensorsList(merged);
+        setSensorsList((previous) => merged.map((item) => {
+          const existing = previous.find((entry) => entry.sensor_code === item.sensor_code);
+          return existing ? { ...existing, sensor_id: item.sensor_id, current_value: item.current_value, status: item.status, last_updated: item.last_updated } : item;
+        }));
         setLastSyncText('Baru saja');
         setLastSyncTimeFull(new Date().toLocaleString('id-ID'));
+        return true;
       }
+      return false;
     } catch (error) {
+      setSyncError('Sinkronisasi gagal. Data yang ditampilkan belum diperbarui.');
       console.warn('Backend sensor service standby, menggunakan konfigurasi sensor terdaftar.', error);
+      return false;
     }
-  };
+  }, [mergeApiSensors]);
 
   useEffect(() => {
-    fetchSensors();
+    const initial = setTimeout(() => { fetchSensors(); }, 0);
     const interval = setInterval(() => {
       fetchSensors();
     }, 15000);
-    return () => clearInterval(interval);
-  }, []);
+    return () => { clearTimeout(initial); clearInterval(interval); };
+  }, [fetchSensors]);
 
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    await fetchSensors();
-    setIsRefreshing(false);
-    showSuccessToast('Data telemetri sensor telah diperbarui.', 'Refresh Berhasil');
-  };
 
   const handleExport = () => {
-    showSuccessToast('File laporan riwayat sensor (.csv) sedang diunduh.', 'Export Riwayat');
+    setHistoryMode('export');
   };
 
   const handleImport = () => {
-    showSuccessToast('Fitur impor data riwayat siap dikonfigurasikan.', 'Import Riwayat');
+    setHistoryMode('import');
   };
 
   // Perhitungan statistik sensor aktif
   const totalSensors = sensorsList.length;
   const onlineCount = sensorsList.filter((s) => s.status !== 'OFFLINE').length;
   const offlineCount = sensorsList.filter((s) => s.status === 'OFFLINE').length;
-  const onlinePercent = totalSensors > 0 ? Math.round((onlineCount / totalSensors) * 100) : 0;
-  const offlinePercent = totalSensors > 0 ? Math.round((offlineCount / totalSensors) * 100) : 0;
 
   // Filter pencarian dan dropdown
   const filteredSensors = sensorsList.filter((item) => {
@@ -284,7 +387,9 @@ export const SensorsPage = () => {
     const matchesType =
       selectedType === 'ALL' ||
       (selectedType === 'TEMP' && item.sensor_name.toLowerCase().includes('suhu')) ||
-      (selectedType === 'HUM' && item.sensor_name.toLowerCase().includes('kelembapan')) ||
+      (selectedType === 'HUM' &&
+        (item.sensor_name.toLowerCase().includes('kelembaban') ||
+          item.sensor_name.toLowerCase().includes('kelembapan'))) ||
       (selectedType === 'SMOKE' && item.sensor_name.toLowerCase().includes('asap')) ||
       (selectedType === 'DOOR' && item.sensor_name.toLowerCase().includes('pintu')) ||
       (selectedType === 'VIB' && item.sensor_name.toLowerCase().includes('getaran')) ||
@@ -308,23 +413,35 @@ export const SensorsPage = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-nowrap shrink-0 overflow-x-auto pb-1 sm:pb-0">
             <Button
-              onClick={handleRefresh}
-              isLoading={isRefreshing}
+              onClick={handleImport}
+              disabled={!canImport}
+              title={!canImport ? 'Import hanya untuk Super Admin dan IT Support' : undefined}
               variant="secondary"
-              className="text-xs"
+              className="text-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
-              Refresh Data
+              <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              <span className="whitespace-nowrap">Import Riwayat</span>
             </Button>
-            <Button onClick={handleImport} variant="secondary" className="text-xs">
-              Import Riwayat
-            </Button>
-            <Button onClick={handleExport} variant="primary" className="text-xs">
-              Export Riwayat
+            <Button
+              onClick={handleExport}
+              disabled={!canExport}
+              title={!canExport ? 'Role ini tidak memiliki izin export' : undefined}
+              variant="primary"
+              className="text-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            >
+              <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span className="whitespace-nowrap">Export Riwayat</span>
             </Button>
           </div>
         </div>
+
+        {syncError && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">{syncError}</p>}
 
         {/* Sub-Navigation Tabs */}
         <div className="border-b border-slate-200 dark:border-slate-800 flex gap-6 text-xs sm:text-sm font-semibold">
@@ -502,36 +619,78 @@ export const SensorsPage = () => {
             <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300">
-                  <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap">
                     <tr>
-                      <th scope="col" className="px-4 py-3.5 text-center w-12">NO</th>
-                      <th scope="col" className="px-4 py-3.5">SENSOR</th>
-                      <th scope="col" className="px-4 py-3.5">DEVICE ID</th>
-                      <th scope="col" className="px-4 py-3.5">LOKASI</th>
-                      <th scope="col" className="px-4 py-3.5">LAST UPDATE</th>
-                      <th scope="col" className="px-4 py-3.5 text-center">KONDISI</th>
-                      <th scope="col" className="px-4 py-3.5">THRESHOLD SAAT INI</th>
-                      <th scope="col" className="px-4 py-3.5 text-center">AKSI</th>
+                      <th scope="col" className="px-4 py-3.5 text-center w-12 whitespace-nowrap">NO</th>
+                      <th scope="col" className="px-4 py-3.5 whitespace-nowrap">SENSOR</th>
+                      <th scope="col" className="px-4 py-3.5 whitespace-nowrap">DEVICE ID</th>
+                      <th scope="col" className="px-4 py-3.5 whitespace-nowrap">LOKASI</th>
+                      <th scope="col" className="px-4 py-3.5 whitespace-nowrap">LAST UPDATE</th>
+                      <th scope="col" className="px-4 py-3.5 text-center whitespace-nowrap">KONDISI</th>
+                      <th scope="col" className="px-4 py-3.5 whitespace-nowrap">THRESHOLD SAAT INI</th>
+                      <th scope="col" className="px-4 py-3.5 text-center whitespace-nowrap">AKSI</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {filteredSensors.length > 0 ? (
                       filteredSensors.map((item, idx) => {
-                        const isValString = typeof item.current_value === 'string';
-                        const displayVal = isValString
-                          ? item.current_value
-                          : `${item.current_value} ${item.unit || ''}`;
+                        const nameLower = (item.sensor_name || '').toLowerCase();
+                        const isBoolean =
+                          item.unit === 'Boolean' ||
+                          item.unit === 'boolean' ||
+                          item.unit === '' ||
+                          nameLower.includes('asap') ||
+                          nameLower.includes('pintu') ||
+                          nameLower.includes('getaran') ||
+                          nameLower.includes('bocor') ||
+                          nameLower.includes('air') ||
+                          nameLower.includes('gerak');
+
+                        let displayVal;
+                        let displayStatus = item.display_status || item.status || 'Normal';
+
+                        if (isBoolean) {
+                          const valNum = Number(item.current_value);
+                          if (nameLower.includes('pintu')) {
+                            displayVal = valNum === 1 || item.current_value === 'Terbuka' ? 'Terbuka' : 'Tertutup';
+                            displayStatus = displayVal === 'Terbuka' ? 'Warning' : 'Aman';
+                          } else if (nameLower.includes('asap')) {
+                            displayVal = valNum === 1 || item.current_value === 'Terdeteksi' ? 'Terdeteksi Asap' : 'Tidak Terdeteksi';
+                            displayStatus = displayVal === 'Terdeteksi Asap' ? 'Emergency' : 'Aman';
+                          } else if (nameLower.includes('getaran')) {
+                            displayVal = valNum === 1 || item.current_value === 'Terdeteksi' ? 'Terdeteksi' : 'Normal';
+                            displayStatus = displayVal === 'Terdeteksi' ? 'Warning' : 'Normal';
+                          } else if (nameLower.includes('bocor') || nameLower.includes('air')) {
+                            displayVal = valNum === 1 || item.current_value === 'Bocor' ? 'Terdeteksi Air' : 'Kering';
+                            displayStatus = displayVal === 'Terdeteksi Air' ? 'Critical' : 'Aman';
+                          } else if (nameLower.includes('gerak')) {
+                            displayVal = valNum === 1 || item.current_value === 'Ada Gerakan' ? 'Ada Gerakan' : 'Tidak Ada';
+                            displayStatus = displayVal === 'Ada Gerakan' ? 'Warning' : 'Aman';
+                          } else {
+                            displayVal = valNum === 1 ? 'Aktif' : 'Normal';
+                          }
+                        } else {
+                          const isValString =
+                            typeof item.current_value === 'string' &&
+                            item.current_value.includes(item.unit || '');
+                          displayVal = isValString
+                            ? item.current_value
+                            : `${item.current_value} ${item.unit || (nameLower.includes('suhu') ? '°C' : '%RH')}`;
+                        }
+
+                        if (item.current_value == null) displayVal = '—';
+                        if (item.status === 'OFFLINE') displayStatus = 'Offline';
 
                         return (
                           <tr
                             key={item.id || item.sensor_code}
                             className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
                           >
-                            <td className="px-4 py-3.5 text-center font-semibold text-slate-400">
+                            <td className="px-4 py-3.5 text-center font-semibold text-slate-400 whitespace-nowrap">
                               {idx + 1}
                             </td>
 
-                            <td className="px-4 py-3.5">
+                            <td className="px-4 py-3.5 whitespace-nowrap">
                               <div className="flex items-center gap-2.5">
                                 <div className="w-8 h-8 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
                                   {getSensorSvgIcon(item.sensor_name)}
@@ -544,36 +703,36 @@ export const SensorsPage = () => {
                               </div>
                             </td>
 
-                            <td className="px-4 py-3.5 font-mono text-slate-600 dark:text-slate-400">
+                            <td className="px-4 py-3.5 font-mono text-slate-600 dark:text-slate-400 whitespace-nowrap">
                               {item.sensor_code}
                             </td>
 
-                            <td className="px-4 py-3.5 font-medium text-slate-700 dark:text-slate-300">
+                            <td className="px-4 py-3.5 font-medium text-slate-700 dark:text-slate-300 whitespace-nowrap">
                               {item.location || 'Server Room 1'}
                             </td>
 
-                            <td className="px-4 py-3.5 text-slate-500 dark:text-slate-400">
+                            <td className="px-4 py-3.5 text-slate-500 dark:text-slate-400 whitespace-nowrap">
                               {item.last_updated || 'Baru saja'}
                             </td>
 
-                            <td className="px-4 py-3.5 text-center">
-                              <div className="flex flex-col items-center gap-0.5">
+                            <td className="px-4 py-3.5 text-center whitespace-nowrap">
+                              <div className="flex flex-col items-center gap-1">
                                 <span className="font-extrabold text-slate-900 dark:text-white text-xs">
                                   {displayVal}
                                 </span>
                                 <Badge status={item.status || 'NORMAL'}>
-                                  {item.display_status || item.status || 'Normal'}
+                                  {displayStatus}
                                 </Badge>
                               </div>
                             </td>
 
-                            <td className="px-4 py-3.5">
+                            <td className="px-4 py-3.5 whitespace-nowrap">
                               <div className="space-y-1">
                                 {item.threshold_info && item.threshold_info.length > 0 ? (
                                   item.threshold_info.map((t, tIdx) => (
-                                    <div key={tIdx} className="flex items-center gap-1.5 text-[11px]">
+                                    <div key={tIdx} className="flex items-center gap-1.5 text-[11px] whitespace-nowrap">
                                       <span
-                                        className={`w-1.5 h-1.5 rounded-full ${
+                                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                                           t.color === 'emerald'
                                             ? 'bg-emerald-500'
                                             : t.color === 'amber'
@@ -587,7 +746,7 @@ export const SensorsPage = () => {
                                     </div>
                                   ))
                                 ) : (
-                                  <span className="text-slate-400 italic">Standar Pabrik</span>
+                                  <span className="text-slate-400 italic">Standar Backend</span>
                                 )}
                               </div>
                             </td>
@@ -596,31 +755,21 @@ export const SensorsPage = () => {
                               <div className="flex items-center justify-center gap-3">
                                 <button
                                   type="button"
-                                  onClick={() =>
-                                    showSuccessToast(
-                                      `Detail telemetri & histori ${item.sensor_name} dibuka.`,
-                                      'Detail Sensor'
-                                    )
-                                  }
+                                  onClick={() => handleOpenDetail(item)}
                                   className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
                                 >
                                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                   </svg>
-                                  <span>Lihat Detail</span>
+                                  <span>Detail</span>
                                 </button>
 
                                 <span className="text-slate-300 dark:text-slate-700">|</span>
 
                                 <button
                                   type="button"
-                                  onClick={() =>
-                                    showSuccessToast(
-                                      `Pengaturan ambang ${item.sensor_name} dibuka.`,
-                                      'Konfigurasi Sensor'
-                                    )
-                                  }
+                                  onClick={() => handleOpenEdit(item)}
                                   className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 transition-colors"
                                 >
                                   <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -697,6 +846,28 @@ export const SensorsPage = () => {
             </div>
           </div>
         )}
+
+        {historyMode && <SensorHistoryModal mode={historyMode} sensors={apiSensors} onClose={() => setHistoryMode(null)} onImported={fetchSensors} />}
+
+        {/* Modal Pop-up Detail Sensor */}
+        <SensorDetailModal
+          isOpen={detailModalOpen}
+          onClose={() => setDetailModalOpen(false)}
+          sensor={selectedSensor}
+          onEdit={(sensor) => handleOpenEdit(sensor)}
+          getSensorSvgIcon={getSensorSvgIcon}
+        />
+
+        {/* Modal Pop-up Edit Konfigurasi Sensor */}
+        {editModalOpen && selectedSensor && <SensorEditModal
+          key={selectedSensor.sensor_code}
+          isOpen={editModalOpen}
+          onClose={() => setEditModalOpen(false)}
+          sensor={selectedSensor}
+          onSave={handleSaveSensor}
+          sensors={sensorsList}
+          getSensorSvgIcon={getSensorSvgIcon}
+        />}
       </div>
     </AppLayout>
   );
