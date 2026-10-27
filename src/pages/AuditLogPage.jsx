@@ -1,5 +1,5 @@
-import { AppLayout } from '../../components/layout/AppLayout';
-import { Badge } from '../../components/ui/Badge';
+import { AppLayout } from '../components/layout/AppLayout';
+import { Badge } from '../components/ui/Badge';
 
 export const AuditLogPage = () => {
   return (

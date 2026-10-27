@@ -4,15 +4,15 @@
  */
 
 import { useState, useCallback, useLayoutEffect } from 'react';
-import { SplashScreen } from '../../components/landing/SplashScreen';
-import { BackgroundSlider } from '../../components/auth/BackgroundSlider';
-import { LandingNavbar } from '../../components/landing/LandingNavbar';
-import { HeroSection } from '../../components/landing/HeroSection';
-import { MonitoringOverview } from '../../components/landing/MonitoringOverview';
-import { SystemBenefits } from '../../components/landing/SystemBenefits';
-import { HowItWorks } from '../../components/landing/HowItWorks';
-import { LandingCTA } from '../../components/landing/LandingCTA';
-import { LandingFooter } from '../../components/landing/LandingFooter';
+import { SplashScreen } from '../components/landing/SplashScreen';
+import { BackgroundSlider } from '../components/auth/BackgroundSlider';
+import { LandingNavbar } from '../components/landing/LandingNavbar';
+import { HeroSection } from '../components/landing/HeroSection';
+import { MonitoringOverview } from '../components/landing/MonitoringOverview';
+import { SystemBenefits } from '../components/landing/SystemBenefits';
+import { HowItWorks } from '../components/landing/HowItWorks';
+import { LandingCTA } from '../components/landing/LandingCTA';
+import { LandingFooter } from '../components/landing/LandingFooter';
 
 export const LandingPage = () => {
   const [showSplash, setShowSplash] = useState(true);

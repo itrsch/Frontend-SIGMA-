@@ -3,7 +3,7 @@
  * @description Modul Klien HTTP Terpusat (API Client Abstraction)
  */
 
-import { storage } from '../../utils/storage';
+import { storage } from '../utils/storage';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
 
@@ -46,7 +46,7 @@ export const apiClient = async (endpoint, options = {}) => {
   const token = storage.getToken();
 
   const headers = {
-    'Content-Type': 'application/json',
+    ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
     ...(options.headers || {}),
   };
 

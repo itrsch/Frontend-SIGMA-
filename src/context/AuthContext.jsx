@@ -9,8 +9,8 @@
  */
 
 import { createContext, useState, useEffect, useCallback } from 'react';
-import { authService } from '../services/auth/authService';
-import { setUnauthorizedCallback } from '../services/api/apiClient';
+import { authService } from '../services/authService';
+import { setUnauthorizedCallback } from '../services/apiClient';
 import { storage } from '../utils/storage';
 import { readSession } from '../utils/authSession';
 import { ROLES, hasMenuPermission } from '../constants/permissions';
@@ -32,10 +32,13 @@ export const AuthProvider = ({ children }) => {
    * Fungsi Logout pengguna dari sistem.
    * Membersihkan storage lokal dan mengosongkan state token & user.
    */
-  const logout = useCallback(() => {
-    authService.logout();
-    setUser(null);
-    setToken(null);
+  const logout = useCallback(async () => {
+    try {
+      await authService.logout();
+    } finally {
+      setUser(null);
+      setToken(null);
+    }
   }, []);
 
   useEffect(() => {

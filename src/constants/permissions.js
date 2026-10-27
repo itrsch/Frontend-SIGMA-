@@ -28,24 +28,25 @@ export const MENU_PERMISSIONS = {
     ROLES.MANAJEMEN,
     ROLES.GUEST,
   ],
-  // 2. Sensor & Konfigurasi: Super Admin, IT Support, Engineering
+  // 2. Sensor & Konfigurasi: Super Admin, IT Support, Engineering, Guest (Read/Export history)
   sensors: [
     ROLES.SUPER_ADMIN_IT,
     ROLES.IT_SUPPORT,
     ROLES.FACILITY,
+    ROLES.GUEST,
   ],
-  // 3. Alarm & Peringatan: Semua 6 role diizinkan
+  // 3. Alarm & Peringatan: Super Admin, IT Support, Engineering, Security, Manajemen (Guest ditolak backend)
   alarms: [
     ROLES.SUPER_ADMIN_IT,
     ROLES.IT_SUPPORT,
     ROLES.FACILITY,
     ROLES.SECURITY,
     ROLES.MANAJEMEN,
-    ROLES.GUEST,
   ],
-  // 4. Manajemen User / RBAC: Khusus Super Admin
+  // 4. Manajemen User / RBAC: Super Admin (Full CRUD), IT Support (View Only)
   users: [
     ROLES.SUPER_ADMIN_IT,
+    ROLES.IT_SUPPORT,
   ],
   // 5. Laporan & Rekapitulasi: Semua 6 role diizinkan
   reports: [
@@ -56,12 +57,13 @@ export const MENU_PERMISSIONS = {
     ROLES.MANAJEMEN,
     ROLES.GUEST,
   ],
-  // 6. Helpdesk Insiden: Super Admin, IT Support, Engineering, Security
+  // 6. Helpdesk Insiden: Super Admin, IT Support, Engineering, Security, Manajemen
   helpdesk: [
     ROLES.SUPER_ADMIN_IT,
     ROLES.IT_SUPPORT,
     ROLES.FACILITY,
     ROLES.SECURITY,
+    ROLES.MANAJEMEN,
   ],
   // 7. Audit Log Aktivitas: Super Admin, IT Support
   auditLog: [

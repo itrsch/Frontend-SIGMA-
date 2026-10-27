@@ -3,9 +3,9 @@
  * @description Layer Layanan Autentikasi (Auth Service Domain Abstraction)
  */
 
-import { apiClient } from '../api/apiClient';
-import { readSession } from '../../utils/authSession';
-import { storage } from '../../utils/storage';
+import { apiClient } from './apiClient';
+import { readSession } from '../utils/authSession';
+import { storage } from '../utils/storage';
 
 export const authService = {
   /**
@@ -36,10 +36,26 @@ export const authService = {
   },
 
   /**
-   * Menghapus seluruh data sesi pengguna dari storage lokal.
+   * Mengakhiri sesi pengguna:
+   * Mengirim request ke endpoint backend (`POST /api/secure/logout`) untuk pencatatan audit log,
+   * serta membersihkan seluruh data sesi pengguna dari storage lokal.
+   * 
+   * @returns {Promise<void>}
    */
-  logout: () => {
-    storage.clearAll();
+  logout: async () => {
+    try {
+      const token = storage.getToken();
+      if (token && token !== 'guest-demo-token') {
+        await apiClient('/api/secure/logout', {
+          method: 'POST',
+        }).catch((err) => {
+          // Log warning jika offline/expired, namun jangan blokir proses logout lokal
+          console.warn('Pemberitahuan logout ke backend dilewati:', err.message);
+        });
+      }
+    } finally {
+      storage.clearAll();
+    }
   },
 
   /**
