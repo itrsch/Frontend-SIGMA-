@@ -1,19 +1,21 @@
 /**
  * @file toast.js
- * @description Modul Utility Helper Notifikasi Toast (Sonner Integration)
+ * @description Modul Notifikasi Pop-up (Sonner Integration)
  * Sistem Monitoring Ruang Server RS Citra Husada.
  * 
- * Menyediakan fungsi helper terpusat untuk memunculkan notifikasi toast
- * sukses, error, warning, dan konfirmasi interaktif.
+ * Modul ini menyediakan fungsi bantuan agar kita bisa menampilkan pesan pop-up (toast)
+ * dengan mudah di mana saja: saat operasi berhasil, gagal, ada peringatan,
+ * atau meminta konfirmasi ke pengguna (misal sebelum keluar dari aplikasi).
  */
 
 import { toast } from 'sonner';
 
 /**
- * Memunculkan notifikasi toast sukses (hijau).
+ * Menampilkan pesan pop-up sukses (warna hijau ramah).
+ * Cocok dipakai setelah simpan data, unduh file, atau ubah konfigurasi berhasil.
  * 
- * @param {string} message - Pesan notifikasi
- * @param {string} [title='Berhasil'] - Judul notifikasi
+ * @param {string} message - Kalimat pesan yang ingin disampaikan ke pengguna
+ * @param {string} [title='Berhasil'] - Judul singkat di bagian atas pop-up
  */
 export const showSuccessToast = (message, title = 'Berhasil') => {
   toast.success(title, {
@@ -23,12 +25,13 @@ export const showSuccessToast = (message, title = 'Berhasil') => {
 };
 
 /**
- * Memunculkan notifikasi toast error (merah).
+ * Menampilkan pesan pop-up kesalahan (warna merah).
+ * Dipakai saat jaringan putus, form salah isi, atau server menolak permintaan.
  * 
- * @param {string} message - Pesan kesalahan
- * @param {string} [title='Terjadi Kesalahan'] - Judul notifikasi
+ * @param {string} message - Penjelasan ramah mengenai apa yang salah
+ * @param {string} [title='Terjadi Kendala'] - Judul peringatan kesalahan
  */
-export const showErrorToast = (message, title = 'Terjadi Kesalahan') => {
+export const showErrorToast = (message, title = 'Terjadi Kendala') => {
   toast.error(title, {
     description: message,
     duration: 4000,
@@ -36,12 +39,13 @@ export const showErrorToast = (message, title = 'Terjadi Kesalahan') => {
 };
 
 /**
- * Memunculkan notifikasi toast warning (kuning).
+ * Menampilkan pesan pop-up peringatan/waspada (warna kuning/oranye).
+ * Dipakai saat ada hal penting yang perlu diperhatikan pengguna.
  * 
- * @param {string} message - Pesan peringatan
- * @param {string} [title='Peringatan'] - Judul notifikasi
+ * @param {string} message - Pesan pengingat atau peringatan
+ * @param {string} [title='Perhatian'] - Judul pop-up peringatan
  */
-export const showWarningToast = (message, title = 'Peringatan') => {
+export const showWarningToast = (message, title = 'Perhatian') => {
   toast.warning(title, {
     description: message,
     duration: 4000,
@@ -49,17 +53,19 @@ export const showWarningToast = (message, title = 'Peringatan') => {
 };
 
 /**
- * Memunculkan notifikasi toast konfirmasi interaktif dengan tombol aksi.
+ * Menampilkan pop-up konfirmasi interaktif yang memiliki tombol tindakan.
+ * Sangat berguna untuk konfirmasi keluar akun (logout) atau tindakan penting lainnya.
  * 
- * @param {string} title - Judul konfirmasi
- * @param {string} message - Pesan detail konfirmasi
- * @param {Function} onConfirm - Callback fungsi yang dijalankan saat tombol aksi diklik
+ * @param {string} title - Pertanyaan atau judul konfirmasi (misal: "Keluar dari Akun?")
+ * @param {string} message - Penjelasan detail tindakan yang akan terjadi
+ * @param {Function} onConfirm - Fungsi yang akan dijalankan jika pengguna menekan tombol persetujuan
+ * @param {string} [confirmText='Ya, Lanjutkan'] - Teks label tombol aksi (misal: "Ya, Keluar")
  */
-export const showConfirmToast = (title, message, onConfirm) => {
+export const showConfirmToast = (title, message, onConfirm, confirmText = 'Ya, Lanjutkan') => {
   toast(title, {
     description: message,
     action: {
-      label: 'Ya, Logout',
+      label: confirmText,
       onClick: onConfirm,
     },
     duration: 6000,
