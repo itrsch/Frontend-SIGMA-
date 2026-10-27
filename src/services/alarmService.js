@@ -1,15 +1,13 @@
 /**
  * @file alarmService.js
  * @description Layer Layanan Domain Alarm & Peringatan (Alarm API Client Integration)
- * Sistem Monitoring Ruang Server RS Citra Husada.
  */
 
-import { apiClient } from '../api/apiClient';
+import { apiClient } from './apiClient';
 
 export const alarmService = {
   /**
-   * Mengambil daftar alarm aktif atau riwayat alarm dari backend Go.
-   * Path: GET /api/secure/alarm/list
+   * Mengambil daftar alarm aktif atau riwayat alarm.
    * 
    * @param {Object} [params={}] - Filter parameter (status: 'ACTIVE' | 'RESOLVED', limit: number)
    * @returns {Promise<Array>} Array of alarm objects
@@ -29,7 +27,6 @@ export const alarmService = {
 
   /**
    * Mengambil riwayat lengkap alarm dari endpoint history
-   * Path: GET /api/secure/alarm/history
    * 
    * @param {number} [limit=50] - Batas jumlah data alarm yang diambil
    * @returns {Promise<Array>} Array of alarm history objects
