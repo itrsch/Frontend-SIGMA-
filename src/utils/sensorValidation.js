@@ -1,9 +1,10 @@
 export const SENSOR_LOCATIONS = ['Server Room 1', 'Server Room 2', 'Server Room 3', 'Rack Server Utama'];
 
 export function sensorKind(sensor) {
-  const code = sensor.sensor_code || '';
-  if (code.startsWith('TEMP-')) return 'temperature';
-  if (code.startsWith('HUM-')) return 'humidity';
+  const code = (sensor?.sensor_code || '').toUpperCase();
+  const name = (sensor?.sensor_name || '').toUpperCase();
+  if (code.startsWith('TEMP-') || code.startsWith('SHU-') || name.includes('SUHU')) return 'temperature';
+  if (code.startsWith('HUM-') || name.includes('KELEMBAPAN') || name.includes('KELEMBABAN')) return 'humidity';
   return 'boolean';
 }
 
@@ -93,4 +94,142 @@ export function validateSensorForm(data, sensor, sensors = []) {
     }
   }
   return errors;
+}
+
+
+/**
+ * Mencocokkan konfigurasi standar sensor frontend dengan data yang dikirim oleh backend.
+ * Memastikan setiap data backend hanya dicocokkan ke satu sensor dan tidak menduplikasi.
+ *
+ * @param {Object} defItem - Objek konfigurasi sensor standar (misal dari BASE_SENSORS_CONFIG)
+ * @param {Array<Object>} apiSensors - Array data sensor dari API backend
+ * @param {Set<number>} [usedIndices=new Set()] - Set indeks sensor backend yang sudah terpakai
+ * @returns {Object|null} Data sensor backend yang cocok, atau null jika tidak ada
+ */
+export function matchSensorItem(defItem, apiSensors = [], usedIndices = new Set()) {
+  if (!apiSensors || !Array.isArray(apiSensors) || apiSensors.length === 0) {
+    return null;
+  }
+
+  const defCode = (defItem.sensor_code || '').toUpperCase();
+  const defName = (defItem.sensor_name || '').toLowerCase();
+
+  // 1. Coba cocokkan berdasarkan sensor_code persis (jika backend mengirim sensor_code)
+  for (let i = 0; i < apiSensors.length; i++) {
+    if (usedIndices.has(i)) continue;
+    const s = apiSensors[i];
+    const sCode = (s.sensor_code || '').toUpperCase();
+    if (sCode && sCode === defCode) {
+      usedIndices.add(i);
+      return s;
+    }
+  }
+
+  // 2. Coba cocokkan berdasarkan nama persis (case-insensitive)
+  for (let i = 0; i < apiSensors.length; i++) {
+    if (usedIndices.has(i)) continue;
+    const s = apiSensors[i];
+    const sName = (s.sensor_name || '').trim().toLowerCase();
+    if (sName && sName === defName) {
+      usedIndices.add(i);
+      return s;
+    }
+  }
+
+  // 3. Coba cocokkan berdasarkan kata kunci domain spesifik (misal: "Keamanan Pintu" -> DOOR-01)
+  for (let i = 0; i < apiSensors.length; i++) {
+    if (usedIndices.has(i)) continue;
+    const s = apiSensors[i];
+    const sName = (s.sensor_name || '').toLowerCase();
+    const sCode = (s.sensor_code || '').toUpperCase();
+    const sType = (s.sensor_type || '').toLowerCase();
+
+    // PINTU: "Keamanan Pintu", "Pintu Ruang Server", "Pintu", "DOOR-01"
+    if (defCode === 'DOOR-01' || defName.includes('pintu')) {
+      if (sCode.includes('DOOR') || sName.includes('pintu') || sType.includes('pintu') || sName.includes('door')) {
+        usedIndices.add(i);
+        return s;
+      }
+    }
+
+    // ASAP: "Deteksi Asap", "Asap", "SMK-01"
+    if (defCode === 'SMK-01' || defName.includes('asap')) {
+      if (sCode.includes('SMK') || sCode.includes('SMOKE') || sName.includes('asap') || sType.includes('asap') || sName.includes('smoke')) {
+        usedIndices.add(i);
+        return s;
+      }
+    }
+
+    // GETARAN: "Deteksi Getaran", "Sensor Getaran", "VBR-01"
+    if (defCode === 'VBR-01' || defName.includes('getaran')) {
+      if (sCode.includes('VBR') || sCode.includes('VIB') || sName.includes('getar') || sType.includes('getar')) {
+        usedIndices.add(i);
+        return s;
+      }
+    }
+
+    // GERAKAN: "Deteksi Gerakan", "Sensor Gerakan", "MOV-01"
+    if (defCode === 'MOV-01' || defName.includes('gerak')) {
+      if (sCode.includes('MOV') || sCode.includes('MOT') || sName.includes('gerak') || sType.includes('gerak') || sName.includes('motion')) {
+        usedIndices.add(i);
+        return s;
+      }
+    }
+
+    // KEBOCORAN AIR: "Deteksi Kebocoran Air", "Kebocoran Air", "LEAK-01"
+    if (defCode === 'LEAK-01' || defName.includes('bocor')) {
+      if (sCode.includes('LEAK') || sName.includes('bocor') || sName.includes('kebocoran') || sType.includes('kebocoran') || sName.includes('water')) {
+        usedIndices.add(i);
+        return s;
+      }
+    }
+
+    // SUHU RAK: "Suhu Rak Server", "SHU-02"
+    if (defCode === 'SHU-02' || (defName.includes('suhu') && defName.includes('rak'))) {
+      if (
+        (sCode.includes('SHU-02') || sName.includes('rak') || sName.includes('rack')) &&
+        (sName.includes('suhu') || sType.includes('suhu') || sCode.includes('SHU') || sCode.includes('TEMP'))
+      ) {
+        usedIndices.add(i);
+        return s;
+      }
+    }
+
+    // SUHU RUANG: "Suhu Ruang Server", "SHU-01"
+    if (defCode === 'SHU-01' || (defName.includes('suhu') && !defName.includes('rak'))) {
+      if (
+        !sName.includes('rak') &&
+        !sName.includes('rack') &&
+        (sName.includes('suhu') || sType.includes('suhu') || sCode.includes('SHU') || sCode.includes('TEMP'))
+      ) {
+        usedIndices.add(i);
+        return s;
+      }
+    }
+
+    // KELEMBAPAN RAK: "Kelembapan Rak Server", "HUM-02"
+    if (defCode === 'HUM-02' || ((defName.includes('kelembap') || defName.includes('kelembab')) && defName.includes('rak'))) {
+      if (
+        (sCode.includes('HUM-02') || sName.includes('rak') || sName.includes('rack')) &&
+        (sName.includes('kelembap') || sName.includes('kelembab') || sType.includes('kelembap') || sType.includes('kelembab') || sCode.includes('HUM'))
+      ) {
+        usedIndices.add(i);
+        return s;
+      }
+    }
+
+    // KELEMBAPAN RUANG: "Kelembapan Ruang Server", "HUM-01"
+    if (defCode === 'HUM-01' || ((defName.includes('kelembap') || defName.includes('kelembab')) && !defName.includes('rak'))) {
+      if (
+        !sName.includes('rak') &&
+        !sName.includes('rack') &&
+        (sName.includes('kelembap') || sName.includes('kelembab') || sType.includes('kelembap') || sType.includes('kelembab') || sCode.includes('HUM'))
+      ) {
+        usedIndices.add(i);
+        return s;
+      }
+    }
+  }
+
+  return null;
 }

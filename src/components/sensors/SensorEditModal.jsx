@@ -1,7 +1,14 @@
 /**
  * @file SensorEditModal.jsx
- * @description Modal Pop-up Form Pengaturan & Ambang Batas Sensor IoT
+ * @description Modal Pop-up Form Pengaturan & Batas Aman Sensor
  * Sistem Monitoring Ruang Server RS Citra Husada Jember.
+ * 
+ * PANDUAN PEMELIHARAAN (UNTUK DEVELOPER):
+ * 1. Form ini digunakan untuk mengubah nama sensor, lokasi penempatan, rentang batas aman,
+ *    dan pengaturan alarm audio/Telegram.
+ * 2. Validasi input ditangani oleh fungsi `validateSensorForm` dari `src/utils/sensorValidation.js`.
+ * 3. Jika backend Go nantinya menyediakan endpoint PUT/PATCH untuk menyimpan pengaturan sensor
+ *    secara permanen ke database, cukup panggil API tersebut di dalam fungsi `onSave`.
  */
 
 import { useState, useEffect } from 'react';
@@ -20,40 +27,41 @@ export const SensorEditModal = ({
   const [errors, setErrors] = useState({});
 
   const [formData, setFormData] = useState(() => {
-      const isTemp = sensorKind(sensor) === 'temperature';
-      const isHum = sensorKind(sensor) === 'humidity';
-      const isBoolean = !isTemp && !isHum;
+    const isTemp = sensorKind(sensor) === 'temperature';
+    const isHum = sensorKind(sensor) === 'humidity';
+    const isBoolean = !isTemp && !isHum;
 
-      let normal = '0 – 26';
-      let warning = '27 – 29';
-      let critical = '≥ 30';
+    let normal = '0 – 26';
+    let warning = '27 – 29';
+    let critical = '≥ 30';
 
-      if (isHum) {
-        normal = '40 – 60';
-        warning = '30 – 39 & 61 – 70';
-        critical = '≤ 29 & ≥ 71';
-      } else if (isBoolean) {
-        normal = 'Aman (0)';
-        warning = 'Toleransi Pemicu';
-        critical = 'Terdeteksi (1)';
-      }
+    if (isHum) {
+      normal = '40 – 60';
+      warning = '30 – 39 & 61 – 70';
+      critical = '≤ 29 & ≥ 71';
+    } else if (isBoolean) {
+      const isDoor = (sensor.sensor_name || '').toLowerCase().includes('pintu');
+      normal = isDoor ? 'Tertutup (0)' : 'Tidak Terdeteksi (0)';
+      warning = 'Toleransi Pemicu';
+      critical = isDoor ? 'Terbuka (1)' : 'Terdeteksi (1)';
+    }
 
-      return {
-        sensor_name: sensor.sensor_name || '',
-        sensor_code: sensor.sensor_code || '',
-        location: sensor.location || 'Server Room 1',
-        unit: sensor.unit || '',
-        normalRange: sensor.normalRange ?? normal,
-        warningRange: sensor.warningRange ?? warning,
-        criticalRange: sensor.criticalRange ?? critical,
-        toleranceSeconds: sensor.tolerance_seconds ?? 2,
-        enableAudioAlarm: sensor.enable_audio_alarm ?? true,
-        enableTelegram: sensor.enable_telegram ?? true,
-        telemetryInterval: sensor.telemetry_interval ?? 5,
-      };
+    return {
+      sensor_name: sensor.sensor_name || '',
+      sensor_code: sensor.sensor_code || '',
+      location: sensor.location || 'Ruang Server 1',
+      unit: sensor.unit || '',
+      normalRange: sensor.normalRange ?? normal,
+      warningRange: sensor.warningRange ?? warning,
+      criticalRange: sensor.criticalRange ?? critical,
+      toleranceSeconds: sensor.tolerance_seconds ?? 2,
+      enableAudioAlarm: sensor.enable_audio_alarm ?? true,
+      enableTelegram: sensor.enable_telegram ?? true,
+      telemetryInterval: sensor.telemetry_interval ?? 5,
+    };
   });
 
-  // Handle tombol ESC untuk keluar modal
+  // Tutup modal jika tombol ESC ditekan
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && isOpen) {
@@ -77,14 +85,13 @@ export const SensorEditModal = ({
     if (Object.keys(validationErrors).length) return;
     setIsSaving(true);
 
-    // Siapkan data update threshold
     let updatedThresholdInfo = sensor.threshold_info || [];
     if (isNumeric) {
       const unit = sensor.unit || (nameLower.includes('suhu') ? '°C' : '%RH');
       updatedThresholdInfo = [
         { label: `Normal: ${formData.normalRange} ${unit}`, color: 'emerald' },
-        { label: `Warning: ${formData.warningRange} ${unit}`, color: 'amber' },
-        { label: `Kritis: ${formData.criticalRange} ${unit}`, color: 'rose' },
+        { label: `Waspada: ${formData.warningRange} ${unit}`, color: 'amber' },
+        { label: `Bahaya: ${formData.criticalRange} ${unit}`, color: 'rose' },
       ];
     }
 
@@ -106,7 +113,7 @@ export const SensorEditModal = ({
       await onSave(updatedSensor);
       onClose();
     } catch {
-      setErrors({ submit: 'Perubahan gagal disimpan. Silakan coba lagi.' });
+      setErrors({ submit: 'Perubahan belum berhasil disimpan. Silakan coba beberapa saat lagi.' });
     } finally {
       setIsSaving(false);
     }
@@ -123,7 +130,7 @@ export const SensorEditModal = ({
         className="relative w-full max-w-xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden text-slate-900 dark:text-slate-100 max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Modal Header */}
+        {/* Header Modal */}
         <div className="flex items-center justify-between px-6 py-4.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/50">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
@@ -131,10 +138,10 @@ export const SensorEditModal = ({
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Edit Konfigurasi Sensor
+                Ubah Pengaturan Sensor
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-mono">
-                {sensor.sensor_code} • {sensor.sensor_name}
+                Kode: {sensor.sensor_code} • {sensor.sensor_name}
               </p>
             </div>
           </div>
@@ -142,7 +149,7 @@ export const SensorEditModal = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             aria-label="Tutup form"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -151,24 +158,39 @@ export const SensorEditModal = ({
           </button>
         </div>
 
-        {/* Modal Form Body */}
+        {/* Isi Formulir */}
         <form noValidate onSubmit={handleSubmit} className="flex-1 flex flex-col overflow-hidden">
           <div className="p-6 space-y-4.5 overflow-y-auto flex-1 text-xs">
-            <p className="text-xs text-amber-700 dark:text-amber-400">Perubahan berlaku sementara di halaman ini dan belum disimpan ke server.</p>
+            <p className="text-xs text-amber-700 dark:text-amber-400">
+              Perubahan berlaku langsung di layar pemantauan ini.
+            </p>
+
+            {/* Kotak Peringatan Validasi Input */}
             {Object.keys(errors).length > 0 && (
               <div role="alert" className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-rose-700 dark:bg-rose-950 dark:text-rose-300">
-                <p className="font-semibold">Periksa kembali isian berikut:</p>
-                <ul className="list-disc pl-4">
+                <p className="font-semibold">Mohon periksa kembali isian berikut:</p>
+                <ul className="list-disc pl-4 mt-1 space-y-0.5">
                   {Object.entries(errors).map(([field, message]) => (
-                    <li key={field}>{({ sensor_name: 'Nama sensor', location: 'Lokasi', normalRange: 'Batas Normal', warningRange: 'Batas Warning', criticalRange: 'Batas Kritis', toleranceSeconds: 'Durasi toleransi', submit: 'Penyimpanan' })[field]}: {message}</li>
+                    <li key={field}>
+                      {({
+                        sensor_name: 'Nama sensor',
+                        location: 'Lokasi',
+                        normalRange: 'Batas Normal',
+                        warningRange: 'Batas Waspada',
+                        criticalRange: 'Batas Bahaya',
+                        toleranceSeconds: 'Waktu toleransi',
+                        submit: 'Penyimpanan',
+                      })[field] || field}: {message}
+                    </li>
                   ))}
                 </ul>
               </div>
             )}
-            {/* Informasi Identitas */}
+
+            {/* 1. Nama & Lokasi Sensor */}
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">
-                Informasi & Lokasi Perangkat
+                Informasi & Lokasi Pemasangan
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
@@ -183,7 +205,7 @@ export const SensorEditModal = ({
                     maxLength={100}
                     aria-invalid={Boolean(errors.sensor_name)}
                     className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    placeholder="Contoh: Suhu 1"
+                    placeholder="Contoh: Suhu Ruang Server 1"
                   />
                 </div>
 
@@ -196,19 +218,19 @@ export const SensorEditModal = ({
                     onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                     className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
                   >
-                    <option value="Server Room 1">Server Room 1 (Ruang Utama)</option>
-                    <option value="Server Room 2">Server Room 2 (Ruang Cadangan)</option>
-                    <option value="Server Room 3">Server Room 3 (Ruang Jaringan & NOC)</option>
-                    <option value="Rack Server Utama">Rack Server Utama (A-01)</option>
+                    <option value="Server Room 1">Ruang Server 1 (Ruang Utama)</option>
+                    <option value="Server Room 2">Ruang Server 2 (Ruang Cadangan)</option>
+                    <option value="Server Room 3">Ruang Server 3 (Ruang Jaringan & NOC)</option>
+                    <option value="Rack Server Utama">Rak Server Utama (A-01)</option>
                   </select>
                 </div>
               </div>
             </div>
 
-            {/* Aturan Ambang Batas */}
+            {/* 2. Batas Nilai Aman (Threshold) */}
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">
-                Ambang Batas Operasional (Threshold)
+                Batas Nilai Aman & Peringatan
               </h4>
 
               {isNumeric ? (
@@ -229,7 +251,7 @@ export const SensorEditModal = ({
 
                     <div>
                       <label className="block text-[11px] font-semibold text-amber-600 dark:text-amber-400 mb-1">
-                        Batas Warning ({sensor.unit || '°C'})
+                        Batas Waspada ({sensor.unit || '°C'})
                       </label>
                       <input
                         type="text"
@@ -242,7 +264,7 @@ export const SensorEditModal = ({
 
                     <div>
                       <label className="block text-[11px] font-semibold text-rose-600 dark:text-rose-400 mb-1">
-                        Batas Kritis ({sensor.unit || '°C'})
+                        Batas Bahaya ({sensor.unit || '°C'})
                       </label>
                       <input
                         type="text"
@@ -254,7 +276,7 @@ export const SensorEditModal = ({
                     </div>
                   </div>
                   <p className="text-[10px] text-slate-400">
-                    Format: 0–26, ≥30, atau ≤29 &amp; ≥71. Rentang tidak boleh bertabrakan. Batas kelembapan: 0–100%.
+                    Contoh format: 0–26, ≥30, atau ≤29 &amp; ≥71. Pastikan rentang angka tidak saling tumpang tindih.
                   </p>
                 </div>
               ) : (
@@ -262,10 +284,10 @@ export const SensorEditModal = ({
                   <div className="flex items-center justify-between">
                     <div>
                       <span className="font-semibold text-slate-800 dark:text-slate-200 block">
-                        Durasi Toleransi Sensor (Detik)
+                        Jeda Waktu Pemicu Alarm (Detik)
                       </span>
                       <span className="text-[10px] text-slate-400">
-                        Waktu toleransi sinyal sebelum memicu peringatan (mencegah false-positive).
+                        Waktu tunggu sebelum alarm berbunyi (mencegah alarm bunyi saat getaran atau gerakan sesaat).
                       </span>
                     </div>
                     <input
@@ -284,19 +306,19 @@ export const SensorEditModal = ({
               )}
             </div>
 
-            {/* Opsi Peringatan & Notifikasi */}
+            {/* 3. Pilihan Alarm Audio & Pesan Telegram */}
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">
-                Integrasi Alarm & Notifikasi
+                Pengaturan Peringatan & Suara
               </h4>
               <div className="space-y-2.5">
                 <label className="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                   <div>
                     <span className="font-semibold text-slate-800 dark:text-slate-200 block">
-                      Alarm Audio & Sirene Lokal
+                      Bunyikan Suara Alarm di Komputer
                     </span>
                     <span className="text-[10px] text-slate-400">
-                      Bunyikan suara alarm di browser jika nilai sensor mencapai tingkat Kritis.
+                      Peringatan suara akan berbunyi otomatis di layar saat kondisi ruang server berada pada tingkat bahaya.
                     </span>
                   </div>
                   <input
@@ -310,10 +332,10 @@ export const SensorEditModal = ({
                 <label className="flex items-center justify-between p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                   <div>
                     <span className="font-semibold text-slate-800 dark:text-slate-200 block">
-                      Broadcast Notifikasi Telegram Bot
+                      Kirim Pesan Otomatis ke Telegram
                     </span>
                     <span className="text-[10px] text-slate-400">
-                      Kirim pesan peringatan otomatis ke grup Telegram Tim IT & Engineering.
+                      Kirim pemberitahuan darurat ke grup Telegram petugas saat ada masalah.
                     </span>
                   </div>
                   <input
@@ -327,14 +349,14 @@ export const SensorEditModal = ({
             </div>
           </div>
 
-          {/* Modal Footer */}
+          {/* Tombol Aksi Bawah */}
           <div className="flex items-center justify-end gap-2.5 px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/50">
             <Button
               type="button"
               variant="secondary"
               onClick={onClose}
               disabled={isSaving}
-              className="text-xs"
+              className="text-xs cursor-pointer"
             >
               Batal
             </Button>
@@ -342,12 +364,12 @@ export const SensorEditModal = ({
               type="submit"
               variant="primary"
               isLoading={isSaving}
-              className="text-xs inline-flex items-center gap-1.5"
+              className="text-xs inline-flex items-center gap-1.5 cursor-pointer"
             >
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
               </svg>
-              <span>Simpan Perubahan</span>
+              <span>Simpan Pengaturan</span>
             </Button>
           </div>
         </form>

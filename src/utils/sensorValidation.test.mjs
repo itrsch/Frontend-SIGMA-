@@ -39,4 +39,6 @@ test('requires integer duration between 1 and 30 and determines type independent
     assert.deepEqual(validateSensorForm({ ...data, toleranceSeconds }, sensor), {});
   }
   assert.equal(sensorKind({ ...temp, sensor_name: 'Ruangan utama' }), 'temperature');
+  assert.equal(sensorKind({ sensor_code: 'SHU-01', sensor_name: 'Suhu Ruang Server' }), 'temperature');
+  assert.equal(sensorKind({ sensor_code: 'SHU-02', sensor_name: 'Suhu Rak Server' }), 'temperature');
 });
