@@ -13,7 +13,7 @@
  * @param {Object} props - React props
  * @param {string} [props.className=''] - Custom Tailwind CSS classes tambahan
  */
-import { cn } from '../../lib/utils';
+import { cn } from '../../utils/cn';
 
 export const Footer = ({ className = '' }) => {
   return (

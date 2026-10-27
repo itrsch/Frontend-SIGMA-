@@ -132,7 +132,7 @@ export const LandingNavbar = () => {
               <span className="text-indigo-600 dark:text-indigo-400">IoT</span>
             </span>
             <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              RS Citra Husada Jember
+              RS Citra Husada
             </span>
           </div>
         </Link>
