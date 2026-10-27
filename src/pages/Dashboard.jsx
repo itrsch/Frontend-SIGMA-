@@ -1,29 +1,44 @@
 /**
  * @file Dashboard.jsx
- * @description Blueprint Dashboard Utama Pemantauan Kondisi Ruang Server (Single-Screen Telemetry Dashboard)
- * Sistem Monitoring Ruang Server RS Citra Husada. Terintegrasi ke REST API Backend Go (`GET /api/secure/dashboard/sensors`).
+ * @description Halaman Utama Pemantauan Kondisi Ruang Server (Dashboard)
+ * Sistem Monitoring Ruang Server RS Citra Husada Jember.
+ * 
+ * PANDUAN PEMELIHARAAN (UNTUK DEVELOPER):
+ * 1. 9 Parameter Sensor Standar:
+ *    Aplikasi ini memantau 9 sensor utama:
+ *    - Suhu Ruangan (SHU-01) & Suhu Rak Server (SHU-02)
+ *    - Kelembapan Ruangan (HUM-01) & Kelembapan Rak Server (HUM-02)
+ *    - Pintu Ruangan (DOOR-01), Gerakan (MOV-01), Getaran (VBR-01)
+ *    - Deteksi Asap (SMK-01), dan Deteksi Kebocoran Air (LEAK-01).
+ * 2. Pembaruan Otomatis (Polling):
+ *    Data diambil dari API backend Go (`GET /api/secure/dashboard/sensors`) setiap 5 detik.
+ *    Jika Anda ingin mengubah interval waktunya, cari `setInterval` di dalam `useEffect`.
+ * 3. Pencocokan Data Fleksibel:
+ *    Fungsi `mergeSensorsData` bertugas mencocokkan nama sensor dari backend ke 9 kartu di frontend.
+ *    Bahkan jika di backend ada sedikit perbedaan penulisan (seperti "Kelembaban" vs "Kelembapan"),
+ *    sistem tetap bisa mencocokkannya dengan benar.
  */
 
 import { useState, useEffect } from 'react';
-import { useAuth } from '../../hooks/useAuth';
-import { AppLayout } from '../../components/layout/AppLayout';
-import { SensorCard } from '../../components/ui/SensorCard';
-import { Badge } from '../../components/ui/Badge';
-import { Button } from '../../components/ui/Button';
-import { TrendChart24h } from '../../components/dashboard/TrendChart24h';
-import { AlarmLogTable } from '../../components/dashboard/AlarmLogTable';
-import { TicketSummaryCard } from '../../components/dashboard/TicketSummaryCard';
-import { sensorService } from '../../services/sensor/sensorService';
-import { showSuccessToast } from '../../utils/toast';
+import { useAuth } from '../hooks/useAuth';
+import { AppLayout } from '../components/layout/AppLayout';
+import { SensorCard } from '../components/ui/SensorCard';
+import { Badge } from '../components/ui/Badge';
+import { TrendChart24h } from '../components/dashboard/TrendChart24h';
+import { AlarmLogTable } from '../components/dashboard/AlarmLogTable';
+import { TicketSummaryCard } from '../components/dashboard/TicketSummaryCard';
+import { sensorService } from '../services/sensorService';
+import { matchSensorItem } from '../utils/sensorValidation';
 
 /**
- * Helper pemeta ikon sensor berdasarkan kode / nama sensor
+ * Memilih ikon SVG yang cocok secara otomatis berdasarkan nama atau kode sensor
  */
 const getSensorIcon = (code = '', name = '') => {
   const codeUpper = (code || '').toUpperCase();
   const nameUpper = (name || '').toUpperCase();
 
-  if (codeUpper.includes('TEMP') || nameUpper.includes('SUHU')) {
+  // Ikon Termometer untuk Suhu
+  if (codeUpper.includes('TEMP') || codeUpper.includes('SHU') || nameUpper.includes('SUHU')) {
     return (
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path
@@ -42,7 +57,9 @@ const getSensorIcon = (code = '', name = '') => {
       </svg>
     );
   }
-  if (codeUpper.includes('HUM') || nameUpper.includes('KELEMBAPAN')) {
+
+  // Ikon Tetesan Udara untuk Kelembapan
+  if (codeUpper.includes('HUM') || nameUpper.includes('KELEMBAPAN') || nameUpper.includes('KELEMBABAN')) {
     return (
       <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
         <path
@@ -53,13 +70,17 @@ const getSensorIcon = (code = '', name = '') => {
       </svg>
     );
   }
-  if (codeUpper.includes('SMOKE') || nameUpper.includes('ASAP')) {
+
+  // Ikon Asap
+  if (codeUpper.includes('SMK') || codeUpper.includes('SMOKE') || nameUpper.includes('ASAP')) {
     return (
       <svg className="w-4 h-4" viewBox="0 -960 960 960" fill="currentColor">
         <path d="m520-68-76-24 16-52q6-24 4-46.5T448-236q-25-38-31.5-78.5T424-400l16-52 76 24-16 52q-8 23-5 47.5t17 44.5q23 38 30.5 80t-6.5 84l-16 52Zm-176 0-76-24 16-52q6-23 4-47t-16-45q-26-37-32-79t8-85l16-52 76 24-16 52q-8 23-5 48t17 44q24 36 31 79.5t-7 84.5l-16 52Zm348 0-76-24 16-52q6-23 4-47t-16-45q-26-37-32-79t8-85l16-52 76 24-16 52q-8 24-5 47.5t17 44.5q24 38 30.5 80t-6.5 84l-16 52ZM200-760v40h560v-40H200Zm124 120 12 40h288l12-40H324Zm12 120q-26 0-47-15.5T260-576l-20-64h-40q-33 0-56.5-23.5T120-720v-120h720v120q0 33-23.5 56.5T760-640h-40l-26 68q-9 23-29 37.5T620-520H336ZM200-760v40-40Z" />
       </svg>
     );
   }
+
+  // Ikon Pintu
   if (codeUpper.includes('DOOR') || nameUpper.includes('PINTU')) {
     return (
       <svg className="w-4 h-4" viewBox="0 -960 960 960" fill="currentColor">
@@ -67,7 +88,9 @@ const getSensorIcon = (code = '', name = '') => {
       </svg>
     );
   }
-  if (codeUpper.includes('VIB') || nameUpper.includes('GETARAN')) {
+
+  // Ikon Gelombang Getaran
+  if (codeUpper.includes('VBR') || codeUpper.includes('VIB') || nameUpper.includes('GETARAN')) {
     return (
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path
@@ -79,7 +102,9 @@ const getSensorIcon = (code = '', name = '') => {
       </svg>
     );
   }
-  if (codeUpper.includes('WATER') || nameUpper.includes('AIR') || nameUpper.includes('BOCOR')) {
+
+  // Ikon Kebocoran Air
+  if (codeUpper.includes('LEAK') || codeUpper.includes('WATER') || codeUpper.includes('LKD') || nameUpper.includes('AIR') || nameUpper.includes('BOCOR')) {
     return (
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path
@@ -91,13 +116,17 @@ const getSensorIcon = (code = '', name = '') => {
       </svg>
     );
   }
-  if (codeUpper.includes('MOTION') || nameUpper.includes('GERAK')) {
+
+  // Ikon Gerakan Orang
+  if (codeUpper.includes('MOV') || codeUpper.includes('MOT') || codeUpper.includes('MOTION') || nameUpper.includes('GERAK')) {
     return (
       <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
         <path d="M10,0.2C9,0.2 8.2,1 8.2,2C8.2,3 9,3.8 10,3.8C11,3.8 11.8,3 11.8,2C11.8,1 11,0.2 10,0.2M15.67,1A7.33,7.33 0 0,0 23,8.33V7A6,6 0 0,1 17,1H15.67M18.33,1C18.33,3.58 20.42,5.67 23,5.67V4.33C21.16,4.33 19.67,2.84 19.67,1H18.33M21,1A2,2 0 0,0 23,3V1H21M7.92,4.03C7.75,4.03 7.58,4.06 7.42,4.11L2,5.8V11H3.8V7.33L5.91,6.67L2,22H3.8L6.67,13.89L9,17V22H10.8V15.59L8.31,11.05L9.04,8.18L10.12,10H15V8.2H11.38L9.38,4.87C9.08,4.37 8.54,4.03 7.92,4.03Z" />
       </svg>
     );
   }
+
+  // Ikon Default Petir / Sinyal
   return (
     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
@@ -105,11 +134,11 @@ const getSensorIcon = (code = '', name = '') => {
   );
 };
 
-// 9 Spesifikasi Parameter Sensor Utama Ruang Server RS Citra Husada
+// 9 Sensor Utama Standar Ruang Server RS Citra Husada (Urutan Standar 1 s/d 9)
 const DEFAULT_9_SENSORS = [
   {
-    sensor_code: 'TEMP-01',
-    sensor_name: 'Suhu 01',
+    sensor_code: 'SHU-01',
+    sensor_name: 'Suhu Ruang Server',
     current_value: 0,
     unit: '°C',
     status: 'NORMAL',
@@ -117,17 +146,17 @@ const DEFAULT_9_SENSORS = [
     max_threshold: 26,
   },
   {
-    sensor_code: 'TEMP-02',
-    sensor_name: 'Suhu 02',
+    sensor_code: 'SHU-02',
+    sensor_name: 'Suhu Rak Server',
     current_value: 0,
     unit: '°C',
-    status: 'NORMAL',
+    status: 'OFFLINE',
     min_threshold: 0,
     max_threshold: 26,
   },
   {
     sensor_code: 'HUM-01',
-    sensor_name: 'Kelembapan 01',
+    sensor_name: 'Kelembapan Ruang Server',
     current_value: 0,
     unit: '%',
     status: 'NORMAL',
@@ -136,15 +165,15 @@ const DEFAULT_9_SENSORS = [
   },
   {
     sensor_code: 'HUM-02',
-    sensor_name: 'Kelembapan 02',
+    sensor_name: 'Kelembapan Rak Server',
     current_value: 0,
     unit: '%',
-    status: 'NORMAL',
+    status: 'OFFLINE',
     min_threshold: 40,
     max_threshold: 60,
   },
   {
-    sensor_code: 'SMOKE-01',
+    sensor_code: 'SMK-01',
     sensor_name: 'Deteksi Asap',
     current_value: 0,
     unit: 'Boolean',
@@ -154,7 +183,7 @@ const DEFAULT_9_SENSORS = [
   },
   {
     sensor_code: 'DOOR-01',
-    sensor_name: 'Keamanan Pintu',
+    sensor_name: 'Pintu Ruang Server',
     current_value: 0,
     unit: 'Boolean',
     status: 'NORMAL',
@@ -162,8 +191,8 @@ const DEFAULT_9_SENSORS = [
     max_threshold: 0,
   },
   {
-    sensor_code: 'VIB-01',
-    sensor_name: 'Sensor Getaran',
+    sensor_code: 'VBR-01',
+    sensor_name: 'Deteksi Getaran',
     current_value: 0,
     unit: 'Boolean',
     status: 'NORMAL',
@@ -171,8 +200,8 @@ const DEFAULT_9_SENSORS = [
     max_threshold: 2,
   },
   {
-    sensor_code: 'WATER-01',
-    sensor_name: 'Kebocoran Air',
+    sensor_code: 'LEAK-01',
+    sensor_name: 'Deteksi Kebocoran Air',
     current_value: 0,
     unit: 'Boolean',
     status: 'NORMAL',
@@ -180,8 +209,8 @@ const DEFAULT_9_SENSORS = [
     max_threshold: 0,
   },
   {
-    sensor_code: 'MOTION-01',
-    sensor_name: 'Deteksi Gerak',
+    sensor_code: 'MOV-01',
+    sensor_name: 'Deteksi Gerakan',
     current_value: 0,
     unit: 'Boolean',
     status: 'NORMAL',
@@ -192,57 +221,33 @@ const DEFAULT_9_SENSORS = [
 
 export const Dashboard = () => {
   const { isGuest } = useAuth();
-  const [lastUpdated, setLastUpdated] = useState(new Date().toLocaleTimeString());
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [sensorsList, setSensorsList] = useState(DEFAULT_9_SENSORS);
-  const [isLiveApi, setIsLiveApi] = useState(false);
-  const [overallStatus, setOverallStatus] = useState('NORMAL');
 
   /**
-   * Helper menggabungkan data sensor dari API Backend Go dengan 9 parameter standar FE
+   * Menggabungkan data dari server backend dengan 9 sensor standar yang ada di frontend.
+   * Menggunakan pencocokan cerdas 1-ke-1 agar setiap kartu menampilkan sensor yang benar
+   * dan sensor pintu (DOOR-01) tidak tertukar oleh sensor lain.
    */
   const mergeSensorsData = (apiSensors) => {
     if (!apiSensors || !Array.isArray(apiSensors) || apiSensors.length === 0) {
       return DEFAULT_9_SENSORS;
     }
 
-    const cleanName = (name = '') =>
-      String(name)
-        .toLowerCase()
-        .replace(/ruangan|sensor|deteksi/g, '')
-        .replace(/0(?=\d)/g, '')
-        .replace(/[^a-z0-9]/g, '');
-
-    return DEFAULT_9_SENSORS.map((defItem, idx) => {
-      const defCleanName = cleanName(defItem.sensor_name);
-
-      // 1. Cari berdasarkan pencocokan nama
-      let match = apiSensors.find((s) => {
-        const apiCleanName = cleanName(s.sensor_name);
-        return (
-          apiCleanName &&
-          (apiCleanName === defCleanName ||
-            apiCleanName.includes(defCleanName) ||
-            defCleanName.includes(apiCleanName))
-        );
-      });
-
-      // 2. Fallback pencocokan berdasarkan urutan index jika nama tidak match
-      if (!match && apiSensors[idx]) {
-        match = apiSensors[idx];
-      }
-
+    const usedIndices = new Set();
+    return DEFAULT_9_SENSORS.map((defItem) => {
+      const match = matchSensorItem(defItem, apiSensors, usedIndices);
       if (match) {
         return {
           ...defItem,
           sensor_id: match.sensor_id || defItem.sensor_id,
-          sensor_name: match.sensor_name || defItem.sensor_name,
+          // Pertahankan nama resmi standar agar kartu selalu konsisten
+          sensor_name: defItem.sensor_name,
           current_value:
             match.current_value !== undefined && match.current_value !== null
               ? match.current_value
               : defItem.current_value,
           unit: match.unit || defItem.unit,
-          status: match.status || defItem.status,
+          status: match.status ? match.status.toUpperCase() : defItem.status,
           min_threshold: match.min_threshold !== undefined ? match.min_threshold : defItem.min_threshold,
           max_threshold: match.max_threshold !== undefined ? match.max_threshold : defItem.max_threshold,
         };
@@ -252,7 +257,7 @@ export const Dashboard = () => {
   };
 
   /**
-   * Fungsi mengambil data telemetri sensor dari API backend Go (`GET /api/secure/dashboard/sensors`)
+   * Mengambil data sensor terbaru dari server backend
    */
   const fetchDashboardSensors = async () => {
     try {
@@ -260,35 +265,16 @@ export const Dashboard = () => {
       if (data && Array.isArray(data) && data.length > 0) {
         const mergedList = mergeSensorsData(data);
         setSensorsList(mergedList);
-        setIsLiveApi(true);
-        setLastUpdated(new Date().toLocaleTimeString());
-
-        // Hitung status keseluruhan berdasarkan keparahan tertinggi
-        let highestStatus = 'NORMAL';
-        for (const item of mergedList) {
-          if (item.status === 'EMERGENCY') {
-            highestStatus = 'EMERGENCY';
-            break;
-          }
-          if (item.status === 'CRITICAL') {
-            highestStatus = 'CRITICAL';
-          } else if (item.status === 'WARNING' && highestStatus !== 'CRITICAL') {
-            highestStatus = 'WARNING';
-          }
-        }
-        setOverallStatus(highestStatus);
       } else {
         setSensorsList(DEFAULT_9_SENSORS);
-        setIsLiveApi(false);
       }
     } catch (error) {
-      console.warn('Backend API GET /api/secure/dashboard/sensors gagal dihubungi.', error);
-      setIsLiveApi(false);
+      console.warn('Server belum dapat dihubungi, menggunakan data cadangan tampilan.', error);
       setSensorsList(DEFAULT_9_SENSORS);
     }
   };
 
-  // Fetch pertama saat komponen di-mount & auto-polling setiap 5 detik (Real-Time MQTT Sync)
+  // Muat data saat halaman dibuka & perbarui otomatis setiap 5 detik
   useEffect(() => {
     fetchDashboardSensors();
 
@@ -299,22 +285,12 @@ export const Dashboard = () => {
     return () => clearInterval(timer);
   }, []);
 
-  /**
-   * Handler Refresh Manual Data Telemetri
-   */
-  const handleManualRefresh = async () => {
-    setIsRefreshing(true);
-    await fetchDashboardSensors();
-    setIsRefreshing(false);
-    showSuccessToast('Data telemetri ruang server diperbarui dari backend.', 'Refresh Telemetri');
-  };
-
   const activeSensorsToRender = sensorsList.length > 0 ? sensorsList : DEFAULT_9_SENSORS;
 
   return (
     <AppLayout>
       <div className="space-y-6">
-        {/* Guest Mode Notice */}
+        {/* Kotak Pemberitahuan Jika Sedang Menggunakan Mode Tamu */}
         {isGuest && (
           <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs leading-relaxed flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
@@ -323,16 +299,14 @@ export const Dashboard = () => {
               </svg>
               <div>
                 <span className="font-bold">Mode Tamu Aktif:</span>
-                <span> Anda sedang melihat tampilan pemantauan publik. Hak akses terbatas pada pembacaan parameter telemetri.</span>
+                <span> Anda sedang melihat tampilan pemantauan umum. Hak akses hanya untuk melihat data kondisi server.</span>
               </div>
             </div>
-            <Badge status="WARNING">Akses Terbatas</Badge>
+            <Badge status="WARNING">Hanya Lihat Data</Badge>
           </div>
         )}
 
-
-
-        {/* 2. DYNAMIC SENSOR CARDS GRID TERHUBUNG DENGAN ENDPOINT BACKEND GO */}
+        {/* 1. KARTU KONDISI SENSOR RUANG SERVER (9 PARAMETER) */}
         <div>
           <div className="mb-3 flex items-center justify-between">
             <div>
@@ -340,11 +314,11 @@ export const Dashboard = () => {
                 Kondisi Ruang Server
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Memantau kondisi ruang server secara langsung melalui berbagai sensor yang terpasang.
+                Memantau keadaan suhu, kelembapan, dan keamanan ruang server secara langsung.
               </p>
             </div>
             <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
-              Total {activeSensorsToRender.length} Sensor
+              Total 9 Sensor Terpasang
             </span>
           </div>
 
@@ -357,25 +331,22 @@ export const Dashboard = () => {
               let displayValue = String(item.current_value);
               let displayUnit = item.unit || '';
 
-              if (isBoolean) {
+              // Jika sensor berstatus OFFLINE atau nilai kosong/null, tampilkan tanda strip ("—")
+              if (item.status === 'OFFLINE' || item.current_value == null || item.current_value === '') {
+                displayValue = '—';
+                displayUnit = '';
+              } else if (isBoolean) {
                 displayUnit = '';
                 if (nameLower.includes('pintu')) {
-                  displayValue = valNum === 1 ? 'Terbuka' : 'Terkunci';
-                } else if (nameLower.includes('asap')) {
-                  displayValue = valNum === 1 ? 'TERDETEKSI!' : 'Normal';
-                } else if (nameLower.includes('getaran')) {
-                  displayValue = valNum === 1 ? 'Terdeteksi' : 'Normal';
-                } else if (nameLower.includes('bocor') || nameLower.includes('air')) {
-                  displayValue = valNum === 1 ? 'BOCOR!' : 'Aman (Kering)';
-                } else if (nameLower.includes('gerak')) {
-                  displayValue = valNum === 1 ? 'Ada Gerakan' : 'Tidak Ada';
+                  displayValue = valNum === 1 ? 'Terbuka' : 'Tertutup';
                 } else {
-                  displayValue = valNum === 1 ? 'Aktif' : 'Normal';
+                  displayValue = valNum === 1 ? 'Terdeteksi' : 'Tidak Terdeteksi';
                 }
               }
 
+              // Batas aman untuk ditampilkan pada kartu
               const thresholdStr = isBoolean
-                ? 'Normal'
+                ? (nameLower.includes('pintu') ? 'Tertutup' : 'Tidak Terdeteksi')
                 : item.min_threshold !== undefined && item.max_threshold !== undefined && (item.min_threshold !== 0 || item.max_threshold !== 0)
                 ? `${item.min_threshold} - ${item.max_threshold} ${item.unit || ''}`
                 : item.threshold || 'Normal';
@@ -387,7 +358,6 @@ export const Dashboard = () => {
                   value={displayValue}
                   unit={displayUnit}
                   status={item.status || 'NORMAL'}
-                  threshold={thresholdStr}
                   icon={getSensorIcon(item.sensor_code || '', item.sensor_name || '')}
                 />
               );
@@ -395,7 +365,7 @@ export const Dashboard = () => {
           </div>
         </div>
 
-        {/* 3. ENVIRONMENT PANEL & TICKET SUMMARY */}
+        {/* 2. GRAFIK PERUBAHAN 24 JAM & RINGKASAN TIKET */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
           <div className="lg:col-span-2 h-full">
             <TrendChart24h />
@@ -406,7 +376,7 @@ export const Dashboard = () => {
           </div>
         </div>
 
-        {/* 4. ALARM LOG PANEL */}
+        {/* 3. CATATAN PERINGATAN TERAKHIR */}
         <div>
           <AlarmLogTable />
         </div>
@@ -414,3 +384,5 @@ export const Dashboard = () => {
     </AppLayout>
   );
 };
+
+export default Dashboard;

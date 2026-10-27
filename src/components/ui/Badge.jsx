@@ -19,11 +19,11 @@ const normalizeStatusKey = (status) => {
   if (!status) return 'NORMAL';
   const str = String(status).toUpperCase().replace(/\s+/g, '_');
   
-  if (str === 'IN_PROGRESS' || str === 'INPROGRESS' || str === 'OPEN') return 'IN_PROGRESS';
-  if (str === 'PENDING' || str === 'WARNING' || str === 'HIGH') return 'WARNING';
-  if (str === 'CRITICAL' || str === 'DANGER' || str === 'ERROR') return 'CRITICAL';
-  if (str === 'NORMAL' || str === 'RESOLVED' || str === 'SUCCESS' || str === 'OK') return 'NORMAL';
-  if (str === 'OFFLINE' || str === 'CLOSED') return 'OFFLINE';
+  if (str === 'IN_PROGRESS' || str === 'INPROGRESS' || str === 'OPEN' || str === 'PROSES') return 'IN_PROGRESS';
+  if (str === 'PENDING' || str === 'WARNING' || str === 'HIGH' || str === 'PERINGATAN' || str === 'WASPADA') return 'WARNING';
+  if (str === 'CRITICAL' || str === 'DANGER' || str === 'ERROR' || str === 'EMERGENCY' || str === 'KRITIS' || str === 'DARURAT' || str === 'BAHAYA') return 'CRITICAL';
+  if (str === 'NORMAL' || str === 'RESOLVED' || str === 'SUCCESS' || str === 'OK' || str === 'SELESAI' || str === 'AMAN') return 'NORMAL';
+  if (str === 'OFFLINE' || str === 'CLOSED' || str === 'DISCONNECTED' || str === 'TERPUTUS') return 'OFFLINE';
 
   return 'NORMAL';
 };
