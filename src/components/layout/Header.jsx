@@ -16,42 +16,35 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { showSuccessToast, showWarningToast } from '../../utils/toast';
+import { getRoleStyle } from '../../utils/roleColor';
 
 /**
- * Daftar Judul dan Keterangan Halaman berdasarkan URL / Rute
+ * Daftar Judul Halaman berdasarkan URL / Rute
  */
 const ROUTE_INFO = {
   '/dashboard': {
     title: 'Dashboard Pemantauan',
-    subtitle: 'Kondisi Ruang Server RS Citra Husada Terkini',
   },
   '/alarms': {
     title: 'Alarm & Peringatan',
-    subtitle: 'Daftar Peringatan dan Riwayat Kejadian Ruang Server',
   },
   '/alarm': {
     title: 'Alarm & Peringatan',
-    subtitle: 'Daftar Peringatan dan Riwayat Kejadian Ruang Server',
   },
   '/sensors': {
     title: 'Pengaturan Sensor',
-    subtitle: 'Kelola dan Pantau Semua Sensor yang Terpasang',
   },
   '/users': {
     title: 'Manajemen Akun Staf',
-    subtitle: 'Pengaturan Akses Pengguna dan Hak Akses Role',
   },
   '/reports': {
     title: 'Laporan & Rekapitulasi',
-    subtitle: 'Unduh dan Lihat Catatan Riwayat Sensor',
   },
   '/helpdesk': {
     title: 'Bantuan & Penanganan Masalah',
-    subtitle: 'Daftar Tiket Kendala Ruang Server',
   },
   '/audit-log': {
     title: 'Catatan Aktivitas Pengguna',
-    subtitle: 'Jejak Rekam Masuk dan Tindakan di Aplikasi',
   },
 };
 
@@ -141,7 +134,6 @@ export const Header = ({ onToggleMobileSidebar, isSidebarCollapsed = false, onTo
   // Ambil judul halaman yang sesuai dengan halaman yang sedang dibuka
   const currentRoute = ROUTE_INFO[location.pathname] || {
     title: 'Sistem Pemantauan Ruang Server',
-    subtitle: 'RS Citra Husada',
   };
 
   // Inisial nama staf untuk lingkaran avatar
@@ -156,7 +148,7 @@ export const Header = ({ onToggleMobileSidebar, isSidebarCollapsed = false, onTo
         <button
           type="button"
           onClick={onToggleMobileSidebar}
-          className="lg:hidden p-2 rounded-lg text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          className="lg:hidden p-2 rounded-lg text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           aria-label="Buka Menu Samping"
         >
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -164,15 +156,10 @@ export const Header = ({ onToggleMobileSidebar, isSidebarCollapsed = false, onTo
           </svg>
         </button>
 
-        {/* Teks Judul & Keterangan Singkat Halaman */}
-        <div className="flex flex-col text-left">
-          <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">
-            {currentRoute.title}
-          </h1>
-          <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-tight hidden sm:block">
-            {currentRoute.subtitle}
-          </p>
-        </div>
+        {/* Teks Judul Halaman */}
+        <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+          {currentRoute.title}
+        </h1>
       </div>
 
       {/* Sisi Kanan: Sakelar Tema Gelap/Terang, Lonceng Notifikasi, dan Profil Singkat */}
@@ -275,20 +262,25 @@ export const Header = ({ onToggleMobileSidebar, isSidebarCollapsed = false, onTo
           )}
         </div>
 
-        {/* Kotak Informasi Profil Pengguna */}
-        <div className="hidden sm:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80">
-          <div className="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs font-bold uppercase">
-            {avatarInitial}
-          </div>
-          <div className="text-left text-xs">
-            <div className="font-bold text-slate-800 dark:text-slate-200 truncate max-w-[160px]">
-              {displayName}
+        {/* Kotak Informasi Profil Pengguna (Warna Inisial & Role Dinamis) */}
+        {(() => {
+          const roleStyle = getRoleStyle(role);
+          return (
+            <div className="hidden sm:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 shadow-2xs">
+              <div className={`w-7 h-7 rounded-lg ${roleStyle.headerAvatar} flex items-center justify-center text-xs font-bold uppercase shadow-2xs transition-colors`}>
+                {avatarInitial}
+              </div>
+              <div className="text-left text-xs">
+                <div className="font-bold text-slate-800 dark:text-slate-200 truncate max-w-[160px]">
+                  {displayName}
+                </div>
+                <div className={`text-[10px] ${roleStyle.headerText} font-semibold truncate max-w-[160px]`}>
+                  {role}
+                </div>
+              </div>
             </div>
-            <div className="text-[10px] text-indigo-600 dark:text-indigo-400 font-medium truncate max-w-[160px]">
-              {role}
-            </div>
-          </div>
-        </div>
+          );
+        })()}
       </div>
     </header>
   );
