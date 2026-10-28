@@ -142,27 +142,9 @@ export const sensorService = {
 
 
 
-    const hasTotal = Number.isInteger(result.total) && result.total >= 0;
-
-    let rows = result.data;
-
-    if (!hasTotal) {
-
-      rows = rows.filter((row) => {
-
-        const at = Date.parse(row.recorded_at);
-
-        const sid = filters.sensor_id || filters.sensor_code;
-
-        return (!sid || row.sensor_id === sid) &&
-
-          (!filters.start_date || at >= Date.parse(`${filters.start_date}T00:00:00+07:00`)) &&
-
-          (!filters.end_date || at < Date.parse(`${filters.end_date}T00:00:00+07:00`) + 86400000);
-
-      });
-
-    }
+    const hasTotal = result.total != null && !isNaN(Number(result.total)) && Number(result.total) >= 0;
+    const totalCount = hasTotal ? Number(result.total) : result.data.length;
+    const rows = result.data;
 
 
 
@@ -172,7 +154,7 @@ export const sensorService = {
 
       data: rows,
 
-      total: hasTotal ? result.total : rows.length,
+      total: totalCount,
 
       pagination: result.pagination,
 

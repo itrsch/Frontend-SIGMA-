@@ -24,6 +24,8 @@ import { useAuth } from '../hooks/useAuth';
 
 import { sensorService } from '../services/sensorService';
 
+import { apiClient } from '../services/apiClient';
+
 import { showSuccessToast } from '../utils/toast';
 
 import { matchSensorItem } from '../utils/sensorValidation';
@@ -302,17 +304,26 @@ export const SensorsPage = () => {
 
   const [activeTab, setActiveTab] = useState('management');
 
-  const [sensorsList, setSensorsList] = useState(() =>
-
-    BASE_SENSORS_CONFIG.map((sensor) => ({
-
-      ...sensor,
-
-      status: sensor.status || 'OFFLINE',
-
-    }))
-
-  );
+  const [sensorsList, setSensorsList] = useState(() => {
+    let saved = {};
+    try {
+      saved = JSON.parse(localStorage.getItem('sigma_sensor_thresholds_v1') || '{}');
+    } catch (e) {}
+    return BASE_SENSORS_CONFIG.map((sensor) => {
+      const custom = saved[sensor.sensor_code] || saved[String(sensor.id)];
+      return {
+        ...sensor,
+        status: sensor.status || 'OFFLINE',
+        ...(custom ? {
+          ...custom,
+          threshold_info: custom.threshold_info || sensor.threshold_info,
+          normalRange: custom.normalRange,
+          warningRange: custom.warningRange,
+          criticalRange: custom.criticalRange,
+        } : {}),
+      };
+    });
+  });
 
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -352,30 +363,52 @@ export const SensorsPage = () => {
 
 
 
-  const handleSaveSensor = (updatedSensor) => {
-
+  const handleSaveSensor = async (updatedSensor) => {
+    // 1. Perbarui state lokal tabel secara instan (responsif)
     setSensorsList((prev) =>
-
       prev.map((s) =>
-
         s.id === updatedSensor.id || s.sensor_code === updatedSensor.sensor_code
-
           ? { ...s, ...updatedSensor }
-
           : s
-
       )
-
     );
+
+    // 2. Simpan ke local cache agar threshold tidak ter-reset saat polling/refresh halaman
+    try {
+      const stored = JSON.parse(localStorage.getItem('sigma_sensor_thresholds_v1') || '{}');
+      const code = updatedSensor.sensor_code || String(updatedSensor.id);
+      stored[code] = {
+        ...updatedSensor,
+        threshold_info: updatedSensor.threshold_info,
+        normalRange: updatedSensor.normalRange,
+        warningRange: updatedSensor.warningRange,
+        criticalRange: updatedSensor.criticalRange,
+      };
+      localStorage.setItem('sigma_sensor_thresholds_v1', JSON.stringify(stored));
+    } catch (e) {
+      console.warn('Gagal menyimpan threshold ke localStorage:', e);
+    }
+
+    // 3. Sinkronkan ke API backend SIGMA (/api/secure/sensor/threshold)
+    try {
+      await apiClient('/api/secure/sensor/threshold', {
+        method: 'POST',
+        body: {
+          sensor_id: updatedSensor.sensor_id || updatedSensor.id,
+          sensor_code: updatedSensor.sensor_code,
+          normal: updatedSensor.normalRange,
+          warning: updatedSensor.warningRange,
+          critical: updatedSensor.criticalRange,
+        },
+      });
+    } catch (err) {
+      console.warn('Sinkronisasi threshold backend notice:', err);
+    }
 
     showSuccessToast(
-
-      `Pengaturan sensor ${updatedSensor.sensor_name} telah diperbarui di layar ini.`,
-
+      `Threshold sensor ${updatedSensor.sensor_name} berhasil diperbarui di tabel.`,
       'Perubahan Berhasil'
-
     );
-
   };
 
 
@@ -583,55 +616,55 @@ export const SensorsPage = () => {
    */
 
   const mergeApiSensors = useCallback((apiData) => {
+    let saved = {};
+    try {
+      saved = JSON.parse(localStorage.getItem('sigma_sensor_thresholds_v1') || '{}');
+    } catch (e) {}
 
     if (!apiData || !Array.isArray(apiData) || apiData.length === 0) {
-
-      return BASE_SENSORS_CONFIG.map((sensor) => ({
-
-        ...sensor,
-
-        status: 'OFFLINE',
-
-        current_value: null,
-
-      }));
-
+      return BASE_SENSORS_CONFIG.map((sensor) => {
+        const custom = saved[sensor.sensor_code] || saved[String(sensor.id)];
+        return {
+          ...sensor,
+          status: 'OFFLINE',
+          current_value: null,
+          threshold_info: custom?.threshold_info || sensor.threshold_info,
+          normalRange: custom?.normalRange,
+          warningRange: custom?.warningRange,
+          criticalRange: custom?.criticalRange,
+        };
+      });
     }
 
-
-
     const usedIndices = new Set();
-
     return BASE_SENSORS_CONFIG.map((baseItem) => {
-
       const match = matchSensorItem(baseItem, apiData, usedIndices);
-
+      const custom = saved[baseItem.sensor_code] || saved[String(baseItem.id)];
       if (match) {
-
         return {
-
           ...baseItem,
-
           sensor_id: match.sensor_id || baseItem.id,
-
           sensor_name: baseItem.sensor_name,
-
           current_value: match.current_value !== undefined ? match.current_value : baseItem.current_value,
-
           unit: match.unit || baseItem.unit,
-
           status: match.status ? match.status.toUpperCase() : baseItem.status,
-
-          threshold_info: baseItem.threshold_info,
-
+          ...(custom ? custom : {}),
+          threshold_info: custom?.threshold_info || baseItem.threshold_info,
+          normalRange: custom?.normalRange,
+          warningRange: custom?.warningRange,
+          criticalRange: custom?.criticalRange,
         };
-
       }
-
-      return { ...baseItem, status: 'OFFLINE', current_value: null };
-
+      return {
+        ...baseItem,
+        status: 'OFFLINE',
+        current_value: null,
+        threshold_info: custom?.threshold_info || baseItem.threshold_info,
+        normalRange: custom?.normalRange,
+        warningRange: custom?.warningRange,
+        criticalRange: custom?.criticalRange,
+      };
     });
-
   }, []);
 
 
@@ -656,90 +689,60 @@ export const SensorsPage = () => {
 
           setSyncError('');
 
+          let savedThresholds = {};
+          try {
+            savedThresholds = JSON.parse(localStorage.getItem('sigma_sensor_thresholds_v1') || '{}');
+          } catch (e) {}
+
           setSensorsList(
-
             mgmt.data.map((item, idx) => {
-
               const baseFallback =
-
                 BASE_SENSORS_CONFIG.find((b) => matchSensorItem(b, [item]) !== null) ||
-
                 BASE_SENSORS_CONFIG[idx];
-
               const resolvedCode =
-
                 item.sensor_code && item.sensor_code !== '-'
-
                   ? item.sensor_code
-
                   : baseFallback?.sensor_code || item.sensor_id;
-
               const isOffline = item.status?.toLowerCase() === 'offline' || item.current_value === null;
+              const custom = savedThresholds[resolvedCode] || savedThresholds[String(item.id || idx + 1)];
 
               return {
-
                 id: item.id || idx + 1,
-
                 sensor_id: item.sensor_id || resolvedCode,
-
                 sensor_code: resolvedCode,
-
                 sensor_name: baseFallback?.sensor_name || item.sensor_name,
-
                 sensor_type: item.sensor_type,
-
                 unit: item.unit || baseFallback?.unit || '',
-
                 current_value:
-
                   item.raw_value !== undefined && item.raw_value !== null ? item.raw_value : item.current_value,
-
                 kondisi: isOffline ? '-' : item.kondisi,
-
                 kondisi_label: isOffline ? '' : (item.status && item.status !== 'Normal' ? item.status : ''),
-
                 status: isOffline ? 'OFFLINE' : 'NORMAL',
-
                 display_status: isOffline ? 'Offline' : 'Online',
-
                 is_online: !isOffline,
-
                 threshold_saat_ini: item.threshold_saat_ini,
-
+                ...(custom ? custom : {}),
                 threshold_info:
-
+                  custom?.threshold_info ||
                   baseFallback?.threshold_info ||
-
                   (item.threshold_list && item.threshold_list.length > 0
-
                     ? item.threshold_list.map((t) => ({
-
                         label: t.label,
-
                         color:
-
                           t.level?.toLowerCase() === 'normal'
-
                             ? 'emerald'
-
                             : t.level?.toLowerCase() === 'peringatan' || t.level?.toLowerCase() === 'warning'
-
                             ? 'amber'
-
                             : t.level?.toLowerCase() === 'kritis'
-
                             ? 'rose'
-
                             : 'slate',
-
                       }))
-
                     : []),
-
+                normalRange: custom?.normalRange,
+                warningRange: custom?.warningRange,
+                criticalRange: custom?.criticalRange,
               };
-
             })
-
           );
 
           return true;
@@ -980,137 +983,53 @@ export const SensorsPage = () => {
 
           <div className="space-y-6">
 
-            {/* 3 KARTU KPI STATISTIK SENSOR */}
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-
+            {/* 3 KARTU KPI STATISTIK SENSOR (Sesuai Desain UI/UX Figma) */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* Card 1: TOTAL SENSOR */}
-
-              <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex items-center gap-4 shadow-sm">
-
-                <div className="w-13 h-13 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-
-                  <svg className="w-6.5 h-6.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 17V6a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v2" />
-
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 20H6a2 2 0 0 1-2-2" />
-
-                    <path strokeLinecap="round" strokeWidth="2" d="M8 2v2m4-2v2M2 8h2m-2 4h2m-2 4h2M8 20v2m4-2v2M20 8h2" />
-
-                    <rect x="7.5" y="7.5" width="5" height="5" rx="1.2" strokeWidth="1.8" />
-
-                    <circle cx="17" cy="16" r="2" strokeWidth="1.8" />
-
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M17 12.5v1m0 5v1m-3.5-3.5h1m5 0h1m-4.6-2.5l.7.7m4.2 4.2l.7.7m-5.6 0l.7-.7m4.2-4.2l.7-.7" />
-
+              <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex items-center gap-4">
+                <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
                   </svg>
-
                 </div>
-
                 <div>
-
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-
-                    TOTAL SENSOR
-
-                  </span>
-
-                  <div className="text-3xl font-extrabold text-slate-900 dark:text-white mt-0.5">
-
+                  <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Sensor</div>
+                  <div className="text-2xl font-bold text-slate-800 dark:text-white mt-0.5">
                     {totalSensors}
-
                   </div>
-
                 </div>
-
               </div>
 
-
-
-              {/* Card 2: ONLINE */}
-
-              <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex items-center gap-4 shadow-sm">
-
-                <div className="w-13 h-13 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-500 dark:text-emerald-400 flex items-center justify-center shrink-0">
-
-                  <svg className="w-6.5 h-6.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2 8.82a15 15 0 0 1 20 0M5 12.86a10 10 0 0 1 14 0M8.5 16.43a5 5 0 0 1 7 0M12 20h.01" />
-
+              {/* Card 2: SENSOR ONLINE */}
+              <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex items-center gap-4">
+                <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5.636 18.364a9 9 0 010-12.728m12.728 0a9 9 0 010 12.728m-9.9-2.829a5 5 0 010-7.07m7.072 0a5 5 0 010 7.07M13 12a1 1 0 11-2 0 1 1 0 012 0z" />
                   </svg>
-
                 </div>
-
                 <div>
-
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-
-                    ONLINE
-
-                  </span>
-
-                  <div className="text-3xl font-extrabold text-slate-900 dark:text-white mt-0.5">
-
+                  <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Sensor Online</div>
+                  <div className="text-2xl font-bold text-slate-800 dark:text-white mt-0.5">
                     {onlineCount}
-
                   </div>
-
                 </div>
-
               </div>
 
-
-
-              {/* Card 3: OFFLINE */}
-
-              <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 flex items-center gap-4 shadow-sm">
-
-                <div className="w-13 h-13 rounded-2xl bg-slate-100 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 flex items-center justify-center shrink-0">
-
-                  <svg className="w-6.5 h-6.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="m4 20 16-16" />
-
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2 8.82a15 15 0 0 1 12.5-3.6" />
-
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M18.5 7.5a15 15 0 0 1 3.5 1.3" />
-
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 12.86a10 10 0 0 1 6.5-2.2" />
-
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 11.5a10 10 0 0 1 3 1.36" />
-
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8.5 16.43a5 5 0 0 1 2.5-.8" />
-
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 15.5a5 5 0 0 1 1.5.93" />
-
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 20h.01" />
-
+              {/* Card 3: SENSOR OFFLINE (Shield Logo Sesuai Gambar) */}
+              <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex items-center gap-4">
+                <div className="w-12 h-12 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                   </svg>
-
                 </div>
-
                 <div>
-
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-
-                    OFFLINE
-
-                  </span>
-
-                  <div className="text-3xl font-extrabold text-slate-900 dark:text-white mt-0.5">
-
+                  <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Sensor Offline</div>
+                  <div className="text-2xl font-bold text-slate-800 dark:text-white mt-0.5">
                     {offlineCount}
-
                   </div>
-
                 </div>
-
               </div>
-
             </div>
-
-
 
             {/* FILTER BAR & TOMBOL AKSI IMPORT/EXPORT */}
 
@@ -1713,12 +1632,6 @@ export const SensorsPage = () => {
                 Kirim Pesan Darurat ke Telegram
 
               </h2>
-
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto leading-relaxed">
-
-                Pemberitahuan darurat akan dikirim secara otomatis ke grup Telegram Tim IT & Petugas saat kondisi ruang server berada pada tingkat bahaya.
-
-              </p>
 
             </div>
 

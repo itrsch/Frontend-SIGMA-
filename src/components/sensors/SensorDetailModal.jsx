@@ -13,7 +13,7 @@
  * 6. Footer: Tombol "Import Riwayat" (outlined) dan "Export Riwayat" (filled blue).
  */
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { sensorService } from '../../services/sensorService';
 import { CustomDatePicker } from '../ui/CustomDatePicker';
 
@@ -158,9 +158,11 @@ export const SensorDetailModal = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [isPageChanging, setIsPageChanging] = useState(false);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const hasLoadedRef = useRef(false);
 
   // Tutup modal jika tombol ESC ditekan
   useEffect(() => {
@@ -195,13 +197,18 @@ export const SensorDetailModal = ({
       setStartDate('');
       setEndDate('');
       setShowDatePicker(false);
+      hasLoadedRef.current = false;
     }
   }, [isOpen, sensorCode]);
 
   // Muat data riwayat sensor langsung 8 data dari API Backend
   const fetchHistory = useCallback(async () => {
     if (!isOpen || !sensor) return;
-    setLoading(true);
+    if (!hasLoadedRef.current) {
+      setLoading(true);
+    } else {
+      setIsPageChanging(true);
+    }
     try {
       const res = await sensorService.listHistory({
         sensor_code: sensorCode,
@@ -223,17 +230,26 @@ export const SensorDetailModal = ({
         setTotalRows(0);
         setTotalPages(1);
       }
+      hasLoadedRef.current = true;
     } catch (err) {
       console.warn('Gagal memuat riwayat sensor dari server:', err);
       setHistoryRows([]);
     } finally {
       setLoading(false);
+      setIsPageChanging(false);
     }
   }, [isOpen, sensor, sensorCode, currentPage, startDate, endDate]);
 
   useEffect(() => {
     fetchHistory();
   }, [fetchHistory]);
+
+  // Handler perpindahan halaman dengan animasi halus
+  const handlePageChange = (newPage) => {
+    if (newPage < 1 || newPage > totalPages || newPage === currentPage || loading || isPageChanging) return;
+    setIsPageChanging(true);
+    setCurrentPage(newPage);
+  };
 
   // Hitung rentang data yang ditampilkan (misal: "Menampilkan 1 – 8 dari 24 data")
   const startEntry = totalRows === 0 ? 0 : (currentPage - 1) * 8 + 1;
@@ -279,13 +295,13 @@ export const SensorDetailModal = ({
       aria-labelledby="sensor-detail-title"
     >
       <div
-        className="relative w-full max-w-4xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-2xl p-5 sm:p-7 flex flex-col space-y-4 sm:space-y-5 max-h-[92vh] overflow-y-auto"
+        className="relative w-full max-w-4xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-2xl p-4 sm:p-6 flex flex-col space-y-3 sm:space-y-4 max-h-[94vh] overflow-y-auto custom-scrollbar"
         onClick={(e) => e.stopPropagation()}
       >
         {/* ========================================================= */}
         {/* 1. Header Modal: Judul "Riwayat Sensor" & Tombol Close (X) */}
         {/* ========================================================= */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between shrink-0">
           <h2 id="sensor-detail-title" className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
             Riwayat Sensor
           </h2>
@@ -304,10 +320,10 @@ export const SensorDetailModal = ({
         {/* ========================================================= */}
         {/* 2. Kartu Sensor: Ikon, Nama, Kode Sensor, dan Badge Status */}
         {/* ========================================================= */}
-        <div className="rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900 p-4 sm:p-5 flex items-center justify-between shadow-xs">
-          <div className="flex items-center gap-3.5 min-w-0">
+        <div className="rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900 p-3 sm:p-4 flex items-center justify-between shadow-xs shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
             {/* Box Ikon Sensor Rounded */}
-            <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 shadow-xs">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 shadow-xs">
               {getSensorIconLarge(sensor.sensor_name)}
             </div>
 
@@ -325,11 +341,11 @@ export const SensorDetailModal = ({
           {/* Badge Status Online / Offline dengan border abu-abu khusus jika Offline */}
           <div className="shrink-0">
             {isOnline ? (
-              <span className="px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+              <span className="px-3.5 py-1 sm:px-4 sm:py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
                 Online
               </span>
             ) : (
-              <span className="px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-700 shadow-xs">
+              <span className="px-3.5 py-1 sm:px-4 sm:py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-700 shadow-xs">
                 Offline
               </span>
             )}
@@ -339,7 +355,7 @@ export const SensorDetailModal = ({
         {/* ========================================================= */}
         {/* 3. Sub-header: Judul Tabel & Filter Rentang Tanggal */}
         {/* ========================================================= */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1 relative">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-0.5 relative shrink-0">
           <h4 className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">
             Riwayat Data Sensor
           </h4>
@@ -424,28 +440,40 @@ export const SensorDetailModal = ({
         {/* ========================================================= */}
         {/* 4. Tabel Riwayat Sensor Sesuai UI/UX Figma */}
         {/* ========================================================= */}
-        <div className="rounded-2xl border border-slate-100 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900 shadow-xs">
-          <div className="overflow-x-auto">
+        <div className="rounded-2xl border border-slate-100 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900 shadow-xs relative shrink-0">
+          {/* Subtle top progress bar saat berpindah halaman */}
+          {isPageChanging && (
+            <div className="absolute top-0 left-0 right-0 h-0.5 bg-blue-100 dark:bg-blue-950 overflow-hidden z-20">
+              <div className="w-full h-full bg-blue-600 animate-pulse" />
+            </div>
+          )}
+
+          <div className="overflow-x-auto overflow-y-auto max-h-[350px] sm:max-h-[390px] overscroll-contain custom-scrollbar">
             <table className="w-full text-left text-xs sm:text-sm">
-              <thead className="bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 text-slate-400 dark:text-slate-400 text-xs font-semibold">
+              <thead className="sticky top-0 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 text-slate-400 dark:text-slate-400 text-xs font-semibold z-10 shadow-2xs">
                 <tr>
-                  <th scope="col" className="px-5 py-3.5">Waktu</th>
-                  <th scope="col" className="px-5 py-3.5">Nilai</th>
-                  <th scope="col" className="px-5 py-3.5">Status</th>
-                  <th scope="col" className="px-5 py-3.5">Kondisi</th>
-                  <th scope="col" className="px-5 py-3.5">Keterangan</th>
+                  <th scope="col" className="px-4 py-2.5 sm:px-5 sm:py-3 bg-white dark:bg-slate-900">Waktu</th>
+                  <th scope="col" className="px-4 py-2.5 sm:px-5 sm:py-3 bg-white dark:bg-slate-900">Nilai</th>
+                  <th scope="col" className="px-4 py-2.5 sm:px-5 sm:py-3 bg-white dark:bg-slate-900">Status</th>
+                  <th scope="col" className="px-4 py-2.5 sm:px-5 sm:py-3 bg-white dark:bg-slate-900">Kondisi</th>
+                  <th scope="col" className="px-4 py-2.5 sm:px-5 sm:py-3 bg-white dark:bg-slate-900">Keterangan</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+              <tbody
+                key={currentPage}
+                className={`divide-y divide-slate-100 dark:divide-slate-800/80 animate-page-smooth transition-opacity duration-200 ${
+                  isPageChanging ? 'opacity-40 pointer-events-none' : 'opacity-100'
+                }`}
+              >
                 {loading ? (
                   <tr>
-                    <td colSpan="5" className="px-5 py-10 text-center text-slate-400">
-                      <div className="flex items-center justify-center gap-2">
-                        <svg className="animate-spin h-5 w-5 text-blue-600" fill="none" viewBox="0 0 24 24">
+                    <td colSpan="5" className="px-5 py-24 text-center text-slate-400">
+                      <div className="flex flex-col items-center justify-center gap-2.5">
+                        <svg className="animate-spin h-6 w-6 text-blue-600" fill="none" viewBox="0 0 24 24">
                           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                         </svg>
-                        <span>Memuat 8 riwayat sensor...</span>
+                        <span className="text-xs font-medium">Memuat riwayat sensor...</span>
                       </div>
                     </td>
                   </tr>
@@ -462,19 +490,19 @@ export const SensorDetailModal = ({
                     const valDisplay = formatSensorValue(row.sensor_value, sensor);
 
                     return (
-                      <tr key={row.id || idx} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
+                      <tr key={row.id || `${currentPage}-${idx}`} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
                         {/* 1. Waktu */}
-                        <td className="px-5 py-3.5 whitespace-nowrap text-slate-600 dark:text-slate-300 font-normal">
+                        <td className="px-4 py-2 sm:px-5 sm:py-2.5 whitespace-nowrap text-slate-600 dark:text-slate-300 font-normal">
                           {formatWIBDateTime(row.recorded_at)}
                         </td>
 
                         {/* 2. Nilai (Bold) */}
-                        <td className="px-5 py-3.5 whitespace-nowrap font-bold text-slate-900 dark:text-white">
+                        <td className="px-4 py-2 sm:px-5 sm:py-2.5 whitespace-nowrap font-bold text-slate-900 dark:text-white">
                           {valDisplay}
                         </td>
 
                         {/* 3. Status (Bullet Dot + Status, jika Offline gunakan abu-abu dengan border) */}
-                        <td className="px-5 py-3.5 whitespace-nowrap">
+                        <td className="px-4 py-2 sm:px-5 sm:py-2.5 whitespace-nowrap">
                           {isRowOffline ? (
                             <div className="flex items-center gap-1.5 font-medium text-slate-500 dark:text-slate-400">
                               <span className="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0 border border-slate-300 dark:border-slate-600" />
@@ -489,7 +517,7 @@ export const SensorDetailModal = ({
                         </td>
 
                         {/* 4. Kondisi (Bullet Dot Warna Sesuai Severity) */}
-                        <td className="px-5 py-3.5 whitespace-nowrap">
+                        <td className="px-4 py-2 sm:px-5 sm:py-2.5 whitespace-nowrap">
                           <div className={`flex items-center gap-1.5 font-medium ${
                             isRowOffline || rowKondisi === '-'
                               ? 'text-slate-400'
@@ -517,7 +545,7 @@ export const SensorDetailModal = ({
                         </td>
 
                         {/* 5. Keterangan */}
-                        <td className="px-5 py-3.5 text-slate-600 dark:text-slate-400 font-normal">
+                        <td className="px-4 py-2 sm:px-5 sm:py-2.5 text-slate-600 dark:text-slate-400 font-normal">
                           {row.keterangan || (isRowOffline ? 'Perangkat sensor dalam keadaan offline' : '-')}
                         </td>
                       </tr>
@@ -525,7 +553,7 @@ export const SensorDetailModal = ({
                   })
                 ) : (
                   <tr>
-                    <td colSpan="5" className="px-5 py-10 text-center text-slate-400">
+                    <td colSpan="5" className="px-5 py-12 text-center text-slate-400">
                       Tidak ada catatan riwayat data sensor untuk periode ini.
                     </td>
                   </tr>
@@ -538,18 +566,29 @@ export const SensorDetailModal = ({
         {/* ========================================================= */}
         {/* 5. Paginasi: Info Jumlah Data & Tombol < 1 2 3 4 > */}
         {/* ========================================================= */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm text-slate-500 dark:text-slate-400 pt-0.5">
-          <div>
-            Menampilkan {startEntry} – {endEntry} dari {totalRows} data
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm text-slate-500 dark:text-slate-400 pt-0.5 shrink-0">
+          <div className="flex items-center gap-2">
+            <span>
+              Menampilkan {startEntry} – {endEntry} dari {totalRows} data
+            </span>
+            {isPageChanging && (
+              <span className="inline-flex items-center gap-1 text-[11px] text-blue-500 font-medium animate-pulse">
+                <svg className="animate-spin h-3 w-3" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>Memuat...</span>
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-1.5">
             {/* Tombol Sebelumnya (<) */}
             <button
               type="button"
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage <= 1 || loading}
-              className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              onClick={() => handlePageChange(currentPage - 1)}
+              disabled={currentPage <= 1 || loading || isPageChanging}
+              className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-200 active:scale-95 cursor-pointer"
               title="Halaman Sebelumnya"
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
@@ -564,12 +603,12 @@ export const SensorDetailModal = ({
                 <button
                   key={pg}
                   type="button"
-                  onClick={() => setCurrentPage(pg)}
-                  disabled={loading}
-                  className={`w-8 h-8 rounded-lg text-xs font-semibold flex items-center justify-center transition-all cursor-pointer ${
+                  onClick={() => handlePageChange(pg)}
+                  disabled={loading || isPageChanging}
+                  className={`w-8 h-8 rounded-lg text-xs font-semibold flex items-center justify-center transition-all duration-200 active:scale-95 cursor-pointer ${
                     isActive
-                      ? 'bg-blue-600 text-white shadow-xs'
-                      : 'border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                      ? 'bg-blue-600 text-white shadow-xs font-bold'
+                      : 'border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600'
                   }`}
                 >
                   {pg}
@@ -580,9 +619,9 @@ export const SensorDetailModal = ({
             {/* Tombol Selanjutnya (>) */}
             <button
               type="button"
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage >= totalPages || loading}
-              className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              onClick={() => handlePageChange(currentPage + 1)}
+              disabled={currentPage >= totalPages || loading || isPageChanging}
+              className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-200 active:scale-95 cursor-pointer"
               title="Halaman Selanjutnya"
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
@@ -595,7 +634,7 @@ export const SensorDetailModal = ({
         {/* ========================================================= */}
         {/* 6. Footer Modal: Tombol "Import Riwayat" & "Export Riwayat" */}
         {/* ========================================================= */}
-        <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
+        <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 shrink-0">
           {/* Tombol Import Riwayat (Outlined) */}
           <button
             type="button"
