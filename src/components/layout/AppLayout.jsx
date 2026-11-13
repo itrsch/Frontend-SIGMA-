@@ -4,6 +4,7 @@
  */
 
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 
@@ -14,6 +15,7 @@ import { Header } from './Header';
  * @param {React.ReactNode} props.children
  */
 export const AppLayout = ({ children }) => {
+  const location = useLocation();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
@@ -41,7 +43,10 @@ export const AppLayout = ({ children }) => {
           isSidebarCollapsed={isSidebarCollapsed}
           onToggleSidebar={handleToggleSidebar}
         />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main
+          key={location.pathname}
+          className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto animate-page-smooth focus:outline-none"
+        >
           {children}
         </main>
       </div>

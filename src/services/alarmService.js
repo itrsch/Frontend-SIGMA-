@@ -22,7 +22,9 @@ export const alarmService = {
       method: 'GET',
     });
 
-    return data.data || [];
+    if (Array.isArray(data?.data)) return data.data;
+    if (Array.isArray(data)) return data;
+    return [];
   },
 
   /**
@@ -36,6 +38,8 @@ export const alarmService = {
       method: 'GET',
     });
 
-    return data.data || [];
+    if (Array.isArray(data?.data)) return data.data;
+    if (Array.isArray(data)) return data;
+    return [];
   },
 };
