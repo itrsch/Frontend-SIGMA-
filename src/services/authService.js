@@ -3,11 +3,20 @@
  * @description Layer Layanan Autentikasi (Auth Service Domain Abstraction)
  */
 
-import { apiClient } from './apiClient';
+import { apiClient, BASE_URL } from './apiClient';
 import { readSession } from '../utils/authSession';
 import { storage } from '../utils/storage';
 
 export const authService = {
+  sendSessionEvent: (event, { token, tabId, keepalive = false }) => fetch(
+    `${BASE_URL}/api/secure/${event}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tab_id: tabId }),
+      keepalive,
+      signal: AbortSignal.timeout(10_000),
+    },
+  ),
   /**
    * 
    * @param {string} nik - NIK Karyawan
@@ -20,18 +29,21 @@ export const authService = {
       body: JSON.stringify({ nik, password }),
     });
 
-    const session = readSession(data.token, data.user);
+    const token = data?.data?.token || data?.token;
+    const user = data?.data?.user || data?.user;
+
+    const session = readSession(token, user);
     if (!session) {
       storage.clearAll();
-      throw new Error('Respons sesi login tidak valid.');
+      throw new Error('Sesi login tidak valid. Pastikan jam pada perangkat Anda dan server tersinkronisasi.');
     }
     storage.setToken(session.token);
     storage.setUser(session.user);
 
     return {
-      token: data.token,
+      token: session.token,
       user: session.user,
-      message: data.message,
+      message: data?.message || 'Login berhasil',
     };
   },
 
@@ -43,18 +55,17 @@ export const authService = {
    * @returns {Promise<void>}
    */
   logout: async () => {
-    try {
-      const token = storage.getToken();
-      if (token && token !== 'guest-demo-token') {
-        await apiClient('/api/secure/logout', {
-          method: 'POST',
-        }).catch((err) => {
-          // Log warning jika offline/expired, namun jangan blokir proses logout lokal
-          console.warn('Pemberitahuan logout ke backend dilewati:', err.message);
-        });
-      }
-    } finally {
-      storage.clearAll();
+    const token = storage.getToken();
+    storage.clearAll();
+    if (token && token !== 'guest-demo-token') {
+      await apiClient('/api/secure/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(10_000),
+      }).catch((err) => {
+        // Log warning jika offline/expired, namun jangan blokir proses logout lokal
+        console.warn('Pemberitahuan logout ke backend dilewati:', err.message);
+      });
     }
   },
 
@@ -90,6 +101,7 @@ export const authService = {
   testProtectedStatus: async () => {
     return await apiClient('/api/secure/dashboard/status', {
       method: 'GET',
+      signal: AbortSignal.timeout(10_000),
     });
   },
 };

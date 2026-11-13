@@ -153,7 +153,7 @@ export const Login = () => {
           errorMessage = err.message || 'Gagal melakukan verifikasi akun.';
         }
       } else {
-        errorMessage = 'Terjadi kendala yang tidak terduga. Silakan coba kembali.';
+        errorMessage = err?.message || 'Terjadi kendala yang tidak terduga. Silakan coba kembali.';
       }
 
       showErrorToast(errorMessage, errorTitle);
@@ -191,7 +191,7 @@ export const Login = () => {
               <span className="text-black dark:text-white transition-colors duration-300">
                 SIGMA
               </span>
-              <span className="text-indigo-600 dark:text-indigo-400">
+              <span className="text-blue-600 dark:text-blue-400">
                 IoT
               </span>
             </p>
@@ -208,18 +208,18 @@ export const Login = () => {
       {/* 2. KONTEN TENGAH: PENJELASAN & FORM LOGIN */}
       <main className="relative z-10 shrink-0 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 lg:gap-12 items-center my-auto py-8 md:py-10">
         <div className="md:col-span-7 flex flex-col items-start justify-center text-left py-3 md:py-4 space-y-4 sm:space-y-5">
-          <span className="inline-block text-xs sm:text-sm font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+          <span className="inline-block text-xs sm:text-sm font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
             Sistem Informasi Monitoring
           </span>
 
           <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-black dark:text-white tracking-tight leading-tight transition-colors duration-300">
             Pemantauan Kondisi <br />
-            <span className="text-indigo-600 dark:text-indigo-400">
+            <span className="text-blue-600 dark:text-blue-400">
               Ruang Server
             </span>
           </h1>
 
-          <div className="w-16 h-1 bg-indigo-600 dark:bg-indigo-500 rounded-full" />
+          <div className="w-16 h-1 bg-blue-600 dark:bg-blue-500 rounded-full" />
 
           <p className="text-xs sm:text-sm md:text-base text-black dark:text-slate-200 font-medium sm:font-semibold max-w-xl leading-relaxed pt-1">
             Sistem ini membantu memantau kondisi ruang server rumah sakit secara langsung melalui berbagai sensor: suhu, kelembapan, deteksi asap, pintu, getaran, gerakan, dan kebocoran air.

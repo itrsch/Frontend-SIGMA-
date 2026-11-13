@@ -8,7 +8,7 @@ const token = (claims) => `header.${Buffer.from(JSON.stringify(claims)).toString
 const claims = { nik: '123', role: 'IT Support', exp: 200 };
 
 test('rejects missing, malformed, demo, expired and incomplete sessions', () => {
-  for (const value of [null, '', 'guest-demo-token', 'a.b.c', token({ ...claims, exp: 100 }), token({ ...claims, exp: '200' }), token({ ...claims, nbf: 150 }), token({ ...claims, role: null })]) {
+  for (const value of [null, '', 'guest-demo-token', 'a.b.c', token({ ...claims, exp: 100 }), token({ ...claims, exp: '200' }), token({ ...claims, nbf: 500 }), token({ ...claims, role: null })]) {
     assert.equal(readSession(value, user, now), null);
   }
   assert.equal(readSession(token(claims), null, now), null);

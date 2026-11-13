@@ -13,6 +13,7 @@ import { authService } from '../services/authService';
 import { setUnauthorizedCallback } from '../services/apiClient';
 import { storage } from '../utils/storage';
 import { readSession } from '../utils/authSession';
+import { startSessionLifecycle } from '../utils/sessionLifecycle';
 import { ROLES, hasMenuPermission } from '../constants/permissions';
 
 export const AuthContext = createContext(null);
@@ -32,22 +33,26 @@ export const AuthProvider = ({ children }) => {
    * Fungsi Logout pengguna dari sistem.
    * Membersihkan storage lokal dan mengosongkan state token & user.
    */
+  const clearSession = useCallback(() => {
+    storage.clearAll();
+    setUser(null);
+    setToken(null);
+  }, []);
+
   const logout = useCallback(async () => {
-    try {
-      await authService.logout();
-    } finally {
-      setUser(null);
-      setToken(null);
-    }
+    const request = authService.logout();
+    setUser(null);
+    setToken(null);
+    await request;
   }, []);
 
   useEffect(() => {
     let active = true;
-    setUnauthorizedCallback(logout);
+    setUnauthorizedCallback(clearSession);
     const restore = async () => {
       const session = readSession(authService.getToken(), authService.getCurrentUser());
       if (!session) {
-        logout();
+        clearSession();
         setLoading(false);
         return;
       }
@@ -57,8 +62,14 @@ export const AuthProvider = ({ children }) => {
           setToken(session.token);
           setUser(session.user);
         }
-      } catch {
-        if (active) logout();
+      } catch (error) {
+        if (active && storage.getToken() === session.token) {
+          if (error.status === 401) clearSession();
+          else if (readSession(session.token, session.user)) {
+            setToken(session.token);
+            setUser(session.user);
+          }
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -68,14 +79,21 @@ export const AuthProvider = ({ children }) => {
       active = false;
       setUnauthorizedCallback(null);
     };
-  }, [logout]);
+  }, [clearSession]);
 
   useEffect(() => {
     if (!token || !user) return;
     const session = readSession(token, user);
-    const timer = setTimeout(logout, session ? Math.min(session.expiresAt - Date.now(), 2147483647) : 0);
+    const timer = setTimeout(() => {
+      if (storage.getToken() === token) clearSession();
+    }, session ? Math.min(session.expiresAt - Date.now(), 2147483647) : 0);
     const checkSession = () => {
-      if (!readSession(token, user) || storage.getToken() !== token) logout();
+      const stored = readSession(storage.getToken(), storage.getUser());
+      if (!stored) clearSession();
+      else if (stored.token !== token) {
+        setToken(stored.token);
+        setUser(stored.user);
+      }
     };
     window.addEventListener('focus', checkSession);
     window.addEventListener('storage', checkSession);
@@ -84,7 +102,17 @@ export const AuthProvider = ({ children }) => {
       window.removeEventListener('focus', checkSession);
       window.removeEventListener('storage', checkSession);
     };
-  }, [token, user, logout]);
+  }, [token, user, clearSession]);
+
+  useEffect(() => {
+    if (!token || !user) return;
+    return startSessionLifecycle({
+      token,
+      send: authService.sendSessionEvent,
+      isCurrent: () => storage.getToken() === token && Boolean(readSession(token, user)),
+      onUnauthorized: clearSession,
+    });
+  }, [token, user, clearSession]);
 
   /**
    * Mengautentikasi pengguna menggunakan NIK Karyawan & Password via API Backend.

@@ -5,7 +5,10 @@
 
 import { storage } from '../utils/storage';
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+const rawBaseUrl = import.meta.env.VITE_API_BASE_URL;
+// Jika VITE_API_BASE_URL tidak diset atau string kosong, gunakan relative path ''
+// Ini memastikan request di production (Nginx reverse proxy) tidak pernah nyasar ke localhost:8080
+export const BASE_URL = (rawBaseUrl && rawBaseUrl.trim() !== '') ? rawBaseUrl.trim().replace(/\/+$/, '') : '';
 
 let onUnauthorizedCallback = null;
 
@@ -54,8 +57,14 @@ export const apiClient = async (endpoint, options = {}) => {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
+  let body = options.body;
+  if (body && typeof body === 'object' && !(body instanceof FormData) && !(body instanceof Blob)) {
+    body = JSON.stringify(body);
+  }
+
   const config = {
     ...options,
+    body,
     headers,
   };
 
@@ -76,7 +85,7 @@ export const apiClient = async (endpoint, options = {}) => {
         data.error || data.message || `Terjadi kesalahan pada server (Status: ${response.status})`;
 
       if (response.status === 401) {
-        if (onUnauthorizedCallback) {
+        if (onUnauthorizedCallback && storage.getToken() === token) {
           onUnauthorizedCallback();
         }
       }
