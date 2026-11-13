@@ -108,7 +108,7 @@ export const Sidebar = ({
               >
                 <h1 className="text-base font-extrabold tracking-wide text-slate-900 dark:text-white whitespace-nowrap flex items-center gap-1.5 leading-tight">
                   <span>SIGMA</span>
-                  <span className="text-indigo-600 dark:text-indigo-400 font-black">IoT</span>
+                  <span className="text-blue-600 dark:text-blue-400 font-black">IoT</span>
                 </h1>
                 <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap leading-tight mt-0.5">
                   RS Citra Husada
@@ -142,19 +142,6 @@ export const Sidebar = ({
             </button>
           </div>
 
-          {/* Kotak Pengingat: Muncul hanya saat sedang masuk sebagai Tamu (Mode Tamu) */}
-          {isGuest && (
-            <div
-              className={`m-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-xs transition-all duration-300 ease-in-out flex-shrink-0 overflow-hidden ${
-                !isCollapsed
-                  ? 'max-h-20 opacity-100 p-2.5'
-                  : 'lg:max-h-0 lg:opacity-0 lg:p-0 lg:m-0 lg:border-0'
-              }`}
-            >
-              <span className="font-bold block whitespace-nowrap">Mode Tamu</span>
-              <span className="text-[10px] whitespace-nowrap">Hanya melihat data</span>
-            </div>
-          )}
 
           {/* Daftar Menu Navigasi */}
           <nav className="p-2 space-y-1 flex-1 overflow-y-auto overflow-x-hidden flex flex-col justify-between">
@@ -166,12 +153,12 @@ export const Sidebar = ({
                   onClick={handleNavClick}
                   title={isCollapsed ? menu.label : undefined}
                   className={({ isActive }) =>
-                    `relative flex items-center gap-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 cursor-pointer ${
+                    `relative flex items-center gap-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 cursor-pointer border ${
                       !isCollapsed ? 'px-3.5 justify-start' : 'lg:px-3 lg:justify-start px-3.5'
                     } ${
                       isActive
-                        ? 'bg-indigo-600 text-white border border-indigo-500/50 shadow-md shadow-indigo-600/30 font-bold'
-                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100'
+                        ? 'bg-blue-600 text-white border-blue-500/50 shadow-md shadow-blue-600/30 font-bold'
+                        : 'border-transparent text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100'
                     }`
                   }
                 >

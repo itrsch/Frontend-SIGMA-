@@ -31,23 +31,6 @@ export const NAVIGATION_ITEMS = [
     ),
   },
   {
-    key: 'alarms',
-    permission: 'alarms',
-    label: 'Alarm',
-    path: '/alarms',
-    // Navigasi Alarm tepat di bawah Dashboard: Alarm Bell
-    icon: (
-      <svg className="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="2"
-          d="M15 17h5l-1.405-1.405A2.032 2.032 0 0 1 18 14.158V11a6.002 6.002 0 0 0-4-5.659V5a2 2 0 1 0-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 1 1-6 0v-1m6 0H9"
-        />
-      </svg>
-    ),
-  },
-  {
     key: 'sensors',
     permission: 'sensors',
     label: 'Manajemen Sensor',
@@ -90,7 +73,7 @@ export const NAVIGATION_ITEMS = [
   {
     key: 'reports',
     permission: 'reports',
-    label: 'Laporan',
+    label: 'Report',
     path: '/reports',
     // Logo Nomor 4: Dokumen Berkas dengan Bar Chart 3 Kolom
     icon: (
@@ -145,6 +128,44 @@ export const NAVIGATION_ITEMS = [
     icon: (
       <svg className="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1.707.293l5.414 5.414a1 1 0 0 1.293.707V19a2 2 0 0 1-2 2z" />
+      </svg>
+    ),
+  },
+  {
+    key: 'restore',
+    permission: 'restore',
+    label: 'Restore',
+    path: '/restore',
+    // Logo Nomor 7: Tabung Database dengan Panah Pemulihan Melingkar di Kanan Bawah
+    icon: (
+      <svg className="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <ellipse cx="10.5" cy="5.5" rx="6.5" ry="2.5" />
+        <path d="M4 5.5v4c0 1.38 2.91 2.5 6.5 2.5.9 0 1.76-.07 2.54-.2" />
+        <path d="M4 9.5v4c0 1.38 2.91 2.5 6.5 2.5.35 0 .69-.01 1.02-.04" />
+        <path d="M4 13.5v4c0 1.38 2.91 2.5 6.5 2.5.75 0 1.47-.05 2.14-.14" />
+        <path d="M17 5.5v4.5" />
+        <path d="M15.2 18.2a3.3 3.3 0 1 0 .6-4.1L14.5 15.3" />
+        <path d="M14.5 12.6v2.7h2.7" />
+      </svg>
+    ),
+  },
+  {
+    key: 'fingerAccess',
+    permission: 'fingerAccess',
+    label: 'Finger Access',
+    path: '/finger-access',
+    // Logo Nomor 8: Jendela Aplikasi 3 Titik dengan Sidik Jari di Kanan Bawah
+    icon: (
+      <svg className="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M10.5 18.5H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v4" />
+        <path d="M3 8.5h15" />
+        <circle cx="5.75" cy="6.25" r="0.65" fill="currentColor" stroke="none" />
+        <circle cx="8" cy="6.25" r="0.65" fill="currentColor" stroke="none" />
+        <circle cx="10.25" cy="6.25" r="0.65" fill="currentColor" stroke="none" />
+        <path d="M13.8 19.5c0-2.6 1.4-4.7 3.2-4.7s3.2 2.1 3.2 4.7" />
+        <path d="M15.5 20.5c0-1.9.7-3.2 1.5-3.2s1.5 1.3 1.5 3.2" />
+        <path d="M17 20.5v-1.2" />
+        <path d="M12.3 17.2c.4-2.5 2.2-4.3 4.7-4.3 2.2 0 4 1.5 4.5 3.8" />
       </svg>
     ),
   },

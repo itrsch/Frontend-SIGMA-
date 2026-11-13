@@ -52,10 +52,6 @@ export const MENU_PERMISSIONS = {
   reports: [
     ROLES.SUPER_ADMIN_IT,
     ROLES.IT_SUPPORT,
-    ROLES.FACILITY,
-    ROLES.SECURITY,
-    ROLES.MANAJEMEN,
-    ROLES.GUEST,
   ],
   // 6. Helpdesk Insiden: Super Admin, IT Support, Engineering, Security, Manajemen
   helpdesk: [
@@ -69,6 +65,14 @@ export const MENU_PERMISSIONS = {
   auditLog: [
     ROLES.SUPER_ADMIN_IT,
     ROLES.IT_SUPPORT,
+  ],
+  // 8. Restore: Khusus Super Admin
+  restore: [
+    ROLES.SUPER_ADMIN_IT,
+  ],
+  // 9. Finger Access: Khusus Super Admin
+  fingerAccess: [
+    ROLES.SUPER_ADMIN_IT,
   ],
 };
 
