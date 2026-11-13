@@ -29,4 +29,4 @@ dist-ssr
 !.env.example
 node_modules/
 DESIGN_RULES.md
-SENSOR_HISTORY.md
+design.md
