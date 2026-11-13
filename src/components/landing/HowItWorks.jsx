@@ -12,10 +12,10 @@ export const HowItWorks = () => {
         {/* Section Header */}
         <div className="text-center space-y-3.5 mb-16 max-w-2xl mx-auto">
           <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white pb-1.5 leading-snug">
-            Bagaimana Sistem <span className="text-indigo-600 dark:text-indigo-400">Bekerja?</span>
+            Bagaimana Sistem <span className="text-blue-600 dark:text-blue-400">Bekerja?</span>
           </h2>
 
-          <div className="w-20 h-1 bg-indigo-600 mx-auto rounded-full" />
+          <div className="w-20 h-1 bg-blue-600 mx-auto rounded-full" />
 
           <p className="text-slate-700 dark:text-slate-300 font-medium text-xs md:text-sm max-w-xl mx-auto leading-relaxed pt-1">
             Sistem mengumpulkan data dari sensor, mengolahnya menjadi informasi, kemudian menampilkan kondisi dan peringatan kepada petugas.
@@ -24,7 +24,7 @@ export const HowItWorks = () => {
 
         {/* 5 Step Cards Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5 relative">
-          {HOW_IT_WORKS_STEPS.map((item, index) => (
+          {HOW_IT_WORKS_STEPS.map((item) => (
             <div
               key={item.step}
               className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 flex flex-col items-center text-center justify-between h-full"
@@ -36,7 +36,7 @@ export const HowItWorks = () => {
                 </span>
 
                 {/* Step Icon Container */}
-                <div className="w-11 h-11 rounded-md bg-indigo-600 text-white flex items-center justify-center mb-4 mx-auto">
+                <div className="w-11 h-11 rounded-md bg-blue-600 text-white flex items-center justify-center mb-4 mx-auto">
                   {item.icon}
                 </div>
 

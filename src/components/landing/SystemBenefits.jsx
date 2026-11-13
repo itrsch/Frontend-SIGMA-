@@ -12,10 +12,10 @@ export const SystemBenefits = () => {
         {/* Section Header */}
         <div className="text-center space-y-3.5 mb-16 max-w-2xl mx-auto">
           <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white pb-1.5 leading-snug">
-            Monitoring yang <span className="text-indigo-600 dark:text-indigo-400">Terintegrasi</span>
+            Monitoring yang <span className="text-blue-600 dark:text-blue-400">Terintegrasi</span>
           </h2>
 
-          <div className="w-20 h-1 bg-indigo-600 mx-auto rounded-full" />
+          <div className="w-20 h-1 bg-blue-600 mx-auto rounded-full" />
 
           <p className="text-slate-700 dark:text-slate-300 font-medium text-xs md:text-sm max-w-xl mx-auto leading-relaxed pt-1">
             Semua informasi penting tentang kondisi ruang server dapat dipantau melalui satu sistem.
@@ -32,7 +32,7 @@ export const SystemBenefits = () => {
               {/* Upper Portion (Icon + Title + Description) */}
               <div className="contents">
                 {/* Header Icon */}
-                <div className="w-10 h-10 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
                   {item.icon || (
                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 9 0 0118 0z" />
@@ -59,7 +59,7 @@ export const SystemBenefits = () => {
                 <ul className="flex flex-col gap-1">
                   {item.highlights.map((highlight, idx) => (
                     <li key={idx} className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">
-                      <div className="w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0 mt-0.5 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+                      <div className="w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0 mt-0.5 bg-blue-500/10 text-blue-600 dark:text-blue-400">
                         <svg className="w-2 h-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
                         </svg>

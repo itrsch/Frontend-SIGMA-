@@ -30,7 +30,7 @@ export const LandingFooter = () => {
 
           {/* Quick System Identity Badge */}
           <div className="text-center md:text-right space-y-1">
-            <h4 className="text-xs font-extrabold uppercase tracking-wider text-indigo-400">
+            <h4 className="text-xs font-extrabold uppercase tracking-wider text-blue-400">
               SIGMA IoT — Sistem Monitoring Ruang Server
             </h4>
             <p className="text-xs text-slate-400 font-medium">

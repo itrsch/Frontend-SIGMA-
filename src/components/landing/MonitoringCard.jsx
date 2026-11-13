@@ -16,7 +16,7 @@ export const MonitoringCard = ({ name, tag, description, icon, actionText }) => 
 
         {/* Icon & Parameter Name Header */}
         <div className="flex items-center gap-3 mb-2.5">
-          <div className="w-9 h-9 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
             {icon}
           </div>
           <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-snug">
@@ -33,7 +33,7 @@ export const MonitoringCard = ({ name, tag, description, icon, actionText }) => 
       {/* Card Footer Status Indicator Line */}
       <div className="pt-3 mt-4 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-medium">
         <span>Parameter Utama</span>
-        <span className="text-indigo-600 dark:text-indigo-400 font-semibold inline-flex items-center gap-1">
+        <span className="text-blue-600 dark:text-blue-400 font-semibold inline-flex items-center gap-1">
           <span>{actionText || 'Terintegrasi →'}</span>
         </span>
       </div>

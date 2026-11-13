@@ -1,16 +1,19 @@
 /**
  * @file LandingNavbar.jsx
  * @description Header / Top bar navigasi publik Landing Page RS Citra Husada
+ * Didesain ulang mengikuti bentuk geometris referensi:
+ * - Sisi kanan: Rounded melengkung sempurna (menempel ke sisi kanan atau mengambang)
+ * - Sisi kiri: Potongan diagonal miring / jajar genjang setengah (trapezoid / chamfer) yang anggun
+ * - Memanjang ke kanan agar tidak terlihat seperti pil berpotongan simetris kanan-kiri.
  */
 
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import logoImg from '../../assets/images/media_1789701912967.png';
 import { ThemeToggle } from '../ui/ThemeToggle';
-import { AnimatedLoginButton } from '../ui/AnimatedLoginButton';
 
 const navItems = [
-  { id: 'overview', label: 'Tentang Sistem' },
+  { id: 'overview', label: 'Tentang' },
   { id: 'monitoring', label: 'Monitoring' },
   { id: 'benefits', label: 'Keunggulan' },
   { id: 'how-it-works', label: 'Alur Kerja' },
@@ -26,18 +29,13 @@ export const LandingNavbar = () => {
   // Scroll spy effect akurat menggunakan deteksi posisi focal point dalam viewport
   useEffect(() => {
     const handleScroll = () => {
-      // Jika pengguna baru saja mengklik menu navigasi, jangan timpa garis aktif saat smooth scroll sedang berlangsung
-      if (isClickScrollingRef.current) {
-        return;
-      }
+      if (isClickScrollingRef.current) return;
 
-      // 1. Jika pengguna berada di bagian paling atas halaman (Hero / Overview)
       if (window.scrollY < 80) {
         setActiveSection('overview');
         return;
       }
 
-      // 2. Jika scroll sudah benar-benar mencapai ujung paling bawah halaman (CTA / Footer)
       const isAtBottom =
         window.innerHeight + window.scrollY >=
         document.documentElement.scrollHeight - 20;
@@ -46,7 +44,6 @@ export const LandingNavbar = () => {
         return;
       }
 
-      // 3. Focal point garis pandang baca pengguna di layar (200px dari atas viewport, tepat di bawah header 72px)
       const focalPoint = 200;
       let matchedSection = '';
 
@@ -64,7 +61,6 @@ export const LandingNavbar = () => {
       if (matchedSection) {
         setActiveSection(matchedSection);
       } else {
-        // Fallback jika sudah melewati batas bawah seksi terakhir (Alur Kerja) ke area CTA/Footer
         const lastEl = document.getElementById('how-it-works');
         if (lastEl && lastEl.getBoundingClientRect().bottom <= focalPoint) {
           setActiveSection('how-it-works');
@@ -88,7 +84,6 @@ export const LandingNavbar = () => {
     setActiveSection(sectionId);
     setMobileMenuOpen(false);
 
-    // Kunci scroll spy sementara (1000ms) agar animasi smooth scroll tidak melompatkan garis indikator saat melintasi seksi lain
     isClickScrollingRef.current = true;
     if (clickTimeoutRef.current) {
       clearTimeout(clickTimeoutRef.current);
@@ -104,8 +99,7 @@ export const LandingNavbar = () => {
 
     const element = document.getElementById(sectionId);
     if (element) {
-      // Header sticky setinggi 72px (h-18) diberi offset 72px agar pas di bawah navbar
-      const headerOffset = 72;
+      const headerOffset = 80;
       const elementPosition = element.getBoundingClientRect().top;
       const offsetPosition = elementPosition + window.scrollY - headerOffset;
 
@@ -117,68 +111,88 @@ export const LandingNavbar = () => {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between">
-        {/* Hospital Brand & System Title */}
-        <Link to="/" className="flex items-center gap-3 group">
+    <header className="sticky top-0 z-50 w-full bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800/80 transition-colors">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 sm:h-20 flex items-center justify-between gap-4">
+        
+        {/* Sisi Kiri: Hospital Brand & System Title */}
+        <Link to="/" className="flex items-center gap-3 sm:gap-3.5 group shrink-0">
           <img
             src={logoImg}
             alt="Logo RS Citra Husada"
-            className="h-9 w-auto object-contain transition-transform group-hover:scale-105"
+            className="h-9 sm:h-11 w-auto object-contain transition-transform group-hover:scale-105"
           />
           <div className="flex flex-col text-left">
-            <span className="text-sm font-extrabold text-slate-900 dark:text-white tracking-wide flex items-center gap-1.5">
+            <span className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white tracking-wide flex items-center gap-1.5 leading-tight">
               <span>SIGMA</span>
-              <span className="text-indigo-600 dark:text-indigo-400">IoT</span>
+              <span className="text-blue-600 dark:text-blue-400">IoT</span>
             </span>
-            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              RS Citra Husada
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 leading-tight">
+              RS Citra Husada Jember
             </span>
           </div>
         </Link>
 
-        {/* Desktop Navigation Links dengan Garis Indikator Navigasi Aktif */}
-        <nav className="hidden md:flex items-center space-x-1">
-          {navItems.map((item) => {
-            const isActive = activeSection === item.id;
-            return (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                onClick={(e) => handleNavClick(e, item.id)}
-                className={`font-semibold text-xs px-4 py-2 relative transition-all duration-300 ${
-                  isActive
-                    ? 'text-indigo-600 dark:text-indigo-400 font-extrabold'
-                    : 'text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400'
-                }`}
-              >
-                <span>{item.label}</span>
-                {/* Garis indikator bawah untuk seksi aktif */}
-                <span
-                  className={`absolute left-1/2 bottom-0 h-[3px] bg-indigo-600 dark:bg-indigo-400 rounded-full transition-all duration-300 -translate-x-1/2 ${
-                    isActive ? 'w-[75%]' : 'w-0 hover:w-[40%]'
-                  }`}
-                />
-              </a>
-            );
-          })}
-        </nav>
+        {/* Sisi Kanan: Kontainer Geometris Asimetris Biru (#2563EB) Sesuai Referensi Foto
+            - Sisi Kiri: Sudut miring jajar genjang setengah (trapezoid / slanted chamfer)
+            - Sisi Kanan: Melengkung penuh (rounded-r-full) dan memanjang lega */}
+        <div className="hidden md:flex items-center relative drop-shadow-md">
+          {/* Latar Belakang Biru Poligon: Miring di kiri (32px), lurus dan rounded-r-full di kanan */}
+          <div
+            className="flex items-center bg-[#2563eb] dark:bg-[#1d4ed8] text-white pl-10 lg:pl-12 pr-4 py-2 rounded-r-full shadow-lg shadow-blue-600/20 gap-2 lg:gap-3"
+            style={{
+              clipPath: 'polygon(32px 0%, 100% 0%, 100% 100%, 0% 100%)',
+            }}
+          >
+            {/* Menu Navigasi Horizontal */}
+            <nav className="flex items-center gap-1 lg:gap-1.5">
+              {navItems.map((item) => {
+                const isActive = activeSection === item.id;
+                return (
+                  <a
+                    key={item.id}
+                    href={`#${item.id}`}
+                    onClick={(e) => handleNavClick(e, item.id)}
+                    className={`text-xs lg:text-[13px] px-3.5 lg:px-4 py-1.5 rounded-full transition-all duration-200 font-semibold cursor-pointer whitespace-nowrap ${
+                      isActive
+                        ? 'bg-white text-[#2563eb] font-bold shadow-sm'
+                        : 'text-white/90 hover:text-white hover:bg-white/15'
+                    }`}
+                  >
+                    {item.label}
+                  </a>
+                );
+              })}
+            </nav>
 
-        {/* Right Actions: Theme Toggle & Login CTA */}
-        <div className="hidden md:flex items-center gap-3">
-          <ThemeToggle className="!w-9 !h-9 !rounded-lg" />
-          
-          <AnimatedLoginButton size="sm" text="Masuk" />
+            {/* Garis Pembatas Lembut */}
+            <div className="h-5 w-[1px] bg-white/25 mx-0.5" />
+
+            {/* Tombol Theme Toggle & Masuk */}
+            <div className="flex items-center gap-2">
+              <ThemeToggle className="!w-8 !h-8 !rounded-full !border-white/20 !bg-white/10 !text-white hover:!bg-white/20" />
+
+              <button
+                type="button"
+                onClick={() => navigate('/login')}
+                className="px-4 py-1.5 text-xs lg:text-[13px] font-bold rounded-full bg-white text-[#2563eb] hover:bg-blue-50 active:scale-95 transition-all shadow-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <span>Masuk</span>
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                </svg>
+              </button>
+            </div>
+          </div>
         </div>
 
-        {/* Mobile Buttons */}
+        {/* Tombol Menu Mobile */}
         <div className="flex md:hidden items-center gap-2">
-          <ThemeToggle className="!w-9 !h-9 !rounded-lg" />
+          <ThemeToggle className="!w-9 !h-9 !rounded-xl" />
 
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="p-2 rounded-xl text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
             aria-label="Toggle Menu"
           >
             <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -195,33 +209,40 @@ export const LandingNavbar = () => {
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
         <div className="md:hidden border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-4 pt-3 pb-5 space-y-2 shadow-xl animate-in fade-in slide-in-from-top-2 duration-200">
-          {navItems.map((item) => {
-            const isActive = activeSection === item.id;
-            return (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                onClick={(e) => handleNavClick(e, item.id)}
-                className={`block px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
-                  isActive
-                    ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold border-l-4 border-indigo-600 dark:border-indigo-400'
-                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                }`}
-              >
-                {item.label}
-              </a>
-            );
-          })}
+          <div className="p-2 bg-blue-50 dark:bg-slate-800/60 rounded-2xl mb-3">
+            {navItems.map((item) => {
+              const isActive = activeSection === item.id;
+              return (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  onClick={(e) => handleNavClick(e, item.id)}
+                  className={`block px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
+                    isActive
+                      ? 'bg-[#2563eb] text-white font-bold shadow-sm'
+                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-700/50'
+                  }`}
+                >
+                  {item.label}
+                </a>
+              );
+            })}
+          </div>
+
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-            <AnimatedLoginButton
-              size="md"
-              text="Masuk ke Sistem"
-              className="w-full"
+            <button
+              type="button"
               onClick={() => {
                 setMobileMenuOpen(false);
                 navigate('/login');
               }}
-            />
+              className="w-full py-2.5 px-4 text-xs font-bold rounded-xl bg-[#2563eb] text-white hover:bg-[#1d4ed8] active:scale-95 transition-all shadow-md flex items-center justify-center gap-2"
+            >
+              <span>Masuk ke Sistem</span>
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+              </svg>
+            </button>
           </div>
         </div>
       )}

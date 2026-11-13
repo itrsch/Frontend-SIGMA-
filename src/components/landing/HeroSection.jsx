@@ -26,20 +26,20 @@ export const HeroSection = ({ active = true }) => {
           {/* Sisi Kiri: Teks & Tombol Aksi (Rata Kiri, Teks Hitam Pekat di Mode Terang) */}
           <div className="lg:col-span-7 xl:col-span-6 flex flex-col items-start text-left space-y-4 sm:space-y-5">
             {/* 1. Kicker / Eyebrow Text */}
-            <span className="inline-block text-xs sm:text-sm font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+            <span className="inline-block text-xs sm:text-sm font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
               Kenali Sistem Monitoring
             </span>
 
             {/* 2. Headline Utama */}
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-black dark:text-white tracking-tight leading-tight">
               Sistem Monitoring <br className="hidden sm:inline" />
-              <span className="text-indigo-600 dark:text-indigo-400">
+              <span className="text-blue-600 dark:text-blue-400">
                 Ruang Server
               </span>
             </h1>
 
             {/* 3. Accent Line */}
-            <div className="w-16 h-1 bg-indigo-600 dark:bg-indigo-500 rounded-full" />
+            <div className="w-16 h-1 bg-blue-600 dark:bg-blue-500 rounded-full" />
 
             {/* 4. Dynamic Supporting Text (Left-aligned) */}
             <RotatingHeroText align="left" active={active} />

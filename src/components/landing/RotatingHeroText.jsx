@@ -95,7 +95,7 @@ export const RotatingHeroText = ({ className = '', align = 'center', active = tr
         </span>
       ))}
       <p
-        className={`col-start-1 row-start-1 text-xs sm:text-sm md:text-base text-indigo-600 dark:text-indigo-400 font-extrabold leading-relaxed ${
+        className={`col-start-1 row-start-1 text-xs sm:text-sm md:text-base text-blue-600 dark:text-blue-400 font-extrabold leading-relaxed ${
           isLeft ? 'text-left' : 'text-center'
         } transform transition-all duration-300 ${
           isExiting ? 'opacity-0 -translate-x-8' : 'opacity-100 translate-x-0'
@@ -104,7 +104,7 @@ export const RotatingHeroText = ({ className = '', align = 'center', active = tr
         <span>{prefersReducedMotion ? DYNAMIC_SUPPORTING_TEXTS[index] : displayedText}</span>
         {/* Subtle typing cursor indicator */}
         {!prefersReducedMotion && displayedText.length < DYNAMIC_SUPPORTING_TEXTS[index].length && !isExiting && (
-          <span className="inline-block w-[2px] h-4 bg-indigo-600 dark:bg-indigo-400 ml-1 animate-pulse align-middle" />
+          <span className="inline-block w-[2px] h-4 bg-blue-600 dark:bg-blue-400 ml-1 animate-pulse align-middle" />
         )}
       </p>
     </div>

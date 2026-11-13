@@ -13,10 +13,10 @@ export const MonitoringOverview = () => {
         {/* Section Header */}
         <div className="text-center space-y-3.5 mb-16 max-w-2xl mx-auto">
           <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white pb-1.5 leading-snug">
-            Pemantauan Kondisi <span className="text-indigo-600 dark:text-indigo-400">Ruang Server</span>
+            Pemantauan Kondisi <span className="text-blue-600 dark:text-blue-400">Ruang Server</span>
           </h2>
 
-          <div className="w-20 h-1 bg-indigo-600 mx-auto rounded-full" />
+          <div className="w-20 h-1 bg-blue-600 mx-auto rounded-full" />
 
           <p className="text-slate-700 dark:text-slate-300 font-medium text-xs md:text-sm max-w-xl mx-auto leading-relaxed pt-1">
             Sistem memantau tujuh kondisi utama ruang server untuk membantu mengetahui perubahan kondisi sejak dini.

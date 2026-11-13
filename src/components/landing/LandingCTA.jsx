@@ -23,7 +23,7 @@ export const LandingCTA = () => {
               <AnimatedLoginButton
                 size="lg"
                 text="Masuk ke Sistem"
-                className="border-indigo-400 text-indigo-300 dark:border-indigo-400 dark:text-indigo-300"
+                className="border-blue-400 text-blue-300 dark:border-blue-400 dark:text-blue-300"
               />
             </div>
           </div>
