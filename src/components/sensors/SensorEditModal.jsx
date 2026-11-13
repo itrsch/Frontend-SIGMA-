@@ -17,6 +17,7 @@
  */
 
 import { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { showErrorToast } from '../../utils/toast';
 
 // Ikon Sensor Besar Sesuai Jenis Sensor (Presisi Sesuai Gambar 1 - 5)
@@ -129,36 +130,165 @@ export const SensorEditModal = ({
   const [vibCritVal, setVibCritVal] = useState('5');
 
   // 4. State Suhu (Angka Murni Derajat Celcius)
-  const [tempNormalMin, setTempNormalMin] = useState('18');
-  const [tempNormalMax, setTempNormalMax] = useState('27');
-  const [tempWarnVal, setTempWarnVal] = useState('28');
+  const [tempNormalMin, setTempNormalMin] = useState('0');
+  const [, setTempNormalMax] = useState('26');
+  const [tempWarnVal, setTempWarnVal] = useState('27');
   const [tempCritVal, setTempCritVal] = useState('30');
 
-  // Inisialisasi data sensor ke form
+  // Inisialisasi data sensor ke form (Sinkronisasi 1:1 dengan apa yang tampil di tabel)
   useEffect(() => {
     if (!sensor) return;
 
     if (isHum) {
-      setHumCritLow(extractNum(sensor.humCritLow, '29'));
-      setHumWarnLow(extractNum(sensor.humWarnLow, '30'));
-      setHumNormal(extractNum(sensor.humNormal, '40'));
-      setHumWarnHigh(extractNum(sensor.humWarnHigh, '61'));
-      setHumCritHigh(extractNum(sensor.humCritHigh, '71'));
-    } else if (isDoor) {
-      setDoorWarnVal(extractNum(sensor.doorWarningVal || sensor.warningRange, '5'));
-    } else if (isVib) {
-      setVibCritVal(extractNum(sensor.vibCriticalVal || sensor.criticalRange, '5'));
-    } else if (isTemp) {
-      if (sensor.normalRange && String(sensor.normalRange).includes('-')) {
-        const parts = String(sensor.normalRange).split('-');
-        setTempNormalMin(extractNum(parts[0], '18'));
-        setTempNormalMax(extractNum(parts[1], '27'));
+      let cL = '29', wL = '30', norm = '40', wH = '61', cH = '71';
+
+      // Prioritas 1: Baca langsung dari threshold_info (yang persis sedang dilihat user di tabel)
+      if (Array.isArray(sensor.threshold_info) && sensor.threshold_info.length > 0) {
+        const normBadge = sensor.threshold_info.find(t => t.label?.toLowerCase().includes('normal'));
+        const warnBadge = sensor.threshold_info.find(t => t.label?.toLowerCase().includes('peringatan'));
+        const critBadge = sensor.threshold_info.find(t => t.label?.toLowerCase().includes('kritis'));
+
+        if (normBadge) {
+          const nums = normBadge.label.match(/\d+(\.\d+)?/g);
+          if (nums && nums[0]) norm = nums[0];
+        }
+        if (warnBadge) {
+          const nums = warnBadge.label.match(/\d+(\.\d+)?/g);
+          if (nums && nums.length >= 2) {
+            wL = nums[0];
+            wH = nums[1];
+          } else if (nums && nums.length === 1) {
+            wL = nums[0];
+          }
+        }
+        if (critBadge) {
+          const nums = critBadge.label.match(/\d+(\.\d+)?/g);
+          if (nums && nums.length >= 2) {
+            cL = nums[0];
+            cH = nums[1];
+          } else if (nums && nums.length === 1) {
+            cL = nums[0];
+          }
+        }
+      } else if (Array.isArray(sensor.thresholds) && sensor.thresholds.length >= 5) {
+        const sorted = [...sensor.thresholds].sort((a, b) => (a.min_threshold ?? a.value ?? 0) - (b.min_threshold ?? b.value ?? 0));
+        const critItems = sorted.filter(t => (t.severity_level || t.level) === 'Kritis');
+        const warnItems = sorted.filter(t => (t.severity_level || t.level) === 'Peringatan');
+        const normItem = sorted.find(t => (t.severity_level || t.level) === 'Normal');
+
+        if (critItems[0]) cL = extractNum(critItems[0].max_threshold ?? critItems[0].value, '29');
+        if (warnItems[0]) wL = extractNum(warnItems[0].min_threshold ?? warnItems[0].value, '30');
+        if (normItem) norm = extractNum(normItem.min_threshold ?? normItem.value, '40');
+        if (warnItems[1]) wH = extractNum(warnItems[1].min_threshold ?? warnItems[1].value, '61');
+        if (critItems[1]) cH = extractNum(critItems[1].min_threshold ?? critItems[1].value, '71');
       } else {
-        setTempNormalMin(extractNum(sensor.tempNormalMin, '18'));
-        setTempNormalMax(extractNum(sensor.tempNormalMax, '27'));
+        cL = extractNum(sensor.humCritLow, '29');
+        wL = extractNum(sensor.humWarnLow, '30');
+        norm = extractNum(sensor.humNormal, '40');
+        wH = extractNum(sensor.humWarnHigh, '61');
+        cH = extractNum(sensor.humCritHigh, '71');
       }
-      setTempWarnVal(extractNum(sensor.tempWarnVal || sensor.warningRange, '28'));
-      setTempCritVal(extractNum(sensor.tempCritVal || sensor.criticalRange, '30'));
+
+      setHumCritLow(cL);
+      setHumWarnLow(wL);
+      setHumNormal(norm);
+      setHumWarnHigh(wH);
+      setHumCritHigh(cH);
+    } else if (isDoor) {
+      let warnMin = '5';
+      if (Array.isArray(sensor.threshold_info) && sensor.threshold_info.length > 0) {
+        const warnBadge = sensor.threshold_info.find(t => 
+          t.label?.toLowerCase().includes('peringatan') || 
+          t.label?.toLowerCase().includes('terbuka') ||
+          t.label?.toLowerCase().includes('menit') ||
+          t.label?.toLowerCase().includes('mnt')
+        );
+        if (warnBadge) {
+          const nums = warnBadge.label.match(/\d+(\.\d+)?/g);
+          if (nums && nums[0]) warnMin = nums[0];
+        }
+      } else if (Array.isArray(sensor.thresholds) && sensor.thresholds.length > 0) {
+        const warnItem = sensor.thresholds.find(t => (t.severity_level || t.level) === 'Peringatan');
+        warnMin = extractNum(warnItem?.value ?? warnItem?.min_threshold ?? sensor.doorWarningVal ?? sensor.warningRange, '5');
+      } else {
+        warnMin = extractNum(sensor.doorWarningVal || sensor.warningRange, '5');
+      }
+      setDoorWarnVal(warnMin);
+    } else if (isVib) {
+      let critSec = '5';
+      if (Array.isArray(sensor.threshold_info) && sensor.threshold_info.length > 0) {
+        const critBadge = sensor.threshold_info.find(t => 
+          t.label?.toLowerCase().includes('kritis') || 
+          t.label?.toLowerCase().includes('getar') ||
+          t.label?.toLowerCase().includes('detik') ||
+          t.label?.toLowerCase().includes('dtk')
+        );
+        if (critBadge) {
+          const nums = critBadge.label.match(/\d+(\.\d+)?/g);
+          if (nums && nums[0]) critSec = nums[0];
+        }
+      } else if (Array.isArray(sensor.thresholds) && sensor.thresholds.length > 0) {
+        const critItem = sensor.thresholds.find(t => (t.severity_level || t.level) === 'Kritis');
+        critSec = extractNum(critItem?.value ?? critItem?.min_threshold ?? sensor.vibCriticalVal ?? sensor.criticalRange, '5');
+      } else {
+        critSec = extractNum(sensor.vibCriticalVal || sensor.criticalRange, '5');
+      }
+      setVibCritVal(critSec);
+    } else if (isTemp) {
+      let nMin = '0', nMax = '26', wVal = '27', cVal = '30';
+
+      if (Array.isArray(sensor.threshold_info) && sensor.threshold_info.length > 0) {
+        const normBadge = sensor.threshold_info.find(t => t.label?.toLowerCase().includes('normal'));
+        const warnBadge = sensor.threshold_info.find(t => t.label?.toLowerCase().includes('peringatan'));
+        const critBadge = sensor.threshold_info.find(t => t.label?.toLowerCase().includes('kritis'));
+
+        if (normBadge) {
+          const nums = normBadge.label.match(/\d+(\.\d+)?/g);
+          if (nums && nums.length >= 2) {
+            nMin = nums[0];
+            nMax = nums[1];
+          } else if (nums && nums.length === 1) {
+            nMin = nums[0];
+          }
+        }
+        if (warnBadge) {
+          const nums = warnBadge.label.match(/\d+(\.\d+)?/g);
+          if (nums && nums[0]) wVal = nums[0];
+        }
+        if (critBadge) {
+          const nums = critBadge.label.match(/\d+(\.\d+)?/g);
+          if (nums && nums[0]) cVal = nums[0];
+        }
+      } else if (Array.isArray(sensor.thresholds) && sensor.thresholds.length >= 3) {
+        const normItem = sensor.thresholds.find(t => (t.severity_level || t.level) === 'Normal');
+        const warnItem = sensor.thresholds.find(t => (t.severity_level || t.level) === 'Peringatan');
+        const critItem = sensor.thresholds.find(t => (t.severity_level || t.level) === 'Kritis');
+
+        if (normItem) {
+          nMin = extractNum(normItem.min_threshold ?? normItem.value, '0');
+          nMax = extractNum(normItem.max_threshold, '26');
+        }
+        if (warnItem) {
+          wVal = extractNum(warnItem.value ?? warnItem.min_threshold, '27');
+        }
+        if (critItem) {
+          cVal = extractNum(critItem.value ?? critItem.min_threshold, '30');
+        }
+      } else {
+        nMin = extractNum(sensor.tempNormalMin, '0');
+        nMax = extractNum(sensor.tempNormalMax, '26');
+        wVal = extractNum(sensor.tempWarnVal || sensor.warningRange, '27');
+        cVal = extractNum(sensor.tempCritVal || sensor.criticalRange, '30');
+      }
+
+      if (!nMax || Number(nMax) >= Number(wVal)) {
+        nMax = String(Math.max(Number(nMin), Number(wVal) - 1));
+      }
+
+      setTempNormalMin(nMin);
+      setTempNormalMax(nMax);
+      setTempWarnVal(wVal);
+      setTempCritVal(cVal);
     }
   }, [sensor, isHum, isDoor, isVib, isTemp]);
 
@@ -249,25 +379,21 @@ export const SensorEditModal = ({
     }
 
     if (isTemp) {
-      if (!tempNormalMin || !tempNormalMax || !tempWarnVal || !tempCritVal) {
+      if (!tempNormalMin || !tempWarnVal || !tempCritVal) {
         return 'Semua kolom batas suhu wajib diisi angka.';
       }
       const nMin = Number(tempNormalMin);
-      const nMax = Number(tempNormalMax);
       const w = Number(tempWarnVal);
       const c = Number(tempCritVal);
 
-      if ([nMin, nMax, w, c].some((val) => isNaN(val) || val < 0 || val > 60)) {
+      if ([nMin, w, c].some((val) => isNaN(val) || val < 0 || val > 60)) {
         return 'Nilai suhu ruang server harus berada di rentang wajar (0°C – 60°C).';
       }
-      if (nMin >= nMax) {
-        return `Suhu normal minimum (${nMin}°C) harus lebih rendah dari normal maksimum (${nMax}°C).`;
-      }
-      if (nMax > w) {
-        return `Suhu normal (${nMax}°C) tidak boleh melebihi suhu batas peringatan (${w}°C).`;
+      if (nMin >= w) {
+        return `Suhu normal minimum (${nMin}°C) harus lebih rendah dari batas peringatan (${w}°C).`;
       }
       if (w >= c) {
-        return `Suhu peringatan (${w}°C) harus lebih rendah dari suhu kritis (${c}°C).`;
+        return `Suhu peringatan (${w}°C) harus lebih rendah dari batas kritis (${c}°C).`;
       }
       return null;
     }
@@ -287,7 +413,6 @@ export const SensorEditModal = ({
     vibCritVal,
     isTemp,
     tempNormalMin,
-    tempNormalMax,
     tempWarnVal,
     tempCritVal,
   ]);
@@ -342,19 +467,24 @@ export const SensorEditModal = ({
           ],
         };
       } else if (isTemp) {
+        const nMinStr = tempNormalMin.trim();
+        const wStr = tempWarnVal.trim();
+        const cStr = tempCritVal.trim();
+        const nMaxComputed = String(Math.max(Number(nMinStr), Number(wStr) - 1));
+
         updatedSensor = {
           ...sensor,
-          tempNormalMin: tempNormalMin.trim(),
-          tempNormalMax: tempNormalMax.trim(),
-          tempWarnVal: tempWarnVal.trim(),
-          tempCritVal: tempCritVal.trim(),
-          normalRange: `${tempNormalMin.trim()} - ${tempNormalMax.trim()}`,
-          warningRange: `≥ ${tempWarnVal.trim()}`,
-          criticalRange: `≥ ${tempCritVal.trim()}`,
+          tempNormalMin: nMinStr,
+          tempNormalMax: nMaxComputed,
+          tempWarnVal: wStr,
+          tempCritVal: cStr,
+          normalRange: `≥ ${nMinStr}`,
+          warningRange: `≥ ${wStr}`,
+          criticalRange: `≥ ${cStr}`,
           threshold_info: [
-            { label: `Normal: ${tempNormalMin.trim()} - ${tempNormalMax.trim()} °C`, color: 'emerald' },
-            { label: `Peringatan: ≥ ${tempWarnVal.trim()} °C`, color: 'amber' },
-            { label: `Kritis: ≥ ${tempCritVal.trim()} °C`, color: 'rose' },
+            { label: `Normal: ≥ ${nMinStr} °C`, color: 'emerald' },
+            { label: `Peringatan: ≥ ${wStr} °C`, color: 'amber' },
+            { label: `Kritis: ≥ ${cStr} °C`, color: 'rose' },
           ],
         };
       }
@@ -374,16 +504,16 @@ export const SensorEditModal = ({
     }
   };
 
-  return (
+  const modalContent = (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-xs animate-fade-in"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-xs animate-fade-in"
       onClick={onClose}
       aria-modal="true"
       role="dialog"
       aria-labelledby="threshold-modal-title"
     >
       <div
-        className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-2xl p-5 sm:p-7 flex flex-col space-y-4 sm:space-y-4.5 max-h-[92vh] overflow-y-auto"
+        className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-2xl p-5 sm:p-7 flex flex-col space-y-4 sm:space-y-4.5 max-h-[92vh] overflow-y-auto custom-scrollbar"
         onClick={(e) => e.stopPropagation()}
       >
         {/* ========================================================= */}
@@ -871,11 +1001,14 @@ export const SensorEditModal = ({
                       Nilai Normal
                     </span>
                     <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
-                      Rentang kondisi normal
+                      Batas kondisi normal
                     </span>
                   </div>
                 </div>
                 <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden shadow-xs focus-within:ring-2 focus-within:ring-emerald-500 shrink-0">
+                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 select-none">
+                    ≥
+                  </span>
                   <input
                     type="number"
                     min="0"
@@ -883,19 +1016,8 @@ export const SensorEditModal = ({
                     value={tempNormalMin}
                     onChange={(e) => setTempNormalMin(e.target.value)}
                     required
-                    className="w-10 sm:w-11 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                    placeholder="18"
-                  />
-                  <span className="text-xs font-bold text-slate-400 select-none">–</span>
-                  <input
-                    type="number"
-                    min="0"
-                    max="50"
-                    value={tempNormalMax}
-                    onChange={(e) => setTempNormalMax(e.target.value)}
-                    required
-                    className="w-10 sm:w-11 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                    placeholder="27"
+                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    placeholder="0"
                   />
                   <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none">
                     °C
@@ -1019,4 +1141,8 @@ export const SensorEditModal = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined'
+    ? createPortal(modalContent, document.body)
+    : modalContent;
 };

@@ -34,7 +34,7 @@ export const getExportFileName = ({
     ? sensorCodes.filter(Boolean)
     : sensorCodes && sensorCodes !== 'ALL' ? [sensorCodes] : [];
 
-  let baseTitle = 'Riwayat Semua Sensor';
+  let baseTitle;
   if (!isAll && codes.length === 1 && codes[0] !== 'ALL') {
     baseTitle = `Riwayat ${codes[0]}`;
   } else if (!isAll && codes.length > 1 && codes.length < 9) {

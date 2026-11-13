@@ -11,7 +11,7 @@
 
 
 import { useState, useEffect, useCallback } from 'react';
-
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { AppLayout } from '../components/layout/AppLayout';
 
 import { SensorDetailModal } from '../components/sensors/SensorDetailModal';
@@ -24,11 +24,12 @@ import { useAuth } from '../hooks/useAuth';
 
 import { sensorService } from '../services/sensorService';
 
-import { apiClient } from '../services/apiClient';
-
-import { showSuccessToast } from '../utils/toast';
+import { showSuccessToast, showErrorToast } from '../utils/toast';
 
 import { matchSensorItem } from '../utils/sensorValidation';
+
+import { CustomSelect } from '../components/ui/CustomSelect';
+import { storage } from '../utils/storage';
 
 
 
@@ -302,25 +303,28 @@ export const SensorsPage = () => {
 
   const [syncError, setSyncError] = useState('');
 
-  const [activeTab, setActiveTab] = useState('management');
-
   const [sensorsList, setSensorsList] = useState(() => {
+    try {
+      localStorage.removeItem('sigma_sensor_thresholds_v1');
+    } catch {
+      // ignore
+    }
+
     let saved = {};
     try {
-      saved = JSON.parse(localStorage.getItem('sigma_sensor_thresholds_v1') || '{}');
-    } catch (e) {}
+      saved = JSON.parse(localStorage.getItem('sigma_sensor_thresholds_v2') || '{}');
+    } catch {
+      // ignore
+    }
     return BASE_SENSORS_CONFIG.map((sensor) => {
       const custom = saved[sensor.sensor_code] || saved[String(sensor.id)];
       return {
         ...sensor,
         status: sensor.status || 'OFFLINE',
-        ...(custom ? {
-          ...custom,
-          threshold_info: custom.threshold_info || sensor.threshold_info,
-          normalRange: custom.normalRange,
-          warningRange: custom.warningRange,
-          criticalRange: custom.criticalRange,
-        } : {}),
+        threshold_info: custom?.threshold_info || sensor.threshold_info,
+        normalRange: custom?.normalRange,
+        warningRange: custom?.warningRange,
+        criticalRange: custom?.criticalRange,
       };
     });
   });
@@ -333,13 +337,48 @@ export const SensorsPage = () => {
 
 
 
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const [highlightedSensorCode, setHighlightedSensorCode] = useState(null);
+
   // State modal Detail & Edit
-
   const [selectedSensor, setSelectedSensor] = useState(null);
-
   const [detailModalOpen, setDetailModalOpen] = useState(false);
-
   const [editModalOpen, setEditModalOpen] = useState(false);
+  const currentUser = storage.getUser();
+  const canEditThreshold = currentUser?.role === 'Super Admin' || currentUser?.role === 'IT Support';
+
+  // Tangani navigasi langsung dari panel notifikasi ke sensor yang dituju
+  useEffect(() => {
+    const targetParam = searchParams.get('sensor') || location.state?.targetSensor;
+    if (!targetParam || sensorsList.length === 0) return;
+
+    const lowerTarget = targetParam.toLowerCase();
+    const matched = sensorsList.find((s) => {
+      const code = (s.sensor_code || '').toLowerCase();
+      const name = (s.sensor_name || '').toLowerCase();
+      const id = String(s.id || s.sensor_id || '').toLowerCase();
+      return code === lowerTarget || name.includes(lowerTarget) || id === lowerTarget;
+    });
+
+    if (matched) {
+      setHighlightedSensorCode(matched.sensor_code);
+      setSelectedSensor(matched);
+      setDetailModalOpen(true);
+
+      setTimeout(() => {
+        const row = document.getElementById(`sensor-row-${matched.sensor_code}`);
+        if (row) {
+          row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 350);
+
+      const timer = setTimeout(() => {
+        setHighlightedSensorCode(null);
+      }, 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [searchParams, location.state, sensorsList]);
 
 
 
@@ -364,7 +403,10 @@ export const SensorsPage = () => {
 
 
   const handleSaveSensor = async (updatedSensor) => {
-    // 1. Perbarui state lokal tabel secara instan (responsif)
+    // Simpan snapshot data sebelumnya untuk rollback jika request ke server gagal
+    const previousSensors = [...sensorsList];
+
+    // 1. Optimistic Update: Perbarui state lokal tabel secara instan
     setSensorsList((prev) =>
       prev.map((s) =>
         s.id === updatedSensor.id || s.sensor_code === updatedSensor.sensor_code
@@ -373,9 +415,9 @@ export const SensorsPage = () => {
       )
     );
 
-    // 2. Simpan ke local cache agar threshold tidak ter-reset saat polling/refresh halaman
+    // 2. Simpan ke local cache sebagai fallback
     try {
-      const stored = JSON.parse(localStorage.getItem('sigma_sensor_thresholds_v1') || '{}');
+      const stored = JSON.parse(localStorage.getItem('sigma_sensor_thresholds_v2') || '{}');
       const code = updatedSensor.sensor_code || String(updatedSensor.id);
       stored[code] = {
         ...updatedSensor,
@@ -384,31 +426,30 @@ export const SensorsPage = () => {
         warningRange: updatedSensor.warningRange,
         criticalRange: updatedSensor.criticalRange,
       };
-      localStorage.setItem('sigma_sensor_thresholds_v1', JSON.stringify(stored));
+      localStorage.setItem('sigma_sensor_thresholds_v2', JSON.stringify(stored));
     } catch (e) {
       console.warn('Gagal menyimpan threshold ke localStorage:', e);
     }
 
-    // 3. Sinkronkan ke API backend SIGMA (/api/secure/sensor/threshold)
+    // 3. Simpan ke API Backend PostgreSQL SIGMA menggunakan adapter mapper resmi
     try {
-      await apiClient('/api/secure/sensor/threshold', {
-        method: 'POST',
-        body: {
-          sensor_id: updatedSensor.sensor_id || updatedSensor.id,
-          sensor_code: updatedSensor.sensor_code,
-          normal: updatedSensor.normalRange,
-          warning: updatedSensor.warningRange,
-          critical: updatedSensor.criticalRange,
-        },
-      });
+      const res = await sensorService.updateSensorThreshold(updatedSensor);
+      showSuccessToast(
+        res?.message || `Threshold sensor ${updatedSensor.sensor_name} berhasil diperbarui di server.`,
+        'Perubahan Berhasil'
+      );
+      // PENTING: Refresh data dari server agar seluruh state tersinkronisasi sempurna dengan database
+      await fetchSensors();
     } catch (err) {
-      console.warn('Sinkronisasi threshold backend notice:', err);
+      console.error('Gagal memperbarui threshold di backend:', err);
+      // Revert optimistic update agar tampilan tabel tetap sinkron dan akurat dengan kondisi server
+      setSensorsList(previousSensors);
+      showErrorToast(
+        err?.message || 'Gagal menyimpan perubahan threshold ke server.',
+        'Operasi Terkendala'
+      );
+      throw err;
     }
-
-    showSuccessToast(
-      `Threshold sensor ${updatedSensor.sensor_name} berhasil diperbarui di tabel.`,
-      'Perubahan Berhasil'
-    );
   };
 
 
@@ -427,7 +468,7 @@ export const SensorsPage = () => {
 
       return (
 
-        <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+        <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
 
           <svg className="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
 
@@ -503,7 +544,7 @@ export const SensorsPage = () => {
 
       return (
 
-        <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+        <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
 
           <svg className="w-4.5 h-4.5" viewBox="0 -960 960 960" fill="currentColor">
 
@@ -521,7 +562,7 @@ export const SensorsPage = () => {
 
       return (
 
-        <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+        <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
 
           <svg className="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
 
@@ -577,7 +618,7 @@ export const SensorsPage = () => {
 
       return (
 
-        <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+        <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
 
           <svg className="w-4.5 h-4.5" viewBox="0 0 24 24" fill="currentColor">
 
@@ -593,7 +634,7 @@ export const SensorsPage = () => {
 
     return (
 
-      <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+      <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
 
         <svg className="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
 
@@ -618,8 +659,10 @@ export const SensorsPage = () => {
   const mergeApiSensors = useCallback((apiData) => {
     let saved = {};
     try {
-      saved = JSON.parse(localStorage.getItem('sigma_sensor_thresholds_v1') || '{}');
-    } catch (e) {}
+      saved = JSON.parse(localStorage.getItem('sigma_sensor_thresholds_v2') || '{}');
+    } catch {
+      // ignore
+    }
 
     if (!apiData || !Array.isArray(apiData) || apiData.length === 0) {
       return BASE_SENSORS_CONFIG.map((sensor) => {
@@ -641,6 +684,16 @@ export const SensorsPage = () => {
       const match = matchSensorItem(baseItem, apiData, usedIndices);
       const custom = saved[baseItem.sensor_code] || saved[String(baseItem.id)];
       if (match) {
+        const dbThresholdInfo = sensorService.mapThresholdsToInfo(
+          match.thresholds || match.threshold_list,
+          match.sensor_code || baseItem.sensor_code,
+          match.unit || baseItem.unit
+        );
+        const activeThresholdInfo =
+          (dbThresholdInfo && dbThresholdInfo.length > 0)
+            ? dbThresholdInfo
+            : (custom?.threshold_info || baseItem.threshold_info);
+
         return {
           ...baseItem,
           sensor_id: match.sensor_id || baseItem.id,
@@ -648,8 +701,8 @@ export const SensorsPage = () => {
           current_value: match.current_value !== undefined ? match.current_value : baseItem.current_value,
           unit: match.unit || baseItem.unit,
           status: match.status ? match.status.toUpperCase() : baseItem.status,
-          ...(custom ? custom : {}),
-          threshold_info: custom?.threshold_info || baseItem.threshold_info,
+          thresholds: match.thresholds,
+          threshold_info: activeThresholdInfo,
           normalRange: custom?.normalRange,
           warningRange: custom?.warningRange,
           criticalRange: custom?.criticalRange,
@@ -691,8 +744,10 @@ export const SensorsPage = () => {
 
           let savedThresholds = {};
           try {
-            savedThresholds = JSON.parse(localStorage.getItem('sigma_sensor_thresholds_v1') || '{}');
-          } catch (e) {}
+            savedThresholds = JSON.parse(localStorage.getItem('sigma_sensor_thresholds_v2') || '{}');
+          } catch {
+            // ignore
+          }
 
           setSensorsList(
             mgmt.data.map((item, idx) => {
@@ -722,22 +777,17 @@ export const SensorsPage = () => {
                 is_online: !isOffline,
                 threshold_saat_ini: item.threshold_saat_ini,
                 ...(custom ? custom : {}),
-                threshold_info:
-                  custom?.threshold_info ||
-                  baseFallback?.threshold_info ||
-                  (item.threshold_list && item.threshold_list.length > 0
-                    ? item.threshold_list.map((t) => ({
-                        label: t.label,
-                        color:
-                          t.level?.toLowerCase() === 'normal'
-                            ? 'emerald'
-                            : t.level?.toLowerCase() === 'peringatan' || t.level?.toLowerCase() === 'warning'
-                            ? 'amber'
-                            : t.level?.toLowerCase() === 'kritis'
-                            ? 'rose'
-                            : 'slate',
-                      }))
-                    : []),
+                thresholds: item.thresholds,
+                threshold_info: (() => {
+                  const dbInfo = sensorService.mapThresholdsToInfo(
+                    item.thresholds || item.threshold_list,
+                    resolvedCode || item.sensor_name,
+                    item.unit || baseFallback?.unit
+                  );
+                  return (dbInfo && dbInfo.length > 0)
+                    ? dbInfo
+                    : (custom?.threshold_info || baseFallback?.threshold_info || []);
+                })(),
                 normalRange: custom?.normalRange,
                 warningRange: custom?.warningRange,
                 criticalRange: custom?.criticalRange,
@@ -749,7 +799,7 @@ export const SensorsPage = () => {
 
         }
 
-      } catch (mgmtErr) {
+      } catch {
 
         // Fallback
 
@@ -913,76 +963,6 @@ export const SensorsPage = () => {
 
 
 
-        {/* 1. TAB MENU (Gaya Garis Bawah Biru Presisi Figma) */}
-
-        <div className="border-b border-slate-200 dark:border-slate-800 flex gap-8 text-sm font-semibold">
-
-          <button
-
-            onClick={() => setActiveTab('management')}
-
-            className={`pb-3.5 flex items-center gap-2.5 border-b-2 transition-all cursor-pointer ${
-
-              activeTab === 'management'
-
-                ? 'border-blue-600 text-blue-600 dark:text-blue-400 font-bold'
-
-                : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 font-medium'
-
-            }`}
-
-          >
-
-            <svg className="w-4.5 h-4.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-
-              <rect x="3" y="3" width="18" height="18" rx="2.5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 8h10M7 12h10M7 16h10" />
-
-            </svg>
-
-            <span>Manajemen Sensor</span>
-
-          </button>
-
-
-
-          <button
-
-            onClick={() => setActiveTab('telegram')}
-
-            className={`pb-3.5 flex items-center gap-2.5 border-b-2 transition-all cursor-pointer ${
-
-              activeTab === 'telegram'
-
-                ? 'border-blue-600 text-blue-600 dark:text-blue-400 font-bold'
-
-                : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 font-medium'
-
-            }`}
-
-          >
-
-            <svg className="w-4.5 h-4.5 flex-shrink-0" viewBox="0 0 512 512" fill="currentColor">
-
-              <path d="M498.1 5.6c10.1 7 15.4 19.1 13.5 31.2l-64 416c-1.5 9.7-7.4 18.2-16 23s-18.9 5.4-28 1.6L284 427.7l-68.5 74.1c-8.9 9.7-22.9 12.9-35.2 8.1S160 493.2 160 480V392c0-2.6 .6-5.1 1.6-7.5l13.9-32.3L402.4 125.7c5.4-4.9 5.8-13.3 .9-18.7s-13.3-5.8-18.7-.9l-299.7 271-92.4-38.5c-10-4.1-16.7-13.6-17.4-24.4s5.1-20.8 14.8-26.2L456.9 8.2c10.2-5.7 22.8-5.2 32.5 1.4z" />
-
-            </svg>
-
-            <span>Notifikasi Telegram</span>
-
-          </button>
-
-        </div>
-
-
-
-        {/* Tab 1: Manajemen Sensor (Tampilan Utama Sesuai Desain) */}
-
-        {activeTab === 'management' && (
-
-          <div className="space-y-6">
-
             {/* 3 KARTU KPI STATISTIK SENSOR (Sesuai Desain UI/UX Figma) */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* Card 1: TOTAL SENSOR */}
@@ -1017,7 +997,7 @@ export const SensorsPage = () => {
 
               {/* Card 3: SENSOR OFFLINE (Shield Logo Sesuai Gambar) */}
               <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                   <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                   </svg>
@@ -1049,7 +1029,7 @@ export const SensorsPage = () => {
 
                     onChange={(e) => setSearchQuery(e.target.value)}
 
-                    placeholder="Cari sensor/sensor ID"
+                    placeholder="Cari nama sensor atau sensor ID"
 
                     className="w-full pl-9 pr-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
 
@@ -1075,102 +1055,68 @@ export const SensorsPage = () => {
 
 
 
-                <div className="relative">
-
-                  <select
-
+                {/* Filter Status (Besar Border, Rounded, & Tinggi Seragam dengan Pencarian) */}
+                <div className="w-40 shrink-0">
+                  <CustomSelect
                     value={selectedStatusFilter}
-
-                    onChange={(e) => setSelectedStatusFilter(e.target.value)}
-
-                    className="appearance-none pl-3.5 pr-8 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-700 dark:text-slate-300 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer shadow-sm"
-
-                  >
-
-                    <option value="ALL">Semua Status</option>
-
-                    <option value="ONLINE">Online</option>
-
-                    <option value="OFFLINE">Offline</option>
-
-                  </select>
-
-                  <svg
-
-                    className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-3 pointer-events-none"
-
-                    fill="none"
-
-                    viewBox="0 0 24 24"
-
-                    stroke="currentColor"
-
-                  >
-
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-
-                  </svg>
-
+                    onChange={setSelectedStatusFilter}
+                    menuWidth="w-full"
+                    rounded="rounded-xl"
+                    className="shadow-sm"
+                    options={[
+                      { value: 'ALL', label: 'Semua Status' },
+                      { value: 'ONLINE', label: 'Online' },
+                      { value: 'OFFLINE', label: 'Offline' },
+                    ]}
+                  />
                 </div>
+
+                {(searchQuery || selectedStatusFilter !== 'ALL') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setSelectedStatusFilter('ALL');
+                    }}
+                    className="px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0 shadow-2xs"
+                  >
+                    Reset
+                  </button>
+                )}
 
               </div>
 
 
 
-              {/* Tombol Import & Export Riwayat */}
-
+              {/* Tombol Import & Export Riwayat (Hanya Ditampilkan Jika Role Diizinkan) */}
               <div className="flex items-center gap-3">
+                {canImport && (
+                  <button
+                    type="button"
+                    onClick={handleImport}
+                    className="px-4 py-2 text-xs font-semibold rounded-xl border border-blue-600 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors inline-flex items-center gap-2 cursor-pointer shadow-2xs"
+                  >
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v10m0 0l-3.5-3.5M12 14l3.5-3.5" />
+                    </svg>
+                    <span>Import Riwayat</span>
+                  </button>
+                )}
 
-                <button
-
-                  type="button"
-
-                  onClick={handleImport}
-
-                  disabled={!canImport}
-
-                  title={!canImport ? 'Impor hanya untuk Super Admin dan IT Support' : undefined}
-
-                  className="px-4 py-2 text-xs font-semibold rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50/60 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-colors inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
-
-                >
-
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-
-                  </svg>
-
-                  <span>Import Riwayat</span>
-
-                </button>
-
-
-
-                <button
-
-                  type="button"
-
-                  onClick={handleExport}
-
-                  disabled={!canExport}
-
-                  title={!canExport ? 'Role ini tidak memiliki izin unduh' : undefined}
-
-                  className="px-4 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm shadow-blue-500/20"
-
-                >
-
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-
-                  </svg>
-
-                  <span>Export Riwayat</span>
-
-                </button>
-
+                {canExport && (
+                  <button
+                    type="button"
+                    onClick={handleExport}
+                    className="px-4 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors inline-flex items-center gap-2 cursor-pointer shadow-sm shadow-blue-500/20"
+                  >
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 14V4m0 0l-3.5 3.5M12 4l3.5 3.5" />
+                    </svg>
+                    <span>Export Riwayat</span>
+                  </button>
+                )}
               </div>
 
             </div>
@@ -1351,13 +1297,21 @@ export const SensorsPage = () => {
 
 
 
+                        const isHighlighted = highlightedSensorCode === item.sensor_code;
+
                         return (
 
                           <tr
 
+                            id={`sensor-row-${item.sensor_code}`}
+
                             key={item.id || item.sensor_code}
 
-                            className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                            className={`transition-all duration-300 ${
+                              isHighlighted
+                                ? 'bg-blue-50/80 dark:bg-blue-950/60 ring-2 ring-blue-500 shadow-sm'
+                                : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40'
+                            }`}
 
                           >
 
@@ -1543,27 +1497,19 @@ export const SensorsPage = () => {
 
 
 
-                                {/* Tombol Pensil (Edit) */}
-
-                                <button
-
-                                  type="button"
-
-                                  onClick={() => handleOpenEdit(item)}
-
-                                  className="w-7 h-7 rounded-lg border border-blue-200 dark:border-blue-900 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 flex items-center justify-center transition-colors cursor-pointer"
-
-                                  title="Ubah Konfigurasi Sensor"
-
-                                >
-
-                                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-
-                                  </svg>
-
-                                </button>
+                                {/* Tombol Pensil (Edit) - Hanya Ditampilkan Jika Role Diizinkan */}
+                                {canEditThreshold && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenEdit(item)}
+                                    className="w-7 h-7 rounded-lg border border-blue-200 dark:border-blue-900 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 flex items-center justify-center transition-colors cursor-pointer"
+                                    title="Ubah Konfigurasi Sensor"
+                                  >
+                                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                    </svg>
+                                  </button>
+                                )}
 
                               </div>
 
@@ -1596,48 +1542,6 @@ export const SensorsPage = () => {
               </div>
 
             </div>
-
-          </div>
-
-        )}
-
-
-
-        {/* Tab 2: Informasi Notifikasi Telegram */}
-
-        {activeTab === 'telegram' && (
-
-          <div className="p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center max-w-2xl mx-auto space-y-4">
-
-            <div className="w-12 h-12 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 mx-auto flex items-center justify-center">
-
-              <svg className="w-6 h-6" viewBox="0 0 512 512" fill="currentColor">
-
-                <path d="M498.1 5.6c10.1 7 15.4 19.1 13.5 31.2l-64 416c-1.5 9.7-7.4 18.2-16 23s-18.9 5.4-28 1.6L284 427.7l-68.5 74.1c-8.9 9.7-22.9 12.9-35.2 8.1S160 493.2 160 480V392c0-2.6 .6-5.1 1.6-7.5l13.9-32.3L402.4 125.7c5.4-4.9 5.8-13.3 .9-18.7s-13.3-5.8-18.7-.9l-299.7 271-92.4-38.5c-10-4.1-16.7-13.6-17.4-24.4s5.1-20.8 14.8-26.2L456.9 8.2c10.2-5.7 22.8-5.2 32.5 1.4z" />
-
-              </svg>
-
-            </div>
-
-            <div>
-
-              <span className="inline-block px-2.5 py-1 rounded-md text-[11px] font-semibold bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400 mb-2">
-
-                Pemberitahuan Otomatis
-
-              </span>
-
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
-
-                Kirim Pesan Darurat ke Telegram
-
-              </h2>
-
-            </div>
-
-          </div>
-
-        )}
 
 
 
