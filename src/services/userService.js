@@ -81,6 +81,21 @@ export const userService = {
   },
 
   /**
+   * Mengambil daftar opsi resmi form pengguna (Roles, Units, Positions/Jabatan, Tipe Pegawai).
+   * Path: GET /api/secure/users/options
+   * Hak Akses: Super Admin, IT Support
+   * 
+   * @returns {Promise<{ roles: string[], units: string[], positions: string[], employee_types: string[] }>}
+   */
+  getUserOptions: async () => {
+    const response = await apiClient('/api/secure/users/options', {
+      method: 'GET',
+    });
+
+    return response.data || response;
+  },
+
+  /**
    * Membuat pengguna baru dalam sistem.
    * Path: POST /api/secure/users
    * Hak Akses: Super Admin ONLY
@@ -133,5 +148,29 @@ export const userService = {
     });
 
     return response;
+  },
+
+  /**
+   * Mengunggah berkas gambar tanda tangan digital pengguna.
+   * Path: POST /api/secure/users/:id/signature
+   * Hak Akses: Super Admin ONLY
+   * 
+   * @param {string} id - UUID atau NIK pengguna
+   * @param {File} file - Berkas gambar (.png, .jpg, .jpeg, maks 2MB)
+   * @returns {Promise<Object>} Data pengguna terbaru beserta path signature_url
+   */
+  uploadSignature: async (id, file) => {
+    if (!id) throw new Error('ID pengguna wajib disertakan untuk unggah tanda tangan.');
+    if (!file) throw new Error('Berkas tanda tangan wajib disertakan.');
+
+    const formData = new FormData();
+    formData.append('signature', file);
+
+    const response = await apiClient(`/api/secure/users/${encodeURIComponent(id)}/signature`, {
+      method: 'POST',
+      body: formData,
+    });
+
+    return response.data || response;
   },
 };

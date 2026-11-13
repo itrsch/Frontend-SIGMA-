@@ -1,22 +1,13 @@
 /**
  * @file UserDetailModal.jsx
- * @description Modal Pop-up Informasi Detail Data Pengguna
+ * @description Modal Pop-up Informasi Detail Data Pengguna Sesuai Desain Figma (Gambar 1)
  * Sistem Monitoring Ruang Server RS Citra Husada Jember.
  */
 
 import { useEffect } from 'react';
-
-/**
- * Helper menghasilkan inisial nama
- */
-export const getInitials = (name = '') => {
-  if (!name) return 'U';
-  const cleanName = name.replace(/,\s*[A-Za-z.\s]+$/, '').trim();
-  const parts = cleanName.split(/\s+/).filter(Boolean);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-  return 'U';
-};
+import { createPortal } from 'react-dom';
+import { getRoleStyle, getInitials } from '../../utils/roleColor';
+import { getSignatureUrl } from '../../utils/imageUrl';
 
 export const UserDetailModal = ({
   isOpen,
@@ -41,6 +32,7 @@ export const UserDetailModal = ({
 
   const name = user.nama_lengkap || user.nama || 'Agung Sunaryo';
   const roleName = user.role || 'Super Admin';
+  const roleStyle = getRoleStyle(roleName);
   const jabatan = user.jabatan || 'Penanggung Jawab Informasi dan Teknologi';
   const unit = user.unit || 'IT';
   const tipePegawai = user.tipe_pegawai
@@ -48,26 +40,58 @@ export const UserDetailModal = ({
     : 'Internal';
   const nik = user.nik || '0715.02124';
   const noHp = user.nomor_telepon || user.no_hp || '0812 3456 7890';
-  const passwordText = user.password_hint || user.password || 'rsch123';
-  const idTelegram = user.id_telegram || '@Wicwiky';
-  const telegramConnected = user.telegram_connected !== false;
-  const createdAtFormatted = user.created_at_formatted || '12 Jan 2024, 08:15 WIB';
+  const idTelegram = user.id_telegram || (user.telegram_chat_id ? String(user.telegram_chat_id) : '@Wicwiky');
+  const isTelegramConnected = Boolean(
+    user.is_telegram_enabled !== false &&
+    user.is_telegram_enabled !== 0 &&
+    user.is_telegram_enabled !== '0' &&
+    user.is_telegram_enabled !== 'false' &&
+    user.telegram_connected !== false &&
+    user.telegram_connected !== 0 &&
+    user.telegram_connected !== '0' &&
+    user.telegram_connected !== 'false' &&
+    user.status_telegram !== 'Terputus' &&
+    user.status_telegram !== 'terputus' &&
+    idTelegram &&
+    idTelegram !== '-'
+  );
+  
+  // Format tanggal dibuat
+  let createdAtFormatted = '12 Jan 2024, 08:15 WIB';
+  if (user.created_at) {
+    try {
+      const dt = new Date(user.created_at);
+      if (!isNaN(dt.getTime())) {
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        const day = dt.getDate();
+        const month = months[dt.getMonth()];
+        const year = dt.getFullYear();
+        const hours = String(dt.getHours()).padStart(2, '0');
+        const minutes = String(dt.getMinutes()).padStart(2, '0');
+        createdAtFormatted = `${day} ${month} ${year}, ${hours}:${minutes} WIB`;
+      }
+    } catch {
+      // Abaikan parsing error jika format tanggal tidak valid
+    }
+  } else if (user.created_at_formatted) {
+    createdAtFormatted = user.created_at_formatted;
+  }
 
-  return (
+  const modalContent = (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in"
       onClick={onClose}
       aria-modal="true"
       role="dialog"
     >
       <div
-        className="relative w-full max-w-sm sm:max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-2xl p-5 sm:p-6 text-slate-900 dark:text-slate-100 max-h-[92vh] overflow-y-auto space-y-4 sm:space-y-5"
+        className="relative w-full max-w-sm sm:max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-2xl p-5 sm:p-6 text-slate-900 dark:text-slate-100 max-h-[92vh] overflow-y-auto custom-scrollbar space-y-4 sm:space-y-5"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header Modal */}
+        {/* Header Modal Sesuai Gambar 1 */}
         <div className="flex items-center justify-between pb-1">
           <div className="flex items-center gap-2 text-slate-800 dark:text-slate-100 font-bold text-base sm:text-lg">
-            <svg className="w-5 h-5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+            <svg className="w-5 h-5 text-slate-600 dark:text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
             <h2>Detail Data Pengguna</h2>
@@ -83,22 +107,22 @@ export const UserDetailModal = ({
           </button>
         </div>
 
-        {/* Profil Singkat (Avatar, Nama, Badge Role, Badge Status) */}
-        <div className="flex items-center gap-3.5 pt-1">
-          <div className="w-13 h-13 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 font-bold text-base flex items-center justify-center shrink-0">
+        {/* Profil Singkat (Avatar Sesuai Role, Nama, Badge Role, Badge Status Aktif) */}
+        <div className="flex items-center gap-4 pt-1">
+          <div className={`w-14 h-14 rounded-full ${roleStyle.headerAvatar} font-bold text-lg flex items-center justify-center shrink-0 shadow-sm`}>
             {getInitials(name)}
           </div>
           <div>
-            <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-tight">
+            <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">
               {name}
             </h3>
             <div className="flex items-center gap-2 mt-1.5">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 border border-blue-200/80 dark:border-blue-800/60">
+              <span className={`px-3 py-0.5 rounded-full text-xs font-semibold border ${roleStyle.badge}`}>
                 {roleName}
               </span>
-              <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+              <span className={`px-3 py-0.5 rounded-full text-xs font-semibold border ${
                 isActive
-                  ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border-emerald-200/80 dark:border-emerald-800/60'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'
                   : 'bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-200 dark:border-slate-700'
               }`}>
                 {isActive ? 'Aktif' : 'Nonaktif'}
@@ -107,64 +131,104 @@ export const UserDetailModal = ({
           </div>
         </div>
 
-        {/* Rincian Baris Data Sesuai Desain Figma */}
-        <div className="space-y-3 text-xs sm:text-[13px] pt-2 divide-y divide-slate-100/60 dark:divide-slate-800/40">
-          <div className="flex items-start justify-between gap-4 pt-2.5 first:pt-0">
+        {/* Rincian Baris Data Sesuai Gambar 1 (Tanpa Baris Password) */}
+        <div className="space-y-3.5 text-xs sm:text-[13px] pt-2">
+          {/* 1. Nama Lengkap */}
+          <div className="flex items-start justify-between gap-4">
             <span className="text-slate-500 dark:text-slate-400">Nama Lengkap</span>
             <span className="font-semibold text-slate-800 dark:text-slate-100 text-right">{name}</span>
           </div>
 
-          <div className="flex items-start justify-between gap-4 pt-2.5">
+          {/* 2. Jabatan */}
+          <div className="flex items-start justify-between gap-4">
             <span className="text-slate-500 dark:text-slate-400">Jabatan</span>
             <span className="font-semibold text-slate-800 dark:text-slate-100 text-right max-w-[62%] leading-snug">{jabatan}</span>
           </div>
 
-          <div className="flex items-start justify-between gap-4 pt-2.5">
+          {/* 3. Unit */}
+          <div className="flex items-start justify-between gap-4">
             <span className="text-slate-500 dark:text-slate-400">Unit</span>
             <span className="font-semibold text-slate-800 dark:text-slate-100 text-right">{unit}</span>
           </div>
 
-          <div className="flex items-start justify-between gap-4 pt-2.5">
+          {/* 4. Tipe Pegawai */}
+          <div className="flex items-start justify-between gap-4">
             <span className="text-slate-500 dark:text-slate-400">Tipe Pegawai</span>
             <span className="font-semibold text-slate-800 dark:text-slate-100 text-right">{tipePegawai}</span>
           </div>
 
-          <div className="flex items-start justify-between gap-4 pt-2.5">
+          {/* 5. NIK */}
+          <div className="flex items-start justify-between gap-4">
             <span className="text-slate-500 dark:text-slate-400">NIK</span>
             <span className="font-semibold text-slate-800 dark:text-slate-100 text-right font-mono">{nik}</span>
           </div>
 
-          <div className="flex items-start justify-between gap-4 pt-2.5">
+          {/* 6. Nomor HP */}
+          <div className="flex items-start justify-between gap-4">
             <span className="text-slate-500 dark:text-slate-400">Nomor HP</span>
             <span className="font-semibold text-slate-800 dark:text-slate-100 text-right font-mono">{noHp}</span>
           </div>
 
-          <div className="flex items-start justify-between gap-4 pt-2.5">
-            <span className="text-slate-500 dark:text-slate-400">Password</span>
-            <span className="font-semibold text-slate-800 dark:text-slate-100 text-right font-mono">{passwordText}</span>
-          </div>
-
-          <div className="flex items-start justify-between gap-4 pt-2.5">
+          {/* 7. ID Telegram */}
+          <div className="flex items-start justify-between gap-4">
             <span className="text-slate-500 dark:text-slate-400">ID Telegram</span>
             <span className="font-semibold text-slate-800 dark:text-slate-100 text-right font-mono">{idTelegram}</span>
           </div>
 
-          <div className="flex items-start justify-between gap-4 pt-2.5">
+          {/* 8. Status Notifikasi Telegram */}
+          <div className="flex items-start justify-between gap-4">
             <span className="text-slate-500 dark:text-slate-400">Status Notifikasi Telegram</span>
-            <span className="font-semibold text-emerald-600 dark:text-emerald-400 text-right flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              {telegramConnected ? 'Tersambung' : 'Terputus'}
-            </span>
+            {isTelegramConnected ? (
+              <span className="font-semibold text-emerald-600 dark:text-emerald-400 text-right flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                Tersambung
+              </span>
+            ) : (
+              <span className="font-semibold text-slate-400 dark:text-slate-500 text-right flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-500" />
+                Terputus
+              </span>
+            )}
           </div>
 
-          <div className="flex items-start justify-between gap-4 pt-2.5">
+          {/* 9. Tanda Tangan */}
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-slate-500 dark:text-slate-400">Tanda Tangan</span>
+            <div className="w-36 h-18 sm:w-40 sm:h-20 bg-slate-50/80 dark:bg-slate-800/60 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-2 flex items-center justify-center overflow-hidden shrink-0">
+              {user.signature_url ? (
+                <>
+                  <img
+                    src={getSignatureUrl(user.signature_url, true)}
+                    alt={`Tanda Tangan ${name}`}
+                    className="max-h-full max-w-full object-contain filter drop-shadow-2xs"
+                    onError={(e) => {
+                      e.target.style.display = 'none';
+                      if (e.target.nextSibling) {
+                        e.target.nextSibling.classList.remove('hidden');
+                      }
+                    }}
+                  />
+                  <div className="hidden text-[11px] text-slate-400 text-center font-medium leading-tight">
+                    Berkas tidak ditemukan
+                  </div>
+                </>
+              ) : (
+                <div className="text-[11px] text-slate-400 text-center font-medium leading-tight">
+                  Belum ada tanda tangan
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 10. Tanggal Dibuat */}
+          <div className="flex items-start justify-between gap-4">
             <span className="text-slate-500 dark:text-slate-400">Tanggal Dibuat</span>
             <span className="font-semibold text-slate-800 dark:text-slate-100 text-right">{createdAtFormatted}</span>
           </div>
         </div>
 
-        {/* Kartu Informasi di Bawah Sesuai Desain Figma */}
-        <div className="p-3.5 rounded-2xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/40 flex items-start gap-2.5">
+        {/* Kartu Informasi di Bawah Sesuai Gambar 1 */}
+        <div className="p-3.5 rounded-2xl bg-[#eff6ff] dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/40 flex items-start gap-2.5">
           <svg className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
             <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
@@ -178,6 +242,10 @@ export const UserDetailModal = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined'
+    ? createPortal(modalContent, document.body)
+    : modalContent;
 };
 
 export default UserDetailModal;
