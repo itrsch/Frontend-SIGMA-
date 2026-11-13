@@ -28,16 +28,43 @@
 @keyframes smoothPageFade {
   0% {
     opacity: 0;
-    transform: translateY(6px);
   }
   100% {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
 .animate-page-smooth {
-  animation: smoothPageFade 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: smoothPageFade 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes dropdownSmooth {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-dropdown-smooth {
+  animation: dropdownSmooth 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  transform-origin: top;
+}
+
+/* Micro-interactions: efek taktil & transisi halus pada setiap elemen interaktif */
+button,
+input,
+select {
+  transition-property: color, background-color, border-color, opacity, box-shadow, transform;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 /* Custom clean scrollbar untuk tabel & modal */

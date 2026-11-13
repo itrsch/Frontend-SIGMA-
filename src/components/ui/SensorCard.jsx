@@ -53,7 +53,7 @@ export const SensorCard = ({
       {/* Bagian Atas: Ikon Sensor & Label Status (Normal / Waspada / Bahaya / Terputus) */}
       <div className="flex items-center justify-between gap-1 mb-1.5 min-w-0">
         {icon ? (
-          <div className="w-6.5 h-6.5 sm:w-7 sm:h-7 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center flex-shrink-0">
+          <div className="w-6.5 h-6.5 sm:w-7 sm:h-7 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center flex-shrink-0">
             {icon}
           </div>
         ) : (

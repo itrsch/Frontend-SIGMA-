@@ -33,7 +33,7 @@ export const Button = ({
 
   const variants = {
     primary:
-      'bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white border border-indigo-600 shadow-sm shadow-indigo-600/30 focus:ring-indigo-500 dark:bg-indigo-600 dark:hover:bg-indigo-500 dark:text-white dark:border-indigo-600 dark:focus:ring-indigo-400',
+      'bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white border border-blue-600 shadow-sm shadow-blue-600/30 focus:ring-blue-500 dark:bg-blue-600 dark:hover:bg-blue-500 dark:text-white dark:border-blue-600 dark:focus:ring-blue-400',
     secondary:
       'bg-slate-200 hover:bg-slate-300 active:bg-slate-400 text-slate-800 border border-slate-300/80 focus:ring-slate-400 dark:bg-slate-800 dark:hover:bg-slate-700 dark:active:bg-slate-900 dark:text-slate-100 dark:border-slate-700/80 dark:focus:ring-slate-500',
     danger:

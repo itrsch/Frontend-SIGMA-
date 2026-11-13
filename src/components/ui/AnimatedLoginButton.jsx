@@ -46,8 +46,8 @@ export const AnimatedLoginButton = ({
       onClick={handleClick}
       className={`
         relative inline-flex items-center justify-center font-semibold rounded-full overflow-hidden group
-        bg-transparent border border-indigo-600 dark:border-indigo-500
-        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900
+        bg-transparent border border-blue-600 dark:border-blue-500
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900
         active:scale-[0.98] transition-transform duration-150 motion-reduce:transform-none cursor-pointer
         ${sizeClasses[size] || sizeClasses.md}
         ${className}
@@ -57,11 +57,11 @@ export const AnimatedLoginButton = ({
       {/* Animated background layer: Berada di belakang (z-0), dimulai dari left-0 (w-0), mengisi ke kanan (w-full) saat hover */}
       <span
         aria-hidden="true"
-        className="absolute inset-0 origin-left scale-x-0 group-hover:scale-x-100 group-focus-visible:scale-x-100 bg-indigo-600 dark:bg-indigo-500 transition-transform duration-200 ease-out motion-reduce:transition-none pointer-events-none z-0"
+        className="absolute inset-0 origin-left scale-x-0 group-hover:scale-x-100 group-focus-visible:scale-x-100 bg-blue-600 dark:bg-blue-500 transition-transform duration-200 ease-out motion-reduce:transition-none pointer-events-none z-0"
       />
 
       {/* Content layer: Berada di depan (z-10), warna teks & ikon bertransisi secara halus ke putih saat hover */}
-      <span className="relative z-10 flex items-center justify-center gap-2 text-indigo-600 dark:text-indigo-400 group-hover:text-white group-focus-visible:text-white transition-colors duration-200 motion-reduce:transition-none">
+      <span className="relative z-10 flex items-center justify-center gap-2 text-blue-600 dark:text-blue-400 group-hover:text-white group-focus-visible:text-white transition-colors duration-200 motion-reduce:transition-none">
         <span>{text}</span>
         {showArrow && (
           <span

@@ -2,6 +2,13 @@
  * @file CustomDatePicker.jsx
  * @description Komponen Dropdown Kalender Tanggal Interaktif
  * Sesuai Desain UI/UX Figma Sistem Monitoring Server RS Citra Husada Jember.
+ * 
+ * FITUR:
+ * 1. Tampilan Tanggal (Default) dengan navigasi bulan instan.
+ * 2. Mode Tampilan Bertingkat:
+ *    - Klik nama Bulan -> Buka grid 12 Bulan (Jan - Des).
+ *    - Klik angka Tahun -> Buka grid Rentang 12 Tahun (misal 2020 - 2031) dengan tombol panah melompat per dekade.
+ * 3. Pintasan "Hari Ini", tombol "Hapus", dan format penanggalan yang konsisten.
  */
 
 import { useState, useRef, useEffect } from 'react';
@@ -42,8 +49,6 @@ export function CustomDatePicker({
   placeholder = 'Pilih tanggal',
   align = 'left',
   disabled = false,
-  minDate = '',
-  maxDate = '',
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
@@ -60,6 +65,14 @@ export function CustomDatePicker({
     isNaN(initialDate.getTime()) ? today.getMonth() : initialDate.getMonth()
   );
 
+  // Mode Tampilan: 'date' (tanggal) | 'month' (pilih bulan) | 'year' (pilih rentang tahun)
+  const [viewMode, setViewMode] = useState('date');
+
+  // Awal rentang dekade tahun (kelipatan 12 tahun, misal 2016-2027, 2024-2035)
+  const [yearRangeStart, setYearRangeStart] = useState(() =>
+    Math.floor(viewYear / 12) * 12
+  );
+
   // Sinkronisasi view saat value berubah dari luar
   useEffect(() => {
     if (value) {
@@ -71,11 +84,17 @@ export function CustomDatePicker({
     }
   }, [value]);
 
+  // Sinkronisasi rentang tahun saat viewYear berubah
+  useEffect(() => {
+    setYearRangeStart(Math.floor(viewYear / 12) * 12);
+  }, [viewYear]);
+
   // Tutup dropdown saat klik di luar
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (containerRef.current && !containerRef.current.contains(e.target)) {
         setIsOpen(false);
+        setViewMode('date');
       }
     };
     if (isOpen) {
@@ -84,7 +103,7 @@ export function CustomDatePicker({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isOpen]);
 
-  // Navigasi Bulan
+  // Navigasi Bulan (mode date)
   const handlePrevMonth = () => {
     if (viewMonth === 0) {
       setViewMonth(11);
@@ -113,12 +132,14 @@ export function CustomDatePicker({
     setViewMonth(tMonth);
     onChange(key);
     setIsOpen(false);
+    setViewMode('date');
   };
 
   // Pilih Tanggal
   const handleSelectDate = (dateKey) => {
     onChange(dateKey);
     setIsOpen(false);
+    setViewMode('date');
   };
 
   // Logika Pembuatan Grid Hari
@@ -181,7 +202,10 @@ export function CustomDatePicker({
         <button
           type="button"
           disabled={disabled}
-          onClick={() => setIsOpen(!isOpen)}
+          onClick={() => {
+            setIsOpen(!isOpen);
+            setViewMode('date');
+          }}
           className={`w-full pl-10 pr-8 py-2 rounded-xl border text-left text-xs sm:text-sm font-medium transition-all flex items-center justify-between cursor-pointer ${
             isOpen
               ? 'border-blue-500 ring-2 ring-blue-500/20 bg-white dark:bg-slate-900 text-slate-900 dark:text-white'
@@ -211,35 +235,105 @@ export function CustomDatePicker({
         )}
       </div>
 
-      {/* Pop-up Dropdown Kalender (Persis UI/UX Gambar Referensi) */}
+      {/* Pop-up Dropdown Kalender Interaktif */}
       {isOpen && (
         <div
           className={`absolute mt-1.5 z-40 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-4 sm:p-5 shadow-2xl animate-in fade-in zoom-in-95 duration-150 w-72 sm:w-76 select-none ${
             align === 'right' ? 'right-0' : 'left-0'
           }`}
         >
-          {/* Header Kalender: Navigasi Bulan & Tahun */}
-          <div className="flex items-center justify-between mb-4">
+          {/* ======================================================== */}
+          {/* HEADER KALENDER SESUAI VIEW MODE                         */}
+          {/* ======================================================== */}
+          <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-slate-800">
+            {/* 1. Tombol Panah Mundur (<) */}
             <button
               type="button"
-              onClick={handlePrevMonth}
+              onClick={() => {
+                if (viewMode === 'date') handlePrevMonth();
+                else if (viewMode === 'month') setViewYear((y) => y - 1);
+                else if (viewMode === 'year') setYearRangeStart((y) => y - 12);
+              }}
               className="w-7 h-7 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              title="Bulan sebelumnya"
+              title={
+                viewMode === 'date'
+                  ? 'Bulan sebelumnya'
+                  : viewMode === 'month'
+                  ? 'Tahun sebelumnya'
+                  : '12 Tahun sebelumnya'
+              }
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
               </svg>
             </button>
 
-            <span className="text-sm font-bold text-slate-900 dark:text-white">
-              {MONTH_NAMES[viewMonth]} {viewYear}
-            </span>
+            {/* 2. Judul Tengah Interaktif */}
+            {viewMode === 'date' && (
+              <div className="flex items-center gap-1">
+                {/* Tombol Klik Bulan */}
+                <button
+                  type="button"
+                  onClick={() => setViewMode('month')}
+                  className="px-2 py-0.5 rounded-lg text-xs sm:text-sm font-bold text-slate-800 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer"
+                  title="Pilih Bulan dari Grid"
+                >
+                  {MONTH_NAMES[viewMonth]}
+                </button>
+                {/* Tombol Klik Tahun */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setYearRangeStart(Math.floor(viewYear / 12) * 12);
+                    setViewMode('year');
+                  }}
+                  className="px-2 py-0.5 rounded-lg text-xs sm:text-sm font-bold text-slate-800 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer"
+                  title="Pilih Rentang Tahun dari Grid"
+                >
+                  {viewYear}
+                </button>
+              </div>
+            )}
 
+            {viewMode === 'month' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setYearRangeStart(Math.floor(viewYear / 12) * 12);
+                  setViewMode('year');
+                }}
+                className="px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold text-slate-800 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer flex items-center gap-1.5"
+                title="Klik untuk memilih rentang tahun"
+              >
+                <span>Tahun {viewYear}</span>
+                <svg className="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+            )}
+
+            {viewMode === 'year' && (
+              <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white tracking-wide">
+                {yearRangeStart} - {yearRangeStart + 11}
+              </span>
+            )}
+
+            {/* 3. Tombol Panah Maju (>) */}
             <button
               type="button"
-              onClick={handleNextMonth}
+              onClick={() => {
+                if (viewMode === 'date') handleNextMonth();
+                else if (viewMode === 'month') setViewYear((y) => y + 1);
+                else if (viewMode === 'year') setYearRangeStart((y) => y + 12);
+              }}
               className="w-7 h-7 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-              title="Bulan berikutnya"
+              title={
+                viewMode === 'date'
+                  ? 'Bulan berikutnya'
+                  : viewMode === 'month'
+                  ? 'Tahun berikutnya'
+                  : '12 Tahun berikutnya'
+              }
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
@@ -247,48 +341,118 @@ export function CustomDatePicker({
             </button>
           </div>
 
-          {/* Baris Nama Hari: Min, Sen, Sel, Rab, Kam, Jum, Sab */}
-          <div className="grid grid-cols-7 mb-2">
-            {DAY_NAMES.map((name) => (
-              <div
-                key={name}
-                className="text-center text-xs font-semibold text-slate-400 dark:text-slate-500 py-0.5"
-              >
-                {name}
+          {/* ======================================================== */}
+          {/* BODY KALENDER SESUAI VIEW MODE                           */}
+          {/* ======================================================== */}
+
+          {/* MODE 1: GRID TANGGAL (DATE VIEW) */}
+          {viewMode === 'date' && (
+            <>
+              {/* Baris Nama Hari: Min, Sen, Sel, Rab, Kam, Jum, Sab */}
+              <div className="grid grid-cols-7 mb-2">
+                {DAY_NAMES.map((name) => (
+                  <div
+                    key={name}
+                    className="text-center text-xs font-semibold text-slate-400 dark:text-slate-500 py-0.5"
+                  >
+                    {name}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
 
-          {/* Grid Tanggal */}
-          <div className="grid grid-cols-7 gap-y-1.5 place-items-center">
-            {calendarGrid.map((cell, idx) => {
-              const isSelected = value === cell.dateKey;
-              const isToday = todayKey === cell.dateKey;
+              {/* Grid Tanggal */}
+              <div className="grid grid-cols-7 gap-y-1.5 place-items-center">
+                {calendarGrid.map((cell, idx) => {
+                  const isSelected = value === cell.dateKey;
+                  const isToday = todayKey === cell.dateKey;
 
-              return (
-                <button
-                  key={`${cell.dateKey}-${idx}`}
-                  type="button"
-                  onClick={() => handleSelectDate(cell.dateKey)}
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs transition-all cursor-pointer ${
-                    isSelected
-                      ? 'bg-blue-600 text-white font-bold shadow-sm'
-                      : isToday
-                      ? 'border border-blue-600 text-blue-600 font-bold hover:bg-blue-50 dark:hover:bg-blue-950/40'
-                      : cell.isCurrentMonth
-                      ? 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'
-                      : 'text-slate-300 dark:text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800/40'
-                  }`}
-                >
-                  {cell.day}
-                </button>
-              );
-            })}
-          </div>
+                  return (
+                    <button
+                      key={`${cell.dateKey}-${idx}`}
+                      type="button"
+                      onClick={() => handleSelectDate(cell.dateKey)}
+                      className={`w-8 h-8 rounded-full flex items-center justify-center text-xs transition-all cursor-pointer ${
+                        isSelected
+                          ? 'bg-blue-600 text-white font-bold shadow-sm'
+                          : isToday
+                          ? 'border border-blue-600 text-blue-600 font-bold hover:bg-blue-50 dark:hover:bg-blue-950/40'
+                          : cell.isCurrentMonth
+                          ? 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium'
+                          : 'text-slate-300 dark:text-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                      }`}
+                    >
+                      {cell.day}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
 
-          {/* Garis Pembatas Bawah */}
+          {/* MODE 2: GRID 12 BULAN (MONTH VIEW) */}
+          {viewMode === 'month' && (
+            <div className="grid grid-cols-3 gap-2 py-1">
+              {MONTH_NAMES.map((mName, idx) => {
+                const isSelectedMonth = viewMonth === idx;
+                const isRealCurrentMonth = today.getMonth() === idx && today.getFullYear() === viewYear;
+
+                return (
+                  <button
+                    key={mName}
+                    type="button"
+                    onClick={() => {
+                      setViewMonth(idx);
+                      setViewMode('date');
+                    }}
+                    className={`py-2 px-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-center ${
+                      isSelectedMonth
+                        ? 'bg-blue-600 text-white font-bold shadow-sm'
+                        : isRealCurrentMonth
+                        ? 'border border-blue-600 text-blue-600 font-bold hover:bg-blue-50 dark:hover:bg-blue-950/40'
+                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70 border border-transparent'
+                    }`}
+                  >
+                    {SHORT_MONTH_NAMES[idx]}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* MODE 3: GRID 12 TAHUN (YEAR RANGE VIEW) */}
+          {viewMode === 'year' && (
+            <div className="grid grid-cols-3 gap-2 py-1">
+              {Array.from({ length: 12 }, (_, i) => yearRangeStart + i).map((yr) => {
+                const isSelectedYear = viewYear === yr;
+                const isRealCurrentYear = today.getFullYear() === yr;
+
+                return (
+                  <button
+                    key={yr}
+                    type="button"
+                    onClick={() => {
+                      setViewYear(yr);
+                      setViewMode('month');
+                    }}
+                    className={`py-2 px-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-center font-mono ${
+                      isSelectedYear
+                        ? 'bg-blue-600 text-white font-bold shadow-sm'
+                        : isRealCurrentYear
+                        ? 'border border-blue-600 text-blue-600 font-bold hover:bg-blue-50 dark:hover:bg-blue-950/40'
+                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70 border border-transparent'
+                    }`}
+                  >
+                    {yr}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* ======================================================== */}
+          {/* FOOTER PEMBATAS BAWAH DENGAN PINTASAN                    */}
+          {/* ======================================================== */}
           <div className="border-t border-slate-100 dark:border-slate-800 mt-3 pt-2.5 flex items-center justify-between">
-            {/* Tombol Pintasan "Hari Ini" */}
             <button
               type="button"
               onClick={handleSelectToday}
@@ -303,6 +467,7 @@ export function CustomDatePicker({
                 onClick={() => {
                   onChange('');
                   setIsOpen(false);
+                  setViewMode('date');
                 }}
                 className="text-xs text-slate-400 hover:text-rose-500 transition-colors cursor-pointer"
               >

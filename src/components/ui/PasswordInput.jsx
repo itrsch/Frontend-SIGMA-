@@ -52,7 +52,7 @@ export const PasswordInput = forwardRef(
             border ${
               error
                 ? 'border-red-500 focus:ring-4 focus:ring-red-500/20'
-                : 'border-slate-300 dark:border-slate-700/80 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/20'
+                : 'border-slate-300 dark:border-slate-700/80 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20'
             }
             ${icon ? 'pl-11' : ''}
             ${disabled ? 'opacity-60 cursor-not-allowed' : ''}
