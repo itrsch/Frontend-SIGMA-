@@ -19,14 +19,11 @@
  *    sistem tetap bisa mencocokkannya dengan benar.
  */
 
-import { useState, useEffect } from 'react';
-import { useAuth } from '../hooks/useAuth';
+import { useState, useEffect, useCallback } from 'react';
 import { AppLayout } from '../components/layout/AppLayout';
 import { SensorCard } from '../components/ui/SensorCard';
-import { Badge } from '../components/ui/Badge';
 import { TrendChart24h } from '../components/dashboard/TrendChart24h';
 import { AlarmLogTable } from '../components/dashboard/AlarmLogTable';
-import { TicketSummaryCard } from '../components/dashboard/TicketSummaryCard';
 import { sensorService } from '../services/sensorService';
 import { matchSensorItem } from '../utils/sensorValidation';
 
@@ -220,7 +217,6 @@ const DEFAULT_9_SENSORS = [
 ];
 
 export const Dashboard = () => {
-  const { isGuest } = useAuth();
   const [sensorsList, setSensorsList] = useState(DEFAULT_9_SENSORS);
 
   /**
@@ -259,7 +255,7 @@ export const Dashboard = () => {
   /**
    * Mengambil data sensor terbaru dari server backend
    */
-  const fetchDashboardSensors = async () => {
+  const fetchDashboardSensors = useCallback(async () => {
     try {
       const data = await sensorService.getDashboardSensors();
       if (data && Array.isArray(data) && data.length > 0) {
@@ -272,7 +268,7 @@ export const Dashboard = () => {
       console.warn('Server belum dapat dihubungi, menggunakan data cadangan tampilan.', error);
       setSensorsList(DEFAULT_9_SENSORS);
     }
-  };
+  }, []);
 
   // Muat data saat halaman dibuka & perbarui otomatis setiap 5 detik
   useEffect(() => {
@@ -283,45 +279,15 @@ export const Dashboard = () => {
     }, 5000);
 
     return () => clearInterval(timer);
-  }, []);
+  }, [fetchDashboardSensors]);
 
   const activeSensorsToRender = sensorsList.length > 0 ? sensorsList : DEFAULT_9_SENSORS;
 
   return (
     <AppLayout>
       <div className="space-y-6">
-        {/* Kotak Pemberitahuan Jika Sedang Menggunakan Mode Tamu */}
-        {isGuest && (
-          <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs leading-relaxed flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <svg className="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 9 0 0118 0z" />
-              </svg>
-              <div>
-                <span className="font-bold">Mode Tamu Aktif:</span>
-                <span> Anda sedang melihat tampilan pemantauan umum. Hak akses hanya untuk melihat data kondisi server.</span>
-              </div>
-            </div>
-            <Badge status="WARNING">Hanya Lihat Data</Badge>
-          </div>
-        )}
-
         {/* 1. KARTU KONDISI SENSOR RUANG SERVER (9 PARAMETER) */}
         <div>
-          <div className="mb-3 flex items-center justify-between">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Kondisi Ruang Server
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Memantau keadaan suhu, kelembapan, dan keamanan ruang server secara langsung.
-              </p>
-            </div>
-            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
-              Total 9 Sensor Terpasang
-            </span>
-          </div>
-
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
             {activeSensorsToRender.map((item) => {
               const isBoolean = item.unit === 'Boolean' || item.unit === 'boolean' || item.unit === '';
@@ -344,13 +310,6 @@ export const Dashboard = () => {
                 }
               }
 
-              // Batas aman untuk ditampilkan pada kartu
-              const thresholdStr = isBoolean
-                ? (nameLower.includes('pintu') ? 'Tertutup' : 'Tidak Terdeteksi')
-                : item.min_threshold !== undefined && item.max_threshold !== undefined && (item.min_threshold !== 0 || item.max_threshold !== 0)
-                ? `${item.min_threshold} - ${item.max_threshold} ${item.unit || ''}`
-                : item.threshold || 'Normal';
-
               return (
                 <SensorCard
                   key={item.sensor_id || item.sensor_code || item.sensor_name}
@@ -365,15 +324,9 @@ export const Dashboard = () => {
           </div>
         </div>
 
-        {/* 2. GRAFIK PERUBAHAN 24 JAM & RINGKASAN TIKET */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
-          <div className="lg:col-span-2 h-full">
-            <TrendChart24h />
-          </div>
-
-          <div className="lg:col-span-1 h-full">
-            <TicketSummaryCard />
-          </div>
+        {/* 2. GRAFIK TREN LINGKUNGAN 24 JAM (FULL WIDTH) */}
+        <div>
+          <TrendChart24h />
         </div>
 
         {/* 3. CATATAN PERINGATAN TERAKHIR */}

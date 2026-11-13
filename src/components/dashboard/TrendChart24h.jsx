@@ -1,459 +1,528 @@
 /**
  * @file TrendChart24h.jsx
- * @description Komponen Grafik Tren Suhu & Kelembapan 24 Jam
+ * @description Grafik Tren Lingkungan 24 Jam (Interval 4 Jam, 4 Seri Sensor)
  * Sistem Monitoring Ruang Server RS Citra Husada.
- * 
- * PANDUAN PEMELIHARAAN (UNTUK DEVELOPER):
- * 1. Grafik ini membagi waktu 24 jam ke dalam slot 3 jam (00:00, 03:00, ..., 21:00).
- * 2. Data riwayat diambil dari backend (`sensorService.getSensorHistory` & `getDashboardSensors`).
- *    Nilai dihitung rata-ratanya per slot waktu jam, lalu digambar menggunakan garis SVG interaktif.
- * 3. Garis ungu mewakili Suhu (°C), garis biru mewakili Kelembapan (%RH).
- *    Pengguna dapat menyaring tampilan melalui tombol tab (Suhu, Kelembapan, atau Gabungan).
+ *
+ * Fitur:
+ * 1. Pengelompokan data per 4 jam: 00:00, 04:00, 08:00, 12:00, 16:00, 20:00.
+ * 2. Menampilkan 4 seri terpisah:
+ *    - Suhu Ruang Server (SHU-01)
+ *    - Suhu Rak Server (SHU-02)
+ *    - Kelembapan Ruang Server (HUM-01)
+ *    - Kelembapan Rak Server (HUM-02)
+ * 3. Filter tab interaktif: Suhu (°C) | Kelembapan (%) | Gabungan.
+ * 4. Menggunakan data riwayat API backend (getDashboardSensors & getSensorHistory).
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { sensorService } from '../../services/sensorService';
+import { matchSensorItem } from '../../utils/sensorValidation';
 
-const SLOTS_3H = ['00:00', '03:00', '06:00', '09:00', '12:00', '15:00', '18:00', '21:00'];
+const SLOTS_4H = ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'];
+
+const SERIES_CONFIG = [
+  {
+    key: 'tempRuang',
+    label: 'Suhu Ruang Server',
+    unit: '°C',
+    group: 'temp',
+    color: '#4F6DF5',
+    gradientId: 'gradTempRuang',
+    textClass: 'text-indigo-400',
+  },
+  {
+    key: 'tempRak',
+    label: 'Suhu Rak Server',
+    unit: '°C',
+    group: 'temp',
+    color: '#22C58A',
+    gradientId: 'gradTempRak',
+    textClass: 'text-emerald-400',
+  },
+  {
+    key: 'rhRuang',
+    label: 'Kelembapan Ruang Server',
+    unit: '%',
+    group: 'rh',
+    color: '#F87171',
+    gradientId: 'gradRhRuang',
+    textClass: 'text-rose-400',
+  },
+  {
+    key: 'rhRak',
+    label: 'Kelembapan Rak Server',
+    unit: '%',
+    group: 'rh',
+    color: '#06B6D4',
+    gradientId: 'gradRhRak',
+    textClass: 'text-cyan-400',
+  },
+];
+
+const parseSensorNumber = (raw) => {
+  if (raw === null || raw === undefined || raw === '') return null;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : null;
+};
+
+const parseHistoryTimestamp = (row) => {
+  const tsRaw = row?.recorded_at || row?.created_at || row?.timestamp;
+  if (!tsRaw) return null;
+  const d = new Date(tsRaw);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+
+const pickLatestSlotAverage = (arr) => {
+  if (!arr || arr.length === 0) return null;
+  const avg = arr.reduce((sum, v) => sum + v, 0) / arr.length;
+  return Number(avg.toFixed(1));
+};
 
 export const TrendChart24h = () => {
-  const [activeTab, setActiveTab] = useState('temp'); // 'temp' | 'rh' | 'both'
+  const [activeTab, setActiveTab] = useState('both'); // 'temp' | 'rh' | 'both'
   const [hoveredIndex, setHoveredIndex] = useState(null);
-  const [trendData, setTrendData] = useState([]);
+  const [slotData, setSlotData] = useState(() =>
+    SLOTS_4H.map((time) => ({
+      time,
+      tempRuang: null,
+      tempRak: null,
+      rhRuang: null,
+      rhRak: null,
+    }))
+  );
   const [isLoading, setIsLoading] = useState(true);
 
-  /**
-   * Mengambil riwayat sensor dan data terkini dari server backend
-   */
-  const fetchSensorHistory = async () => {
-    try {
-      // 1. Ambil catatan riwayat dari database
-      const historyList = await sensorService.getSensorHistory('', 200).catch(() => []);
-      
-      // 2. Ambil data kondisi terkini
-      const liveSensors = await sensorService.getDashboardSensors().catch(() => []);
-
-      const now = new Date();
-      const currentHour = now.getHours();
-      const currentSlotHour = Math.floor(currentHour / 3) * 3;
-      const currentSlotKey = `${String(currentSlotHour).padStart(2, '0')}:00`;
-
-      const hourMap = new Map();
-
-      // Kelompokkan data riwayat ke dalam slot 3 jam
-      if (Array.isArray(historyList)) {
-        historyList.forEach((item) => {
-          if (!item.recorded_at) return;
-          const d = new Date(item.recorded_at);
-          if (isNaN(d.getTime())) return;
-
-          const hourInt = d.getHours();
-          const slotHour = Math.floor(hourInt / 3) * 3;
-          const slotKey = `${String(slotHour).padStart(2, '0')}:00`;
-
-          const existing = hourMap.get(slotKey) || {
-            time: slotKey,
-            tempSum: 0,
-            tempCount: 0,
-            rhSum: 0,
-            rhCount: 0,
-          };
-
-          const val = Number(item.sensor_value) || 0;
-          const sType = (item.sensor?.sensor_type || '').toUpperCase();
-          const sName = (item.sensor?.sensor_name || '').toLowerCase();
-
-          if (val > 0) {
-            if (sType === 'TEMPERATURE' || sName.includes('suhu') || sName.includes('temp')) {
-              existing.tempSum += val;
-              existing.tempCount += 1;
-            } else if (sType === 'HUMIDITY' || sName.includes('kelembapan') || sName.includes('kelembaban') || sName.includes('rh')) {
-              existing.rhSum += val;
-              existing.rhCount += 1;
-            }
-          }
-
-          hourMap.set(slotKey, existing);
-        });
-      }
-
-      // Masukkan data sensor terkini ke slot jam saat ini
-      if (Array.isArray(liveSensors) && liveSensors.length > 0) {
-        const existing = hourMap.get(currentSlotKey) || {
-          time: currentSlotKey,
-          tempSum: 0,
-          tempCount: 0,
-          rhSum: 0,
-          rhCount: 0,
-        };
-
-        liveSensors.forEach((s) => {
-          const val = Number(s.current_value) || 0;
-          const sName = (s.sensor_name || '').toLowerCase();
-          const sCode = (s.sensor_code || '').toUpperCase();
-
-          if (val > 0) {
-            if (sCode.includes('SHU') || sName.includes('suhu')) {
-              existing.tempSum += val;
-              existing.tempCount += 1;
-            } else if (sCode.includes('HUM') || sName.includes('kelembapan') || sName.includes('kelembaban')) {
-              existing.rhSum += val;
-              existing.rhCount += 1;
-            }
-          }
-        });
-
-        hourMap.set(currentSlotKey, existing);
-      }
-
-      // Buat array 24 jam utuh berisi 8 titik slot waktu
-      const full24hData = SLOTS_3H.map((slotTime) => {
-        const slotHourInt = parseInt(slotTime.split(':')[0], 10);
-        const sample = hourMap.get(slotTime);
-        const isFuture = slotHourInt > currentSlotHour;
-
-        const hasData = Boolean(sample && (sample.tempCount > 0 || sample.rhCount > 0) && !isFuture);
-
-        const tempVal =
-          hasData && sample.tempCount > 0
-            ? Number((sample.tempSum / sample.tempCount).toFixed(1))
-            : null;
-
-        const rhVal =
-          hasData && sample.rhCount > 0
-            ? Number((sample.rhSum / sample.rhCount).toFixed(1))
-            : null;
-
-        return {
-          time: slotTime,
-          temp: tempVal,
-          rh: rhVal,
-          isActual: hasData,
-          isFuture: isFuture,
-        };
-      });
-
-      setTrendData(full24hData);
-    } catch (error) {
-      console.warn('Gagal memuat catatan grafik 24 jam:', error);
-      setTrendData([]);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchSensorHistory();
+    let isMounted = true;
 
-    // Perbarui grafik otomatis setiap 10 detik
-    const timer = setInterval(() => {
-      fetchSensorHistory();
-    }, 10000);
+    const loadChartData = async () => {
+      try {
+        const dashboardSensors = await sensorService.getDashboardSensors().catch(() => []);
+        const sensorList = Array.isArray(dashboardSensors) ? dashboardSensors : [];
 
-    return () => clearInterval(timer);
+        // Identifikasi keempat sensor target (Ruang & Rak untuk Suhu dan Kelembapan)
+        const sTempRuang =
+          sensorList.find((s) => matchSensorItem(s, ['SHU-01', 'TEMP-01'], ['suhu ruang'])) ||
+          { sensor_code: 'SHU-01' };
+        const sTempRak =
+          sensorList.find((s) => matchSensorItem(s, ['SHU-02', 'TEMP-02'], ['suhu rak'])) ||
+          { sensor_code: 'SHU-02' };
+        const sRhRuang =
+          sensorList.find((s) =>
+            matchSensorItem(s, ['HUM-01'], ['kelembapan ruang', 'kelembaban ruang'])
+          ) || { sensor_code: 'HUM-01' };
+        const sRhRak =
+          sensorList.find((s) =>
+            matchSensorItem(s, ['HUM-02'], ['kelembapan rak', 'kelembaban rak'])
+          ) || { sensor_code: 'HUM-02' };
+
+        const targetMap = [
+          { key: 'tempRuang', sensor: sTempRuang, code: sTempRuang.sensor_code || sTempRuang.id || 'SHU-01' },
+          { key: 'tempRak', sensor: sTempRak, code: sTempRak.sensor_code || sTempRak.id || 'SHU-02' },
+          { key: 'rhRuang', sensor: sRhRuang, code: sRhRuang.sensor_code || sRhRuang.id || 'HUM-01' },
+          { key: 'rhRak', sensor: sRhRak, code: sRhRak.sensor_code || sRhRak.id || 'HUM-02' },
+        ];
+
+        const historyResults = await Promise.allSettled(
+          targetMap.map((t) => sensorService.getSensorHistory(t.code, 150))
+        );
+
+        if (!isMounted) return;
+
+        const now = new Date();
+        const todayStr = now.toDateString();
+        const currentHour = now.getHours();
+        const currentSlotHour = Math.floor(currentHour / 4) * 4;
+
+        // Kelompokkan riwayat ke dalam slot 4 jam (00:00, 04:00, ..., 20:00)
+        const bucketsToday = {};
+        const bucketsFallback = {};
+        SLOTS_4H.forEach((slot) => {
+          bucketsToday[slot] = { tempRuang: [], tempRak: [], rhRuang: [], rhRak: [] };
+          bucketsFallback[slot] = { tempRuang: [], tempRak: [], rhRuang: [], rhRak: [] };
+        });
+
+        let hasTodayPoints = false;
+
+        historyResults.forEach((res, idx) => {
+          if (res.status !== 'fulfilled' || !Array.isArray(res.value)) return;
+          const seriesKey = targetMap[idx].key;
+
+          res.value.forEach((row) => {
+            const val = parseSensorNumber(row?.sensor_value ?? row?.value ?? row?.latest_value);
+            if (val === null) return;
+
+            const dt = parseHistoryTimestamp(row);
+            if (!dt) return;
+
+            const slotHour = Math.floor(dt.getHours() / 4) * 4;
+            const slotStr = `${String(slotHour).padStart(2, '0')}:00`;
+            if (!bucketsFallback[slotStr]) return;
+
+            // Simpan ke bucket fallback (rentang 24 jam terakhir jika data hari ini belum ada)
+            const diffMs = now.getTime() - dt.getTime();
+            if (diffMs >= 0 && diffMs <= 24 * 60 * 60 * 1000) {
+              bucketsFallback[slotStr][seriesKey].push(val);
+            }
+
+            if (dt.toDateString() === todayStr) {
+              bucketsToday[slotStr][seriesKey].push(val);
+              hasTodayPoints = true;
+            }
+          });
+        });
+
+        const activeBuckets = hasTodayPoints ? bucketsToday : bucketsFallback;
+
+        // Pastikan slot jam berjalan juga mencerminkan nilai live sensor online terbaru
+        const currentSlotStr = `${String(currentSlotHour).padStart(2, '0')}:00`;
+        targetMap.forEach(({ key, sensor }) => {
+          const isOnline = String(sensor?.status || '').toUpperCase() !== 'OFFLINE';
+          const liveVal = parseSensorNumber(sensor?.latest_value ?? sensor?.last_value ?? sensor?.value);
+          if (isOnline && liveVal !== null && activeBuckets[currentSlotStr]) {
+            if (activeBuckets[currentSlotStr][key].length === 0) {
+              activeBuckets[currentSlotStr][key].push(liveVal);
+            }
+          }
+        });
+
+        const built = SLOTS_4H.map((time) => ({
+          time,
+          tempRuang: pickLatestSlotAverage(activeBuckets[time].tempRuang),
+          tempRak: pickLatestSlotAverage(activeBuckets[time].tempRak),
+          rhRuang: pickLatestSlotAverage(activeBuckets[time].rhRuang),
+          rhRak: pickLatestSlotAverage(activeBuckets[time].rhRak),
+        }));
+
+        setSlotData(built);
+      } catch (err) {
+        console.warn('Gagal memuat data Grafik Tren Lingkungan 24 Jam:', err);
+      } finally {
+        if (isMounted) setIsLoading(false);
+      }
+    };
+
+    loadChartData();
+    const interval = setInterval(loadChartData, 30000);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
   }, []);
 
-  const activeTrendData = trendData;
-  const actualPoints = activeTrendData.filter((d) => d.isActual && d.temp !== null && d.rh !== null);
+  const visibleSeries = useMemo(() => {
+    if (activeTab === 'temp') return SERIES_CONFIG.filter((s) => s.group === 'temp');
+    if (activeTab === 'rh') return SERIES_CONFIG.filter((s) => s.group === 'rh');
+    return SERIES_CONFIG;
+  }, [activeTab]);
 
-  // Perhitungan statistik Min, Rata-rata, dan Max
-  const tempValues = actualPoints.map((d) => d.temp);
-  const tempMin = tempValues.length > 0 ? Math.min(...tempValues).toFixed(1) : '--';
-  const tempMax = tempValues.length > 0 ? Math.max(...tempValues).toFixed(1) : '--';
-  const tempAvg = tempValues.length > 0 ? (tempValues.reduce((a, b) => a + b, 0) / tempValues.length).toFixed(1) : '--';
+  // Dimensi SVG diperbesar & diperpanjang agar proporsional di lebar penuh Dashboard
+  const svgWidth = 1120;
+  const svgHeight = 350;
+  const pad = { top: 18, right: 28, bottom: 38, left: 46 };
+  const plotW = svgWidth - pad.left - pad.right;
+  const plotH = svgHeight - pad.top - pad.bottom;
 
-  const rhValues = actualPoints.map((d) => d.rh);
-  const rhMin = rhValues.length > 0 ? Math.min(...rhValues).toFixed(1) : '--';
-  const rhMax = rhValues.length > 0 ? Math.max(...rhValues).toFixed(1) : '--';
-  const rhAvg = rhValues.length > 0 ? (rhValues.reduce((a, b) => a + b, 0) / rhValues.length).toFixed(1) : '--';
+  const yTicks = activeTab === 'temp' ? [0, 10, 20, 30, 40, 50] : [0, 20, 40, 60, 80, 100];
+  const minY = 0;
+  const maxY = yTicks[yTicks.length - 1];
 
-  // Dimensi Kanvas SVG
-  const width = 800;
-  const height = 220;
-  const padding = { top: 20, right: 30, bottom: 35, left: 40 };
-  const graphWidth = width - padding.left - padding.right;
-  const graphHeight = height - padding.top - padding.bottom;
+  const getX = (index) =>
+    pad.left + (index / Math.max(SLOTS_4H.length - 1, 1)) * plotW;
 
-  // Skala sumbu Y untuk Suhu (15°C - 35°C) & Kelembapan (30% - 90%)
-  const getTempY = (val) => graphHeight - (((val ?? 25) - 15) / (35 - 15)) * graphHeight + padding.top;
-  const getRhY = (val) => graphHeight - (((val ?? 60) - 30) / (90 - 30)) * graphHeight + padding.top;
-  const getX = (index) => (index / Math.max(activeTrendData.length - 1, 1)) * graphWidth + padding.left;
+  const getY = (val) => {
+    const clamped = Math.max(minY, Math.min(maxY, val));
+    return pad.top + plotH - ((clamped - minY) / (maxY - minY)) * plotH;
+  };
 
-  const actualDataWithIndices = activeTrendData
-    .map((d, index) => ({ ...d, index }))
-    .filter((d) => d.isActual && d.temp !== null);
+  const buildSeriesGeometry = (seriesKey) => {
+    const pts = [];
+    slotData.forEach((d, idx) => {
+      const val = d[seriesKey];
+      if (val !== null && val !== undefined) {
+        pts.push({ idx, x: getX(idx), y: getY(val), val });
+      }
+    });
 
-  const createPath = (key, getYFn) => {
-    if (actualDataWithIndices.length === 0) return '';
-    return actualDataWithIndices
-      .map((d, i) => `${i === 0 ? 'M' : 'L'} ${getX(d.index)} ${getYFn(d[key])}`)
+    if (pts.length === 0) return { pts, linePath: '', areaPath: '' };
+
+    const linePath = pts
+      .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
       .join(' ');
+
+    const baselineY = pad.top + plotH;
+    const areaPath =
+      pts.length >= 2
+        ? `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${baselineY} L ${pts[0].x.toFixed(1)} ${baselineY} Z`
+        : '';
+
+    return { pts, linePath, areaPath };
   };
 
-  const createAreaPath = (key, getYFn) => {
-    if (actualDataWithIndices.length < 2) return '';
-    const linePath = createPath(key, getYFn);
-    const firstX = getX(actualDataWithIndices[0].index);
-    const lastX = getX(actualDataWithIndices[actualDataWithIndices.length - 1].index);
-    const bottomY = height - padding.bottom;
-    return `${linePath} L ${lastX} ${bottomY} L ${firstX} ${bottomY} Z`;
-  };
+  const hasAnyData = useMemo(
+    () =>
+      slotData.some((slot) =>
+        visibleSeries.some((s) => slot[s.key] !== null && slot[s.key] !== undefined)
+      ),
+    [slotData, visibleSeries]
+  );
+
+  const tabOptions = [
+    { id: 'temp', label: 'Suhu (°C)', activeText: 'text-indigo-600 dark:text-indigo-400' },
+    { id: 'rh', label: 'Kelembapan (%)', activeText: 'text-cyan-600 dark:text-cyan-400' },
+    { id: 'both', label: 'Gabungan', activeText: 'text-emerald-500 dark:text-emerald-400' },
+  ];
 
   return (
-    <div className="h-full p-4 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
-      {/* Header Grafik & Tombol Pemilihan Tampilan */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4">
+    <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col w-full">
+      {/* Header Judul & Selector Tab */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
-          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-            Perubahan Suhu & Kelembapan 24 Jam
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
+            Grafik Tren Lingkungan 24 Jam
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Melihat perubahan kondisi ruang server selama 24 jam terakhir.
+            Grafik dinamika suhu dan kelembapan relatif selama 24 jam terakhir.
           </p>
         </div>
 
-        {/* Tombol Tab Pilihan Parameter */}
-        <div className="w-full sm:w-auto grid grid-cols-3 sm:flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl flex-shrink-0">
-          <button
-            type="button"
-            onClick={() => setActiveTab('temp')}
-            className={`w-full sm:w-auto px-2 sm:px-3.5 py-1.5 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all text-center whitespace-nowrap cursor-pointer ${
-              activeTab === 'temp'
-                ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-            }`}
-          >
-            Suhu (°C)
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('rh')}
-            className={`w-full sm:w-auto px-2 sm:px-3.5 py-1.5 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all text-center whitespace-nowrap cursor-pointer ${
-              activeTab === 'rh'
-                ? 'bg-white dark:bg-slate-900 text-sky-600 dark:text-sky-400 shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-            }`}
-          >
-            Kelembapan (%)
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('both')}
-            className={`w-full sm:w-auto px-2 sm:px-3.5 py-1.5 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition-all text-center whitespace-nowrap cursor-pointer ${
-              activeTab === 'both'
-                ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-            }`}
-          >
-            Gabungan
-          </button>
+        {/* Toggle Tab Gaya Pill */}
+        <div className="inline-flex items-center p-1 rounded-xl bg-slate-100/90 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 self-start sm:self-auto">
+          {tabOptions.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  isActive
+                    ? `bg-white dark:bg-slate-900 ${tab.activeText} shadow-xs`
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Ringkasan Angka Statistik (Terendah, Rata-rata, Tertinggi) */}
-      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-3 mb-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-800/60 text-xs">
-        {/* Kolom Suhu */}
-        <div className="text-center sm:text-left">
-          <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-medium truncate">Suhu Terendah</span>
-          <span className="font-extrabold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">
-            {tempMin !== '--' ? `${tempMin} °C` : '--'}
-          </span>
-        </div>
-        <div className="text-center sm:text-left">
-          <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-medium truncate">Suhu Rata-rata</span>
-          <span className="font-extrabold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">
-            {tempAvg !== '--' ? `${tempAvg} °C` : '--'}
-          </span>
-        </div>
-        <div className="text-center sm:text-left sm:border-r border-slate-200 dark:border-slate-700/60 sm:pr-3">
-          <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-medium truncate">Suhu Tertinggi</span>
-          <span className="font-extrabold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">
-            {tempMax !== '--' ? `${tempMax} °C` : '--'}
-          </span>
-        </div>
-
-        {/* Kolom Kelembapan */}
-        <div className="text-center sm:text-left sm:pl-1">
-          <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-medium truncate">Kelembapan Min</span>
-          <span className="font-extrabold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">
-            {rhMin !== '--' ? `${rhMin} %` : '--'}
-          </span>
-        </div>
-        <div className="text-center sm:text-left">
-          <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-medium truncate">Kelembapan Rata-rata</span>
-          <span className="font-extrabold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">
-            {rhAvg !== '--' ? `${rhAvg} %` : '--'}
-          </span>
-        </div>
-        <div className="text-center sm:text-left">
-          <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-medium truncate">Kelembapan Max</span>
-          <span className="font-extrabold text-slate-900 dark:text-slate-100 text-xs sm:text-sm">
-            {rhMax !== '--' ? `${rhMax} %` : '--'}
-          </span>
-        </div>
-      </div>
-
-      {/* Gambar Garis Grafik SVG */}
-      <div className="relative w-full overflow-hidden">
+      {/* Area Grafik SVG */}
+      <div className="relative w-full min-h-[300px] sm:min-h-[340px]">
         {isLoading ? (
-          <div className="py-12 text-center text-slate-400 font-mono text-xs">
-            Memuat grafik riwayat suhu dan kelembapan...
-          </div>
-        ) : actualPoints.length === 0 ? (
-          <div className="py-12 text-center text-slate-400 dark:text-slate-500 font-mono text-xs">
-            Belum ada catatan grafik terkini...
+          <div className="h-[320px] flex items-center justify-center text-xs text-slate-400 font-mono">
+            Memuat grafik tren lingkungan 24 jam...
           </div>
         ) : (
-          <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto overflow-visible select-none">
+          <svg
+            viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+            className="w-full h-auto overflow-visible select-none"
+            role="img"
+            aria-label="Grafik Tren Lingkungan 24 Jam"
+          >
             <defs>
-              <linearGradient id="tempGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#6366f1" stopOpacity="0.35" />
-                <stop offset="100%" stopColor="#6366f1" stopOpacity="0.0" />
+              <linearGradient id="gradTempRuang" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#4F6DF5" stopOpacity="0.22" />
+                <stop offset="100%" stopColor="#4F6DF5" stopOpacity="0.01" />
               </linearGradient>
-              <linearGradient id="rhGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#0284c7" stopOpacity="0.3" />
-                <stop offset="100%" stopColor="#0284c7" stopOpacity="0.0" />
+              <linearGradient id="gradTempRak" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#22C58A" stopOpacity="0.14" />
+                <stop offset="100%" stopColor="#22C58A" stopOpacity="0.0" />
+              </linearGradient>
+              <linearGradient id="gradRhRuang" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#F87171" stopOpacity="0.08" />
+                <stop offset="100%" stopColor="#F87171" stopOpacity="0.0" />
+              </linearGradient>
+              <linearGradient id="gradRhRak" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#64748B" stopOpacity="0.16" />
+                <stop offset="100%" stopColor="#64748B" stopOpacity="0.02" />
               </linearGradient>
             </defs>
 
-            {/* Garis Bantu Horizontal (Grid lines) */}
-            {[0, 1, 2, 3].map((i) => {
-              const y = padding.top + (i * graphHeight) / 3;
+            {/* Garis Grid Horizontal & Label Sumbu Y */}
+            {yTicks.map((tickVal) => {
+              const y = getY(tickVal);
+              const isBaseline = tickVal === 0;
               return (
-                <line
-                  key={i}
-                  x1={padding.left}
-                  y1={y}
-                  x2={width - padding.right}
-                  y2={y}
-                  className="stroke-slate-200 dark:stroke-slate-800"
-                  strokeDasharray="4 4"
-                  strokeWidth="1"
-                />
+                <g key={tickVal}>
+                  <line
+                    x1={pad.left}
+                    y1={y}
+                    x2={svgWidth - pad.right}
+                    y2={y}
+                    className={
+                      isBaseline
+                        ? 'stroke-slate-300 dark:stroke-slate-700'
+                        : 'stroke-slate-200 dark:stroke-slate-800'
+                    }
+                    strokeWidth="1"
+                    strokeDasharray={isBaseline ? undefined : '3 3'}
+                  />
+                  <text
+                    x={pad.left - 12}
+                    y={y + 4}
+                    textAnchor="end"
+                    className="fill-slate-500 dark:fill-slate-400 text-[12px] font-medium"
+                  >
+                    {tickVal}
+                  </text>
+                </g>
               );
             })}
 
-            {/* Area Garis Suhu (Ungu) */}
-            {(activeTab === 'temp' || activeTab === 'both') && (
-              <>
-                {actualDataWithIndices.length >= 2 && (
-                  <path d={createAreaPath('temp', getTempY)} fill="url(#tempGradient)" />
-                )}
-                {actualDataWithIndices.length >= 2 && (
-                  <path
-                    d={createPath('temp', getTempY)}
-                    fill="none"
-                    stroke="#6366f1"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                )}
-              </>
-            )}
-
-            {/* Area Garis Kelembapan (Biru) */}
-            {(activeTab === 'rh' || activeTab === 'both') && (
-              <>
-                {actualDataWithIndices.length >= 2 && (
-                  <path d={createAreaPath('rh', getRhY)} fill="url(#rhGradient)" />
-                )}
-                {actualDataWithIndices.length >= 2 && (
-                  <path
-                    d={createPath('rh', getRhY)}
-                    fill="none"
-                    stroke="#0284c7"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                )}
-              </>
-            )}
-
-            {/* Titik Koordinat Interaktif */}
-            {activeTrendData.map((d, i) => {
-              const x = getX(i);
-              const isHovered = hoveredIndex === i;
-              const hasData = d.isActual && d.temp !== null;
-
+            {/* Garis Grid Vertikal untuk Setiap Interval 4 Jam */}
+            {SLOTS_4H.map((slot, idx) => {
+              const x = getX(idx);
               return (
-                <g key={i} onMouseEnter={() => hasData && setHoveredIndex(i)} onMouseLeave={() => setHoveredIndex(null)}>
-                  {/* Garis tegak penunjuk saat kursor diarahkan */}
-                  {isHovered && hasData && (
-                    <line
-                      x1={x}
-                      y1={padding.top}
-                      x2={x}
-                      y2={height - padding.bottom}
-                      className="stroke-indigo-500 dark:stroke-indigo-400"
-                      strokeWidth="1.5"
-                      strokeDasharray="2 2"
-                    />
-                  )}
-
-                  {/* Lingkaran titik Suhu */}
-                  {hasData && (activeTab === 'temp' || activeTab === 'both') && (
-                    <g>
-                      <circle
-                        cx={x}
-                        cy={getTempY(d.temp)}
-                        r={isHovered ? '6' : '4'}
-                        className="fill-indigo-600 stroke-white dark:stroke-slate-900 transition-all duration-150 cursor-pointer"
-                        strokeWidth="2"
-                      />
-                    </g>
-                  )}
-
-                  {/* Lingkaran titik Kelembapan */}
-                  {hasData && (activeTab === 'rh' || activeTab === 'both') && (
-                    <g>
-                      <circle
-                        cx={x}
-                        cy={getRhY(d.rh)}
-                        r={isHovered ? '6' : '4'}
-                        className="fill-sky-500 stroke-white dark:stroke-slate-900 transition-all duration-150 cursor-pointer"
-                        strokeWidth="2"
-                      />
-                    </g>
-                  )}
-
-                  {/* Label Jam di Bawah Garis (00:00 - 21:00) */}
+                <g key={slot}>
+                  <line
+                    x1={x}
+                    y1={pad.top}
+                    x2={x}
+                    y2={pad.top + plotH}
+                    className="stroke-slate-200/80 dark:stroke-slate-800"
+                    strokeWidth="1"
+                    strokeDasharray="3 3"
+                  />
                   <text
                     x={x}
-                    y={height - 8}
+                    y={svgHeight - 8}
                     textAnchor="middle"
-                    className={`text-[10px] font-mono font-semibold transition-colors ${
-                      hasData
-                        ? 'fill-slate-900 dark:fill-slate-100 font-bold'
-                        : d.isFuture
-                        ? 'fill-slate-300 dark:fill-slate-700 opacity-40'
-                        : 'fill-slate-400 dark:fill-slate-600 opacity-60'
-                    }`}
+                    className="fill-slate-500 dark:fill-slate-400 text-[12px] font-medium"
                   >
-                    {d.time}
+                    {slot}
                   </text>
                 </g>
+              );
+            })}
+
+            {/* Garis Panduan Hover Vertikal */}
+            {hoveredIndex !== null && (
+              <line
+                x1={getX(hoveredIndex)}
+                y1={pad.top}
+                x2={getX(hoveredIndex)}
+                y2={pad.top + plotH}
+                className="stroke-slate-400 dark:stroke-slate-500"
+                strokeWidth="1.25"
+                strokeDasharray="3 3"
+              />
+            )}
+
+            {/* Layer Area Fill & Path Garis untuk Keempat Seri */}
+            {visibleSeries.map((series) => {
+              const { areaPath, linePath } = buildSeriesGeometry(series.key);
+              return (
+                <g key={series.key}>
+                  {areaPath && <path d={areaPath} fill={`url(#${series.gradientId})`} />}
+                  {linePath && (
+                    <path
+                      d={linePath}
+                      fill="none"
+                      stroke={series.color}
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  )}
+                </g>
+              );
+            })}
+
+            {/* Titik Lingkaran Berisi Putih (Sesuai Referensi Figma) */}
+            {visibleSeries.map((series) => {
+              const { pts } = buildSeriesGeometry(series.key);
+              return pts.map((p) => {
+                const isHovered = hoveredIndex === p.idx;
+                return (
+                  <circle
+                    key={`${series.key}-${p.idx}`}
+                    cx={p.x}
+                    cy={p.y}
+                    r={isHovered ? 6 : 4}
+                    stroke={series.color}
+                    strokeWidth="2.2"
+                    className="fill-white dark:fill-slate-900 transition-all duration-150 pointer-events-none"
+                  />
+                );
+              });
+            })}
+
+            {/* Zona Hover Tak Terlihat per Kolom Slot 4 Jam */}
+            {SLOTS_4H.map((slot, idx) => {
+              const xCenter = getX(idx);
+              const colWidth = plotW / Math.max(SLOTS_4H.length - 1, 1);
+              return (
+                <rect
+                  key={`hover-${slot}`}
+                  x={Math.max(pad.left - 16, xCenter - colWidth / 2)}
+                  y={pad.top}
+                  width={colWidth}
+                  height={plotH}
+                  fill="transparent"
+                  className="cursor-pointer"
+                  onMouseEnter={() => setHoveredIndex(idx)}
+                  onMouseLeave={() => setHoveredIndex(null)}
+                />
               );
             })}
           </svg>
         )}
 
-        {/* Pop-up Keterangan saat Kursor Diarahkan ke Titik Data */}
-        {hoveredIndex !== null && activeTrendData[hoveredIndex] && activeTrendData[hoveredIndex].isActual && (
-          <div
-            className="absolute top-2 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-lg bg-slate-900/90 dark:bg-slate-800/95 text-white text-xs shadow-lg backdrop-blur-md border border-slate-700 pointer-events-none flex items-center gap-3 transition-opacity"
-          >
-            <span className="font-mono text-slate-400">Pukul {activeTrendData[hoveredIndex].time}</span>
-            {activeTrendData[hoveredIndex].temp !== null && (
-              <span className="font-bold text-indigo-400">Suhu: {activeTrendData[hoveredIndex].temp} °C</span>
-            )}
-            {activeTrendData[hoveredIndex].rh !== null && (
-              <span className="font-bold text-sky-400">Kelembapan: {activeTrendData[hoveredIndex].rh} %</span>
-            )}
+        {/* Pesan Jika Belum Ada Data Telemetri 24 Jam */}
+        {!isLoading && !hasAnyData && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <span className="px-3.5 py-2 rounded-lg bg-slate-50/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
+              Belum ada rekaman data suhu atau kelembapan pada rentang 24 jam terakhir.
+            </span>
           </div>
         )}
+
+        {/* Tooltip Melayang Interaktif saat Hover */}
+        {hoveredIndex !== null && slotData[hoveredIndex] && (
+          <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-xl bg-slate-900/95 text-white text-xs shadow-lg border border-slate-700 pointer-events-none flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="font-mono font-semibold text-slate-300">
+              Pukul {slotData[hoveredIndex].time}
+            </span>
+            {visibleSeries.map((s) => {
+              const val = slotData[hoveredIndex][s.key];
+              if (val === null || val === undefined) return null;
+              return (
+                <span key={s.key} className="inline-flex items-center gap-1.5 font-semibold">
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: s.color }}
+                  />
+                  <span className="text-slate-300 font-normal">{s.label}:</span>
+                  <span>
+                    {val} {s.unit}
+                  </span>
+                </span>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Legenda Bawah Terpusat */}
+      <div className="mt-4 pt-2 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+        {visibleSeries.map((series) => (
+          <div key={series.key} className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 font-medium">
+            <svg width="20" height="12" viewBox="0 0 20 12" className="shrink-0" aria-hidden="true">
+              <line x1="1" y1="6" x2="19" y2="6" stroke={series.color} strokeWidth="2" strokeLinecap="round" />
+              <circle
+                cx="10"
+                cy="6"
+                r="3.2"
+                stroke={series.color}
+                strokeWidth="2"
+                className="fill-white dark:fill-slate-900"
+              />
+            </svg>
+            <span>{series.label}</span>
+          </div>
+        ))}
       </div>
     </div>
   );
