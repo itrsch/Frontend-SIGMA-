@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { subscribePageResume } from '../utils/pageResume';
 
 export function usePageResume(callback) {
-  useEffect(() => subscribePageResume(callback), [callback]);
+  const refresh = useEffectEvent(callback);
+  useEffect(() => subscribePageResume(() => refresh()), []);
 }
