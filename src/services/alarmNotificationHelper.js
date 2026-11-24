@@ -2,41 +2,109 @@
  * @file alarmNotificationHelper.js
  * @description Helper terpadu untuk penanganan alarm kritis lintas tab peramban:
  * 1. Web Notifications API (Notifikasi Desktop Windows OS)
- * 2. Web Audio API (Sirine Audio Alarm Industri Sintetis, tanpa file mp3 eksternal)
+ * 2. Audio sirene berulang dari berkas MP3
  * 3. Tab Title Flashing (Kedip Judul Tab saat tab di latar belakang / tidak aktif)
  * 4. BroadcastChannel (Koordinasi antar-tab agar tidak menduplikasi suara & notifikasi)
  */
 
-let audioCtx = null;
-let sirenOscillator = null;
-let sirenInterval = null;
-let sirenAutoStopTimer = null;
+import { createAlarmSiren } from '../utils/alarmSiren';
+import sirenAudioUrl from '../assets/sounds/alarm-siren.mp3';
+
+let sirenAudio = null;
+let pendingPlayback = null;
+let playbackBlocked = false;
 let titleFlashInterval = null;
 let originalDocumentTitle = document.title || 'SIGMA - Sistem Monitoring Server';
-let isSirenPlaying = false;
+const sirenOwner = globalThis.crypto.randomUUID();
+const leaseKey = 'sigma_siren_owner';
+const ackKey = (id) => `sigma_assigned_alarm:${id}`;
+const acknowledged = new Set();
+const ticketAlarms = new Map();
+export const TICKET_HANDLED_EVENT = 'sigma:ticket-handled';
+export const ALARM_ACKNOWLEDGED_EVENT = 'sigma:alarm-acknowledged';
 
-// BroadcastChannel untuk sinkronisasi antar tab SIGMA
-let alarmChannel = null;
-try {
-  if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
-    alarmChannel = new BroadcastChannel('sigma_critical_alarms');
-  }
-} catch (e) {
-  console.warn('[ALARM NOTIF] BroadcastChannel not supported:', e);
+export function isAlarmAcknowledged(id) {
+  if (acknowledged.has(String(id))) return true;
+  try { return localStorage.getItem(ackKey(id)) !== null; } catch { return false; }
 }
 
-// Inisialisasi Audio Context jika didukung
-function getAudioContext() {
-  if (typeof window === 'undefined') return null;
-  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass) return null;
-  if (!audioCtx) {
-    audioCtx = new AudioContextClass();
+function acquireSiren() {
+  if (playbackBlocked) return false;
+  try {
+    const lease = JSON.parse(localStorage.getItem(leaseKey) || 'null');
+    if (lease && lease.expires > Date.now() && lease.owner !== sirenOwner) return false;
+    localStorage.setItem(leaseKey, JSON.stringify({ owner: sirenOwner, expires: Date.now() + 3000 }));
+  } catch { /* Audio remains available without browser storage. */ }
+  return true;
+}
+
+function releaseSiren() {
+  try {
+    const lease = JSON.parse(localStorage.getItem(leaseKey) || 'null');
+    if (lease?.owner === sirenOwner) localStorage.removeItem(leaseKey);
+  } catch { /* Storage is optional. */ }
+}
+
+function playSirenAudio() {
+  if (!sirenAudio) {
+    sirenAudio = new Audio(sirenAudioUrl);
+    sirenAudio.loop = true;
   }
-  if (audioCtx.state === 'suspended') {
-    audioCtx.resume().catch(() => {});
-  }
-  return audioCtx;
+  if (pendingPlayback || !sirenAudio.paused) return;
+  const playback = sirenAudio.play();
+  pendingPlayback = playback;
+  playback.catch(() => {
+    if (pendingPlayback !== playback) return;
+    playbackBlocked = true;
+    releaseSiren();
+  }).finally(() => {
+    if (pendingPlayback === playback) pendingPlayback = null;
+  });
+}
+
+function pauseSirenAudio() {
+  pendingPlayback = null;
+  if (!sirenAudio) return;
+  sirenAudio.pause();
+  sirenAudio.currentTime = 0;
+}
+
+let alarmChannel = null;
+try { alarmChannel = new BroadcastChannel('sigma_critical_alarms'); } catch { /* Storage events remain available. */ }
+
+const siren = createAlarmSiren({
+  onChange: (id) => {
+    if (!id) stopTabTitleFlashing();
+  },
+  acquire: acquireSiren,
+  release: releaseSiren,
+  isAcknowledged: isAlarmAcknowledged,
+  exclusive: (run) => navigator.locks
+    ? navigator.locks.request('sigma_siren_tick', { ifAvailable: true }, (lock) => { if (lock) run(); }).catch(() => {})
+    : run(),
+  play: playSirenAudio,
+  pause: pauseSirenAudio,
+});
+
+function receiveAcknowledgement(id) {
+  acknowledged.add(String(id));
+  siren.acknowledge(id);
+  window.dispatchEvent(new CustomEvent(ALARM_ACKNOWLEDGED_EVENT, { detail: { id: String(id) } }));
+}
+
+// Call only after the authorized backend acknowledgement succeeds.
+export function acknowledgeAlarmSiren(id) {
+  try { localStorage.setItem(ackKey(id), String(Date.now())); } catch { /* Broadcast still works. */ }
+  receiveAcknowledgement(id);
+  alarmChannel?.postMessage({ type: 'ALARM_ACKNOWLEDGED', id: String(id) });
+}
+
+// Assignment/work/resolution also silence their exact incident, never another alarm.
+export function acknowledgeAssignedTicket(ticketId, alarmId) {
+  const knownId = alarmId && alarmId !== '00000000-0000-0000-0000-000000000000'
+    ? String(alarmId) : ticketAlarms.get(String(ticketId));
+  if (knownId) acknowledgeAlarmSiren(knownId);
+  window.dispatchEvent(new CustomEvent(TICKET_HANDLED_EVENT, { detail: { ticketId: String(ticketId) } }));
 }
 
 /**
@@ -97,8 +165,7 @@ export function showDesktopAlarmNotification({ title, message, sensorName, value
     notification.onclick = () => {
       window.focus();
       notification.close();
-      stopIndustrialAlarmSiren();
-      stopTabTitleFlashing();
+      // Opening a desktop notification does not acknowledge the alarm.
     };
   } catch (err) {
     console.warn('[ALARM NOTIF] Gagal menampilkan notifikasi desktop:', err);
@@ -106,86 +173,16 @@ export function showDesktopAlarmNotification({ title, message, sensorName, value
 }
 
 /**
- * Memainkan suara sirine alarm industri sintetis menggunakan Web Audio API
- * Menghasilkan nada bergantian (880 Hz -> 587 Hz) yang khas sistem monitoring server.
+ * Memainkan rekaman sirene secara berulang selama alarm perlu dibunyikan.
  */
-export function playIndustrialAlarmSiren(durationMs = 15000) {
-  if (isSirenPlaying) return;
-
-  const ctx = getAudioContext();
-  if (!ctx) return;
-
-  try {
-    isSirenPlaying = true;
-    let highTone = true;
-
-    if (sirenAutoStopTimer) {
-      clearTimeout(sirenAutoStopTimer);
-    }
-    // Batas aman: sirine otomatis berhenti setelah durationMs (default 15 detik) jika tidak ditutup manual
-    sirenAutoStopTimer = setTimeout(() => {
-      stopIndustrialAlarmSiren();
-    }, durationMs);
-
-    const playTone = () => {
-      if (!isSirenPlaying) return;
-
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'sawtooth';
-      // Frekuensi A5 (880Hz) dan D5 (587Hz)
-      osc.frequency.setValueAtTime(highTone ? 880 : 587, ctx.currentTime);
-
-      gain.gain.setValueAtTime(0.001, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + 0.05);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.42);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(ctx.currentTime);
-      osc.stop(ctx.currentTime + 0.45);
-
-      highTone = !highTone;
-    };
-
-    playTone();
-    sirenInterval = setInterval(playTone, 500);
-
-    // Kirim sinyal ke tab lain
-    if (alarmChannel) {
-      alarmChannel.postMessage({ type: 'SIREN_STARTED' });
-    }
-  } catch (err) {
-    console.warn('[ALARM NOTIF] Audio autoplay policy prevented playing siren:', err);
-  }
+export function playIndustrialAlarmSiren(alarmId, ticketId) {
+  if (alarmId && ticketId) ticketAlarms.set(String(ticketId), String(alarmId));
+  siren.setAlarm(alarmId);
 }
 
-/**
- * Menghentikan suara sirine alarm
- */
+// Stop this document only; it must not silence another tab's pending alarm.
 export function stopIndustrialAlarmSiren() {
-  isSirenPlaying = false;
-  if (sirenAutoStopTimer) {
-    clearTimeout(sirenAutoStopTimer);
-    sirenAutoStopTimer = null;
-  }
-  if (sirenInterval) {
-    clearInterval(sirenInterval);
-    sirenInterval = null;
-  }
-  if (sirenOscillator) {
-    try {
-      sirenOscillator.stop();
-    } catch {
-      /* Abaikan jika oscillator telah berhenti sebelumnya */
-    }
-    sirenOscillator = null;
-  }
-  if (alarmChannel) {
-    alarmChannel.postMessage({ type: 'SIREN_STOPPED' });
-  }
+  siren.stop();
 }
 
 /**
@@ -219,31 +216,48 @@ export function stopTabTitleFlashing() {
   }
 }
 
-// Listener kembalinya fokus pada tab peramban
+// Keep browser listeners and audio timers bounded, including during Vite updates.
 if (typeof window !== 'undefined') {
-  window.addEventListener('focus', () => {
-    stopTabTitleFlashing();
-  });
-
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) {
-      stopTabTitleFlashing();
+  const focus = () => stopTabTitleFlashing();
+  const visibility = () => { if (!document.hidden) stopTabTitleFlashing(); };
+  const retryAudio = () => {
+    playbackBlocked = false;
+    void siren.retry();
+  };
+  const storage = (event) => {
+    if (event.key?.startsWith('sigma_assigned_alarm:') && event.newValue) {
+      receiveAcknowledgement(event.key.slice('sigma_assigned_alarm:'.length));
     }
-  });
-
-  // Sinkronisasi antar-tab
+    if (event.key === leaseKey && event.newValue) {
+      try {
+        if (JSON.parse(event.newValue).owner !== sirenOwner &&
+          localStorage.getItem(leaseKey) === event.newValue) pauseSirenAudio();
+      } catch { /* Invalid or unavailable lease. */ }
+    }
+  };
+  window.addEventListener('focus', focus);
+  document.addEventListener('visibilitychange', visibility);
+  window.addEventListener('pointerdown', retryAudio, { passive: true });
+  window.addEventListener('keydown', retryAudio);
+  window.addEventListener('pagehide', siren.stop);
+  window.addEventListener('storage', storage);
   if (alarmChannel) {
-    alarmChannel.onmessage = (event) => {
-      const data = event.data;
-      if (!data) return;
-      if (data.type === 'SIREN_STOPPED') {
-        isSirenPlaying = false;
-        if (sirenInterval) {
-          clearInterval(sirenInterval);
-          sirenInterval = null;
-        }
-      }
+    alarmChannel.onmessage = ({ data }) => {
+      if (data?.type === 'ALARM_ACKNOWLEDGED' && data.id) receiveAcknowledgement(data.id);
     };
+  }
+  if (import.meta.hot) {
+    import.meta.hot.dispose(() => {
+      siren.stop();
+      stopTabTitleFlashing();
+      alarmChannel?.close();
+      window.removeEventListener('focus', focus);
+      document.removeEventListener('visibilitychange', visibility);
+      window.removeEventListener('pointerdown', retryAudio);
+      window.removeEventListener('keydown', retryAudio);
+      window.removeEventListener('pagehide', siren.stop);
+      window.removeEventListener('storage', storage);
+    });
   }
 }
 
@@ -262,7 +276,7 @@ export function triggerCriticalAlarmEffects(alarm) {
   });
 
   // 2. Putar suara sirine
-  playIndustrialAlarmSiren();
+  playIndustrialAlarmSiren(alarm.id, alarm.ticket_id);
 
   // 3. Kedipkan judul tab jika tab sedang di latar belakang
   if (typeof document !== 'undefined' && document.hidden) {

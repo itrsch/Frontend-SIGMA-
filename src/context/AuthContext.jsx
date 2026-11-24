@@ -1,3 +1,4 @@
+import { stopIndustrialAlarmSiren, stopTabTitleFlashing } from '../services/alarmNotificationHelper';
 /* eslint-disable react-refresh/only-export-components */
 /**
  * @file AuthContext.jsx
@@ -12,8 +13,10 @@ import { createContext, useState, useEffect, useCallback } from 'react';
 import { authService } from '../services/authService';
 import { setUnauthorizedCallback } from '../services/apiClient';
 import { storage } from '../utils/storage';
+import { resetAlarmPresentation } from '../utils/alarmState';
 import { readSession } from '../utils/authSession';
 import { startSessionLifecycle } from '../utils/sessionLifecycle';
+import { notifyUnauthorized, sessionEndMessage } from '../utils/unauthorizedSession';
 import { ROLES, hasMenuPermission } from '../constants/permissions';
 
 export const AuthContext = createContext(null);
@@ -28,18 +31,31 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(null);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [sessionNotice, setSessionNotice] = useState('');
 
   /**
    * Fungsi Logout pengguna dari sistem.
    * Membersihkan storage lokal dan mengosongkan state token & user.
    */
   const clearSession = useCallback(() => {
+    stopIndustrialAlarmSiren();
+    stopTabTitleFlashing();
     storage.clearAll();
     setUser(null);
     setToken(null);
   }, []);
 
+  const handleUnauthorized = useCallback((details) => {
+    notifyUnauthorized(details, storage.getToken, ({ code }) => {
+      setSessionNotice(sessionEndMessage(code));
+      clearSession();
+    });
+  }, [clearSession]);
+
   const logout = useCallback(async () => {
+    stopIndustrialAlarmSiren();
+    stopTabTitleFlashing();
+    setSessionNotice('');
     const request = authService.logout();
     setUser(null);
     setToken(null);
@@ -48,7 +64,7 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     let active = true;
-    setUnauthorizedCallback(clearSession);
+    setUnauthorizedCallback(handleUnauthorized);
     const restore = async () => {
       const session = readSession(authService.getToken(), authService.getCurrentUser());
       if (!session) {
@@ -79,7 +95,7 @@ export const AuthProvider = ({ children }) => {
       active = false;
       setUnauthorizedCallback(null);
     };
-  }, [clearSession]);
+  }, [clearSession, handleUnauthorized]);
 
   useEffect(() => {
     if (!token || !user) return;
@@ -110,9 +126,9 @@ export const AuthProvider = ({ children }) => {
       token,
       send: authService.sendSessionEvent,
       isCurrent: () => storage.getToken() === token && Boolean(readSession(token, user)),
-      onUnauthorized: clearSession,
+      onUnauthorized: handleUnauthorized,
     });
-  }, [token, user, clearSession]);
+  }, [token, user, handleUnauthorized]);
 
   /**
    * Mengautentikasi pengguna menggunakan NIK Karyawan & Password via API Backend.
@@ -123,6 +139,8 @@ export const AuthProvider = ({ children }) => {
    */
   const login = async (nik, password) => {
     const response = await authService.login(nik, password);
+    resetAlarmPresentation(response.user);
+    setSessionNotice('');
     setToken(response.token);
     setUser(response.user);
     return response;
@@ -133,6 +151,8 @@ export const AuthProvider = ({ children }) => {
    */
   const loginAsGuest = useCallback(async () => {
     const response = await authService.login('guest', 'guest123');
+    resetAlarmPresentation(response.user);
+    setSessionNotice('');
     setToken(response.token);
     setUser(response.user);
   }, []);
@@ -167,6 +187,7 @@ export const AuthProvider = ({ children }) => {
   );
 
   const value = {
+    sessionNotice,
     user,
     role: user ? user.role : ROLES.GUEST,
     token,

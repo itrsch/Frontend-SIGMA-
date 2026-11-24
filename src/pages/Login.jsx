@@ -17,13 +17,12 @@
  */
 
 import { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { Input } from '../components/ui/Input';
 import { PasswordInput } from '../components/ui/PasswordInput';
 import { Button } from '../components/ui/Button';
 import { FormField } from '../components/ui/FormField';
-import { ThemeToggle } from '../components/ui/ThemeToggle';
 import { BackgroundSlider } from '../components/auth/BackgroundSlider';
 import { ApiError } from '../services/apiClient';
 import { showErrorToast, showSuccessToast } from '../utils/toast';
@@ -49,18 +48,15 @@ export const Login = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [lockoutSeconds, setLockoutSeconds] = useState(0);
 
-  const { login, isAuthenticated, loading } = useAuth();
+  const { login, isAuthenticated, loading, sessionNotice } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
-
-  const from = location.state?.from?.pathname || '/dashboard';
 
   // Jika sudah masuk sebelumnya, langsung arahkan ke dashboard
   useEffect(() => {
     if (isAuthenticated) {
-      navigate(from, { replace: true });
+      navigate('/dashboard', { replace: true });
     }
-  }, [isAuthenticated, navigate, from]);
+  }, [isAuthenticated, navigate]);
 
   // Hitung mundur waktu penguncian jika ada terlalu banyak percobaan login yang salah
   useEffect(() => {
@@ -113,7 +109,7 @@ export const Login = () => {
     try {
       await login(nik.trim(), password);
       showSuccessToast('Selamat datang kembali di sistem SIGMA!', 'Berhasil Masuk');
-      navigate(from, { replace: true });
+      navigate('/dashboard', { replace: true });
     } catch (err) {
       let errorMessage;
       let errorTitle = 'Gagal Masuk';
@@ -202,7 +198,6 @@ export const Login = () => {
           </div>
         </div>
 
-        <ThemeToggle />
       </header>
 
       {/* 2. KONTEN TENGAH: PENJELASAN & FORM LOGIN */}
@@ -228,7 +223,7 @@ export const Login = () => {
 
         {/* Kotak Formulir Masuk */}
         <div className="md:col-span-5 flex justify-center md:justify-end w-full">
-          <div className="w-full max-w-[420px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8 shadow-md transition-colors duration-300">
+          <div className="w-full max-w-[420px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8  transition-colors duration-300">
             <div className="mb-6 text-left">
               <h2 className="text-2xl font-extrabold text-black dark:text-white tracking-tight mb-2">
                 MASUK
@@ -270,6 +265,11 @@ export const Login = () => {
             )}
 
             {/* Form Masuk Akun */}
+            {sessionNotice && (
+              <div role="alert" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
+                {sessionNotice}
+              </div>
+            )}
             <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
               <FormField label="NIK Karyawan" htmlFor="nik" required error={fieldErrors.nik}>
                 <Input

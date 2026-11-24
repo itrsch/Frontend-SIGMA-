@@ -4,6 +4,7 @@
  */
 
 import { storage } from '../utils/storage';
+import { notifyUnauthorized, unauthorizedDetails } from '../utils/unauthorizedSession';
 
 const rawBaseUrl = import.meta.env.VITE_API_BASE_URL;
 // Jika VITE_API_BASE_URL tidak diset atau string kosong, gunakan relative path ''
@@ -43,13 +44,13 @@ export class ApiError extends Error {
  * @returns {Promise<Object>} Response data JSON backend
  * @throws {ApiError} Jika response HTTP tidak sukses
  */
-export const apiClient = async (endpoint, options = {}) => {
+export const apiClient = async (endpoint, { notifyOnUnauthorized = true, ...options } = {}) => {
   const url = endpoint.startsWith('http') ? endpoint : `${BASE_URL}${endpoint}`;
 
   const token = storage.getToken();
 
   const headers = {
-    ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+    ...(options.body == null || options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
     ...(options.headers || {}),
   };
 
@@ -84,10 +85,8 @@ export const apiClient = async (endpoint, options = {}) => {
       const errorMessage =
         data.error || data.message || `Terjadi kesalahan pada server (Status: ${response.status})`;
 
-      if (response.status === 401) {
-        if (onUnauthorizedCallback && storage.getToken() === token) {
-          onUnauthorizedCallback();
-        }
+      if (response.status === 401 && notifyOnUnauthorized) {
+        notifyUnauthorized(unauthorizedDetails(token, data), storage.getToken, onUnauthorizedCallback);
       }
 
       throw new ApiError(errorMessage, response.status, data);
@@ -95,7 +94,7 @@ export const apiClient = async (endpoint, options = {}) => {
 
     return data;
   } catch (error) {
-    if (error instanceof ApiError) {
+    if (options.signal?.aborted || error instanceof ApiError) {
       throw error;
     }
 
@@ -104,4 +103,21 @@ export const apiClient = async (endpoint, options = {}) => {
       0
     );
   }
+};
+
+// Binary downloads share the same session handling as JSON requests.
+export const apiDownload = async (endpoint) => {
+  const token = storage.getToken();
+  const response = await fetch(`${BASE_URL}${endpoint}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!response.ok) {
+    let data = {};
+    try { data = await response.json(); } catch { /* Use status fallback. */ }
+    if (response.status === 401) {
+      notifyUnauthorized(unauthorizedDetails(token, data), storage.getToken, onUnauthorizedCallback);
+    }
+    throw new ApiError(data.message || `Gagal mengunduh berkas (${response.status}).`, response.status, data);
+  }
+  return response;
 };

@@ -1,3 +1,5 @@
+import { unauthorizedDetails } from './unauthorizedSession.js';
+
 // One ID per document, deliberately not persisted across reloads or duplicated tabs.
 export const documentTabId = globalThis.crypto.randomUUID?.() ??
   '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (digit) =>
@@ -16,7 +18,15 @@ export function startSessionLifecycle({ token, send, isCurrent, onUnauthorized,
     const requestGeneration = generation;
     try {
       const response = await send('ping', { token, tabId });
-      if (!stopped && isCurrent() && response.status === 401) onUnauthorized();
+      if (!stopped && isCurrent() && response.status === 401) {
+        let data = {};
+        try { data = await response.json(); } catch { /* A non-JSON 401 still ends the session. */ }
+        // Parsing the body is asynchronous: the user may have logged in again meanwhile.
+        if (!stopped && isCurrent()) {
+          stopped = true;
+          onUnauthorized(unauthorizedDetails(token, data));
+        }
+      }
     } catch {
       // Network failures do not end a locally valid session. Retry next heartbeat.
     } finally {

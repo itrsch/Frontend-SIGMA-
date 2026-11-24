@@ -102,6 +102,8 @@ export const authService = {
     return await apiClient('/api/secure/dashboard/status', {
       method: 'GET',
       signal: AbortSignal.timeout(10_000),
+      // AuthContext handles a rejected stored session during startup.
+      notifyOnUnauthorized: false,
     });
   },
 };
