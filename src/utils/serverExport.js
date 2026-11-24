@@ -1,17 +1,24 @@
 // Validate the response before saving it: a successful JSON/HTML response is not an export.
 export async function readServerExport(response, format, fallbackFilename) {
-  const expectedType = format === 'pdf'
-    ? 'application/pdf'
-    : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const expectedType = {
+    pdf: 'application/pdf',
+    png: 'image/png',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    sql: 'application/sql',
+  }[format];
   const contentType = (response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
   if (contentType !== expectedType && contentType !== 'application/octet-stream') {
     throw new Error('Server belum mengirimkan berkas ekspor yang valid. Silakan coba lagi.');
   }
   const blob = await response.blob();
-  const signature = new Uint8Array(await blob.slice(0, 5).arrayBuffer());
-  const valid = format === 'pdf'
-    ? String.fromCharCode(...signature) === '%PDF-'
-    : signature[0] === 0x50 && signature[1] === 0x4b && signature[2] === 0x03 && signature[3] === 0x04;
+  const signature = new Uint8Array(await blob.slice(0, 8).arrayBuffer());
+  const signatures = {
+    pdf: [0x25, 0x50, 0x44, 0x46, 0x2d],
+    png: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+    xlsx: [0x50, 0x4b, 0x03, 0x04],
+    sql: [0x2d, 0x2d, 0x20, 0x53, 0x49, 0x47, 0x4d, 0x41],
+  };
+  const valid = signatures[format]?.every((byte, index) => byte === signature[index]);
   if (!valid) throw new Error('Isi berkas ekspor dari server tidak sesuai format yang dipilih.');
 
   const disposition = response.headers.get('content-disposition') || '';
@@ -22,4 +29,15 @@ export async function readServerExport(response, format, fallbackFilename) {
     try { filename = decodeURIComponent(encoded[1].trim()); } catch { /* Use plain filename. */ }
   }
   return { blob, filename };
+}
+
+export function saveServerExport({ blob, filename }) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

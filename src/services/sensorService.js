@@ -12,9 +12,12 @@ import { getExportFileName } from '../utils/sensorExportName.js';
 
 
 
-import { apiClient } from './apiClient';
-
+import { apiClient, apiDownload } from './apiClient';
 import { storage } from '../utils/storage';
+
+const dashboardRequests = new Map();
+
+
 
 
 
@@ -143,8 +146,9 @@ export const sensorService = {
 
 
 
-    const hasTotal = result.total != null && !isNaN(Number(result.total)) && Number(result.total) >= 0;
-    const totalCount = hasTotal ? Number(result.total) : result.data.length;
+    const reportedTotal = result.pagination?.total_records ?? result.pagination?.total_rows ?? result.total;
+    const hasTotal = reportedTotal != null && Number.isFinite(Number(reportedTotal)) && Number(reportedTotal) >= 0;
+    const totalCount = hasTotal ? Number(reportedTotal) : result.data.length;
     const rows = result.data;
 
 
@@ -171,9 +175,9 @@ export const sensorService = {
 
   /**
 
-   * Mengunduh file ekspor resmi langsung yang digenerate oleh Backend Go (format .xlsx multi-sheet atau .pdf A4).
+   * Mengunduh file ekspor resmi langsung yang digenerate oleh Backend Go (format .pdf A4).
 
-   * Endpoint: GET /api/secure/sensor/export?format=xlsx|pdf
+   * Endpoint: GET /api/secure/sensor/export?format=pdf
 
    * 
 
@@ -203,58 +207,17 @@ export const sensorService = {
 
     
 
-    const format = (params.format || 'xlsx').toLowerCase().includes('pdf') ? 'pdf' : 'xlsx';
+    const format = 'pdf';
     query.append('format', format);
 
 
 
-    const rawBaseUrl = import.meta.env.VITE_API_BASE_URL;
-    const BASE_URL = (rawBaseUrl && rawBaseUrl.trim() !== '') ? rawBaseUrl.trim().replace(/\/+$/, '') : '';
-
-    const url = `${BASE_URL}/api/secure/sensor/export?${query.toString()}`;
-
-    const token = storage.getToken();
-
-
-
-    const headers = {};
-
-    if (token && token !== 'guest-demo-token') {
-
-      headers['Authorization'] = `Bearer ${token}`;
-
-    }
-
-
-
-    const response = await fetch(url, { method: 'GET', headers });
-
-    if (!response.ok) {
-
-      let errText = `Gagal mengunduh file ekspor dari server (Status: ${response.status})`;
-
-      try {
-
-        const errJson = await response.json();
-
-        if (errJson?.error || errJson?.message) errText = errJson.error || errJson.message;
-
-      } catch {
-
-        // Gunakan default message jika respons bukan format JSON
-
-      }
-
-      throw new Error(errText);
-
-    }
-
-
+    const response = await apiDownload(`/api/secure/sensor/export?${query.toString()}`);
 
     // Hitung nama default sesuai format resmi backend jika Content-Disposition tidak dapat dibaca di header
     const defaultFilename = params.filename || getExportFileName({
       sensorCodes: params.sensor_codes || params.sensor_ids || params.sensor_id,
-      isAll: params.is_all || (!params.sensor_id || params.sensor_id === 'ALL'),
+      isAll: params.is_all || selectedCodes.length === 0,
       startDate: params.start_date,
       endDate: params.end_date,
       format: format,
@@ -327,15 +290,20 @@ export const sensorService = {
 
    */
 
-  getDashboardSensors: async () => {
-    const data = await apiClient('/api/secure/dashboard/sensors', {
-      method: 'GET',
-    });
+  getDashboardSensors: () => {
+    const token = storage.getToken();
+    const pending = dashboardRequests.get(token);
+    if (pending) return pending;
 
-    const list = Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : null);
-    if (!list) throw new Error('Respons data sensor tidak valid.');
-
-    return list;
+    const request = apiClient('/api/secure/dashboard/sensors')
+      .then((data) => {
+        const list = Array.isArray(data?.data) ? data.data : data;
+        if (!Array.isArray(list)) throw new Error('Respons data sensor tidak valid.');
+        return list;
+      })
+      .finally(() => dashboardRequests.delete(token));
+    dashboardRequests.set(token, request);
+    return request;
   },
 
 

@@ -6,11 +6,9 @@ import { readServerExport } from '../utils/serverExport.js';
  * Terintegrasi ke REST API Backend Go (`/api/secure/audit`).
  */
 
-import { apiClient } from './apiClient';
-import { storage } from '../utils/storage';
+import { apiClient, apiDownload } from './apiClient';
 
-const rawBaseUrl = import.meta.env.VITE_API_BASE_URL;
-const BASE_URL = rawBaseUrl && rawBaseUrl.trim() !== '' ? rawBaseUrl.trim().replace(/\/+$/, '') : '';
+
 
 export const auditLogService = {
   /**
@@ -27,7 +25,7 @@ export const auditLogService = {
    * @param {number} [params.limit=8] - Limit data per halaman (default: 8 sesuai desain UI)
    * @returns {Promise<{ data: Array, pagination: Object }>}
    */
-  getAuditLogs: async (params = {}) => {
+  getAuditLogs: async (params = {}, signal) => {
     const query = new URLSearchParams();
 
     if (params.search) {
@@ -50,9 +48,7 @@ export const auditLogService = {
     }
 
     const queryString = query.toString() ? `?${query.toString()}` : '';
-    const response = await apiClient(`/api/secure/audit/logs${queryString}`, {
-      method: 'GET',
-    });
+    const response = await apiClient(`/api/secure/audit/logs${queryString}`, { signal });
 
     return {
       data: Array.isArray(response.data) ? response.data : [],
@@ -92,26 +88,7 @@ export const auditLogService = {
       query.append('search', params.search.trim());
     }
 
-    const url = `${BASE_URL}/api/secure/audit/export?${query.toString()}`;
-    const token = storage.getToken();
-
-    const headers = {};
-    if (token && token !== 'guest-demo-token') {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
-
-    const response = await fetch(url, { method: 'GET', headers });
-
-    if (!response.ok) {
-      let errText = `Gagal mengunduh berkas ekspor audit log (Status: ${response.status})`;
-      try {
-        const errJson = await response.json();
-        if (errJson?.error || errJson?.message) errText = errJson.error || errJson.message;
-      } catch {
-        // Fallback jika bukan respons JSON
-      }
-      throw new Error(errText);
-    }
+    const response = await apiDownload(`/api/secure/audit/export?${query.toString()}`);
 
     const { blob, filename } = await readServerExport(response, format, `Riwayat_Audit_Log.${format}`);
     const downloadUrl = URL.createObjectURL(blob);
