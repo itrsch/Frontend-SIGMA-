@@ -1,13 +1,5 @@
 import { stopIndustrialAlarmSiren, stopTabTitleFlashing } from '../services/alarmNotificationHelper';
 /* eslint-disable react-refresh/only-export-components */
-/**
- * @file AuthContext.jsx
- * @description Context Provider Autentikasi & Pengelolaan Sesi Pengguna
- * Sistem Monitoring Ruang Server RS Citra Husada.
- * 
- * Mengelola state token JWT, profil pengguna terautentikasi, mode Guest/Tamu,
- * serta registrasi callback otomatis saat token kadaluarsa (HTTP 401).
- */
 
 import { createContext, useState, useEffect, useCallback } from 'react';
 import { authService } from '../services/authService';
@@ -21,22 +13,12 @@ import { ROLES, hasMenuPermission } from '../constants/permissions';
 
 export const AuthContext = createContext(null);
 
-/**
- * Provider komponen autentikasi global aplikasi.
- * 
- * @param {Object} props - React props
- * @param {React.ReactNode} props.children - Child components
- */
 export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(null);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [sessionNotice, setSessionNotice] = useState('');
 
-  /**
-   * Fungsi Logout pengguna dari sistem.
-   * Membersihkan storage lokal dan mengosongkan state token & user.
-   */
   const clearSession = useCallback(() => {
     stopIndustrialAlarmSiren();
     stopTabTitleFlashing();
@@ -130,13 +112,6 @@ export const AuthProvider = ({ children }) => {
     });
   }, [token, user, handleUnauthorized]);
 
-  /**
-   * Mengautentikasi pengguna menggunakan NIK Karyawan & Password via API Backend.
-   * 
-   * @param {string} nik - NIK Karyawan
-   * @param {string} password - Password akun
-   * @returns {Promise<Object>} Response data autentikasi (token, user, message)
-   */
   const login = async (nik, password) => {
     const response = await authService.login(nik, password);
     resetAlarmPresentation(response.user);
@@ -146,23 +121,6 @@ export const AuthProvider = ({ children }) => {
     return response;
   };
 
-  /**
-   * Mengaktifkan Mode Sesi Guest / Tamu via backend Go (NIK guest / pass guest123).
-   */
-  const loginAsGuest = useCallback(async () => {
-    const response = await authService.login('guest', 'guest123');
-    resetAlarmPresentation(response.user);
-    setSessionNotice('');
-    setToken(response.token);
-    setUser(response.user);
-  }, []);
-
-  /**
-   * Memeriksa apakah pengguna memiliki salah satu role yang diizinkan.
-   * 
-   * @param {...string} allowedRoles - Daftar role yang diperbolehkan
-   * @returns {boolean} True jika role sesuai
-   */
   const hasRole = useCallback(
     (...allowedRoles) => {
       if (!user || !user.role) return false;
@@ -172,12 +130,6 @@ export const AuthProvider = ({ children }) => {
     [user]
   );
 
-  /**
-   * Memeriksa apakah role pengguna aktif memiliki izin mengakses kunci menu tertentu.
-   * 
-   * @param {string} menuKey - Kunci nama menu (contoh: 'dashboard', 'sensors', 'reports')
-   * @returns {boolean} True jika diizinkan
-   */
   const canAccessMenu = useCallback(
     (menuKey) => {
       const activeRole = user ? user.role : ROLES.GUEST;
@@ -195,7 +147,6 @@ export const AuthProvider = ({ children }) => {
     isGuest: user?.isGuest || user?.role === ROLES.GUEST,
     loading,
     login,
-    loginAsGuest,
     logout,
     hasRole,
     canAccessMenu,

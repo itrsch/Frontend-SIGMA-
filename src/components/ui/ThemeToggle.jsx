@@ -1,19 +1,6 @@
-/**
- * @file ThemeToggle.jsx
- * @description Komponen UI Kit Tombol Switcher Tema (Light & Dark Mode)
- * Sistem Monitoring Ruang Server RS Citra Husada.
- * 
- * Mengalihkan tema aktif antara mode terang (Matahari) dan mode gelap (Bulan).
- */
 
 import { useTheme } from '../../hooks/useTheme';
 
-/**
- * Komponen Tombol Toggle Tema.
- * 
- * @param {Object} props - React props
- * @param {string} [props.className=''] - Custom Tailwind CSS classes
- */
 export const ThemeToggle = ({ className = '' }) => {
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
@@ -22,12 +9,11 @@ export const ThemeToggle = ({ className = '' }) => {
     <button
       type="button"
       onClick={toggleTheme}
-      className={`w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 backdrop-blur-md flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${className}`}
+      className={`w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 backdrop-blur-md flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all  focus:outline-none focus:ring-2 focus:ring-blue-500 ${className}`}
       aria-label={isDark ? 'Beralih ke Mode Terang (Light Mode)' : 'Beralih ke Mode Gelap (Dark Mode)'}
       title={isDark ? 'Mode Terang' : 'Mode Gelap'}
     >
       {isDark ? (
-        /* Sun Icon for switching to light mode */
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="20"
@@ -50,7 +36,6 @@ export const ThemeToggle = ({ className = '' }) => {
           <path d="m19.07 4.93-1.41 1.41" />
         </svg>
       ) : (
-        /* Moon Icon for switching to dark mode */
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="20"
