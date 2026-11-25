@@ -1,332 +1,57 @@
-/**
-
- * @file SensorsPage.jsx
-
- * @description Halaman Manajemen dan Pengaturan Sensor Ruang Server
-
- * Disesuaikan presisi dengan desain UI/UX SIGMA IoT RS Citra Husada.
-
- */
+import { PageLoading } from '../components/ui/LoadingSpinner';
 
 
 
 import { useState, useEffect, useCallback } from 'react';
+import { useAutoRefresh } from '../hooks/useAutoRefresh';
 import { useLocation, useSearchParams } from 'react-router-dom';
+
 
 import { SensorDetailModal } from '../components/sensors/SensorDetailModal';
 
 import { SensorEditModal } from '../components/sensors/SensorEditModal';
 
-import { SensorHistoryModal } from '../components/sensors/SensorHistoryModal';
+import { SensorExportModal } from '../components/sensors/SensorExportModal';
 
 import { useAuth } from '../hooks/useAuth';
+import { hasFeaturePermission } from '../constants/permissions';
 
 import { sensorService } from '../services/sensorService';
 
 import { showSuccessToast, showErrorToast } from '../utils/toast';
 
-import { matchSensorItem } from '../utils/sensorValidation';
+import { BASE_SENSORS_CONFIG } from '../constants/sensorDefaults';
+import { mapManagedSensors, mergeSensorReadings } from '../utils/sensorData';
+import { normalizeSeverity } from '../utils/alarmState';
 
 import { CustomSelect } from '../components/ui/CustomSelect';
-import { storage } from '../utils/storage';
 
 
 
-// 9 Sensor Resmi Standar Ruang Server RS Citra Husada (Threshold Sesuai Desain UI/UX Figma)
-
-const BASE_SENSORS_CONFIG = [
-
-  {
-
-    id: 1,
-
-    sensor_code: 'SHU-01',
-
-    sensor_name: 'Suhu Ruang Server',
-
-    current_value: 21.5,
-
-    unit: '°C',
-
-    status: 'NORMAL',
-
-    kondisi_label: 'Peringatan',
-
-    threshold_info: [
-
-      { label: 'Normal: ≥ 0 °C', color: 'emerald' },
-
-      { label: 'Peringatan: ≥ 27 °C', color: 'amber' },
-
-      { label: 'Kritis: ≥ 30 °C', color: 'rose' },
-
-    ],
-
-  },
-
-  {
-
-    id: 2,
-
-    sensor_code: 'SHU-02',
-
-    sensor_name: 'Suhu Rak Server',
-
-    current_value: null,
-
-    unit: '°C',
-
+function offlineSensors() {
+  return BASE_SENSORS_CONFIG.map((sensor) => ({
+    ...sensor,
     status: 'OFFLINE',
-
-    threshold_info: [
-
-      { label: 'Normal: ≥ 0 °C', color: 'emerald' },
-
-      { label: 'Peringatan: ≥ 27 °C', color: 'amber' },
-
-      { label: 'Kritis: ≥ 30 °C', color: 'rose' },
-
-    ],
-
-  },
-
-  {
-
-    id: 3,
-
-    sensor_code: 'HUM-01',
-
-    sensor_name: 'Kelembapan Ruang Server',
-
-    current_value: 21.5,
-
-    unit: '°C',
-
-    status: 'NORMAL',
-
-    kondisi_label: 'Kritis',
-
-    threshold_info: [
-
-      { label: 'Normal: ≥ 40 %', color: 'emerald' },
-
-      { label: 'Peringatan: ≥ 30 % & ≥ 61 %', color: 'amber' },
-
-      { label: 'Kritis: ≤29 & ≥71 %', color: 'rose' },
-
-    ],
-
-  },
-
-  {
-
-    id: 4,
-
-    sensor_code: 'HUM-02',
-
-    sensor_name: 'Kelembapan Rak Server',
-
     current_value: null,
-
-    unit: '%',
-
-    status: 'OFFLINE',
-
-    threshold_info: [
-
-      { label: 'Normal: ≥ 40 %', color: 'emerald' },
-
-      { label: 'Peringatan: ≥ 30 % & ≥ 61 %', color: 'amber' },
-
-      { label: 'Kritis: ≤ 29 & ≥ 71 %', color: 'rose' },
-
-    ],
-
-  },
-
-  {
-
-    id: 5,
-
-    sensor_code: 'SMK-01',
-
-    sensor_name: 'Deteksi Asap',
-
-    current_value: 1,
-
-    unit: 'Boolean',
-
-    status: 'NORMAL',
-
-    kondisi_val: 'Terdeteksi',
-
-    kondisi_label: 'Kritis',
-
-    threshold_info: [
-
-      { label: 'Normal: Tidak Terdeteksi', color: 'emerald' },
-
-      { label: 'Kritis: Terdeteksi', color: 'rose' },
-
-    ],
-
-  },
-
-  {
-
-    id: 6,
-
-    sensor_code: 'DOOR-01',
-
-    sensor_name: 'Pintu Ruang Server',
-
-    current_value: 0,
-
-    unit: 'Boolean',
-
-    status: 'NORMAL',
-
-    kondisi_val: 'Tertutup',
-
-    kondisi_label: 'Normal',
-
-    threshold_info: [
-
-      { label: 'Normal: Tertutup', color: 'emerald' },
-
-      { label: 'Peringatan: Terbuka ≥ 5 Menit', color: 'amber' },
-
-    ],
-
-  },
-
-  {
-
-    id: 7,
-
-    sensor_code: 'VBR-01',
-
-    sensor_name: 'Deteksi Getaran',
-
-    current_value: 0,
-
-    unit: 'Boolean',
-
-    status: 'NORMAL',
-
-    kondisi_val: 'Tidak Terdeteksi',
-
-    kondisi_label: 'Normal',
-
-    threshold_info: [
-
-      { label: 'Normal: Tidak terdeteksi', color: 'emerald' },
-
-      { label: 'Kritis: Terdeteksi ≥5 detik', color: 'rose' },
-
-    ],
-
-  },
-
-  {
-
-    id: 8,
-
-    sensor_code: 'LEAK-01',
-
-    sensor_name: 'Deteksi Kebocoran Air',
-
-    current_value: 0,
-
-    unit: 'Boolean',
-
-    status: 'NORMAL',
-
-    kondisi_val: 'Tidak Terdeteksi',
-
-    kondisi_label: 'Normal',
-
-    threshold_info: [
-
-      { label: 'Normal: Tidak Terdeteksi', color: 'emerald' },
-
-      { label: 'Kritis: Terdeteksi', color: 'rose' },
-
-    ],
-
-  },
-
-  {
-
-    id: 9,
-
-    sensor_code: 'MOV-01',
-
-    sensor_name: 'Deteksi Gerakan',
-
-    current_value: 0,
-
-    unit: 'Boolean',
-
-    status: 'NORMAL',
-
-    kondisi_val: 'Tidak Terdeteksi',
-
-    kondisi_label: 'Normal',
-
-    threshold_info: [
-
-      { label: 'Normal: Tidak terdeteksi', color: 'emerald' },
-
-      { label: 'Kritis: Terdeteksi', color: 'rose' },
-
-    ],
-
-  },
-
-];
-
-
+    normalRange: undefined,
+    warningRange: undefined,
+    criticalRange: undefined,
+  }));
+}
 
 export const SensorsPage = () => {
 
   const { role } = useAuth();
 
-  const canImport = ['Super Admin', 'IT Support'].includes(role);
+  const canExport = hasFeaturePermission(role, 'sensorExport');
 
-  const canExport = ['Super Admin', 'IT Support', 'Guest'].includes(role);
+  const [exportSensor, setExportSensor] = useState(null);
 
-  const [historyMode, setHistoryMode] = useState(null);
-
-  const [apiSensors, setApiSensors] = useState([]);
 
   const [syncError, setSyncError] = useState('');
+  const [isLoadingSensors, setIsLoadingSensors] = useState(true);
 
-  const [sensorsList, setSensorsList] = useState(() => {
-    try {
-      localStorage.removeItem('sigma_sensor_thresholds_v1');
-    } catch {
-      // ignore
-    }
-
-    let saved = {};
-    try {
-      saved = JSON.parse(localStorage.getItem('sigma_sensor_thresholds_v2') || '{}');
-    } catch {
-      // ignore
-    }
-    return BASE_SENSORS_CONFIG.map((sensor) => {
-      const custom = saved[sensor.sensor_code] || saved[String(sensor.id)];
-      return {
-        ...sensor,
-        status: sensor.status || 'OFFLINE',
-        threshold_info: custom?.threshold_info || sensor.threshold_info,
-        normalRange: custom?.normalRange,
-        warningRange: custom?.warningRange,
-        criticalRange: custom?.criticalRange,
-      };
-    });
-  });
+  const [sensorsList, setSensorsList] = useState(offlineSensors);
 
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -340,14 +65,12 @@ export const SensorsPage = () => {
   const [searchParams] = useSearchParams();
   const [highlightedSensorCode, setHighlightedSensorCode] = useState(null);
 
-  // State modal Detail & Edit
   const [selectedSensor, setSelectedSensor] = useState(null);
   const [detailModalOpen, setDetailModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
-  const currentUser = storage.getUser();
-  const canEditThreshold = currentUser?.role === 'Super Admin' || currentUser?.role === 'IT Support';
+  const canEditThreshold = hasFeaturePermission(role, 'sensorThreshold');
 
-  // Tangani navigasi langsung dari panel notifikasi ke sensor yang dituju
+  // Gunakan parameter dari notifikasi untuk membuka sensor yang terkait.
   useEffect(() => {
     const targetParam = searchParams.get('sensor') || location.state?.targetSensor;
     if (!targetParam || sensorsList.length === 0) return;
@@ -402,10 +125,9 @@ export const SensorsPage = () => {
 
 
   const handleSaveSensor = async (updatedSensor) => {
-    // Simpan snapshot data sebelumnya untuk rollback jika request ke server gagal
+    // Simpan data sebelum perubahan agar tampilan dapat dipulihkan jika penyimpanan gagal.
     const previousSensors = [...sensorsList];
 
-    // 1. Optimistic Update: Perbarui state lokal tabel secara instan
     setSensorsList((prev) =>
       prev.map((s) =>
         s.id === updatedSensor.id || s.sensor_code === updatedSensor.sensor_code
@@ -414,34 +136,16 @@ export const SensorsPage = () => {
       )
     );
 
-    // 2. Simpan ke local cache sebagai fallback
-    try {
-      const stored = JSON.parse(localStorage.getItem('sigma_sensor_thresholds_v2') || '{}');
-      const code = updatedSensor.sensor_code || String(updatedSensor.id);
-      stored[code] = {
-        ...updatedSensor,
-        threshold_info: updatedSensor.threshold_info,
-        normalRange: updatedSensor.normalRange,
-        warningRange: updatedSensor.warningRange,
-        criticalRange: updatedSensor.criticalRange,
-      };
-      localStorage.setItem('sigma_sensor_thresholds_v2', JSON.stringify(stored));
-    } catch (e) {
-      console.warn('Gagal menyimpan threshold ke localStorage:', e);
-    }
-
-    // 3. Simpan ke API Backend PostgreSQL SIGMA menggunakan adapter mapper resmi
     try {
       const res = await sensorService.updateSensorThreshold(updatedSensor);
       showSuccessToast(
         res?.message || `Threshold sensor ${updatedSensor.sensor_name} berhasil diperbarui di server.`,
         'Perubahan Berhasil'
       );
-      // PENTING: Refresh data dari server agar seluruh state tersinkronisasi sempurna dengan database
+      // Muat ulang konfigurasi setelah server menyimpan batas agar tabel memuat nilai akhir.
       await fetchSensors();
     } catch (err) {
       console.error('Gagal memperbarui threshold di backend:', err);
-      // Revert optimistic update agar tampilan tabel tetap sinkron dan akurat dengan kondisi server
       setSensorsList(previousSensors);
       showErrorToast(
         err?.message || 'Gagal menyimpan perubahan threshold ke server.',
@@ -453,11 +157,6 @@ export const SensorsPage = () => {
 
 
 
-  /**
-
-   * Ikon Sensor rounded sesuai desain Figma
-
-   */
 
   const getSensorSvgIcon = (name = '') => {
 
@@ -649,262 +348,56 @@ export const SensorsPage = () => {
 
 
 
-  /**
-
-   * Helper penggabungan data live dari REST API Backend
-
-   */
-
-  const mergeApiSensors = useCallback((apiData) => {
-    let saved = {};
+  const fetchSensors = useCallback(async (signal) => {
     try {
-      saved = JSON.parse(localStorage.getItem('sigma_sensor_thresholds_v2') || '{}');
-    } catch {
-      // ignore
-    }
-
-    if (!apiData || !Array.isArray(apiData) || apiData.length === 0) {
-      return BASE_SENSORS_CONFIG.map((sensor) => {
-        const custom = saved[sensor.sensor_code] || saved[String(sensor.id)];
-        return {
-          ...sensor,
-          status: 'OFFLINE',
-          current_value: null,
-          threshold_info: custom?.threshold_info || sensor.threshold_info,
-          normalRange: custom?.normalRange,
-          warningRange: custom?.warningRange,
-          criticalRange: custom?.criticalRange,
-        };
-      });
-    }
-
-    const usedIndices = new Set();
-    return BASE_SENSORS_CONFIG.map((baseItem) => {
-      const match = matchSensorItem(baseItem, apiData, usedIndices);
-      const custom = saved[baseItem.sensor_code] || saved[String(baseItem.id)];
-      if (match) {
-        const dbThresholdInfo = sensorService.mapThresholdsToInfo(
-          match.thresholds || match.threshold_list,
-          match.sensor_code || baseItem.sensor_code,
-          match.unit || baseItem.unit
-        );
-        const activeThresholdInfo =
-          (dbThresholdInfo && dbThresholdInfo.length > 0)
-            ? dbThresholdInfo
-            : (custom?.threshold_info || baseItem.threshold_info);
-
-        return {
-          ...baseItem,
-          sensor_id: match.sensor_id || baseItem.id,
-          sensor_name: baseItem.sensor_name,
-          current_value: match.current_value !== undefined ? match.current_value : baseItem.current_value,
-          unit: match.unit || baseItem.unit,
-          status: match.status ? match.status.toUpperCase() : baseItem.status,
-          thresholds: match.thresholds,
-          threshold_info: activeThresholdInfo,
-          normalRange: custom?.normalRange,
-          warningRange: custom?.warningRange,
-          criticalRange: custom?.criticalRange,
-        };
+      try {
+        const response = await sensorService.getSensorManagement({}, signal);
+        if (signal?.aborted) return;
+        if (Array.isArray(response?.data)) {
+          setServerSummary(response.summary ?? null);
+          setSensorsList(mapManagedSensors(response.data, BASE_SENSORS_CONFIG, sensorService.mapThresholdsToInfo));
+          setSyncError('');
+          return;
+        }
+      } catch (error) {
+        if (signal?.aborted) return;
+        console.warn('Manajemen sensor tidak tersedia, mencoba data dashboard.', error);
       }
-      return {
-        ...baseItem,
-        status: 'OFFLINE',
-        current_value: null,
-        threshold_info: custom?.threshold_info || baseItem.threshold_info,
-        normalRange: custom?.normalRange,
-        warningRange: custom?.warningRange,
-        criticalRange: custom?.criticalRange,
-      };
-    });
+
+      const readings = await sensorService.getDashboardSensors();
+      if (signal?.aborted) return;
+
+      const merged = mergeSensorReadings(offlineSensors(), readings);
+      setServerSummary(null);
+      setSensorsList((previous) => {
+        const byCode = new Map(previous.map((sensor) => [sensor.sensor_code, sensor]));
+        return merged.map((sensor) => {
+          const existing = byCode.get(sensor.sensor_code);
+          return existing ? {
+            ...existing,
+            sensor_id: sensor.sensor_id ?? existing.sensor_id,
+            current_value: sensor.current_value,
+            status: sensor.status,
+          } : sensor;
+        });
+      });
+      setSyncError('');
+    } catch (error) {
+      if (signal?.aborted) return;
+      setSyncError('Koneksi ke server terputus. Data yang ditampilkan adalah konfigurasi tersimpan.');
+      console.warn('Backend sensor belum dapat dihubungi.', error);
+    } finally {
+      if (!signal?.aborted) setIsLoadingSensors(false);
+    }
   }, []);
 
+  useAutoRefresh(fetchSensors, 15_000);
 
+  const detailStatus = detailModalOpen && selectedSensor
+    ? sensorsList.find((item) => item.sensor_code === selectedSensor.sensor_code)?.status
+    : undefined;
 
-  /**
 
-   * Mengambil data sensor dari server backend
-
-   */
-
-  const fetchSensors = useCallback(async () => {
-
-    try {
-
-      try {
-
-        const mgmt = await sensorService.getSensorManagement();
-
-        if (mgmt?.data && Array.isArray(mgmt.data) && mgmt.data.length > 0) {
-
-          setServerSummary(mgmt.summary || null);
-
-          setSyncError('');
-
-          let savedThresholds = {};
-          try {
-            savedThresholds = JSON.parse(localStorage.getItem('sigma_sensor_thresholds_v2') || '{}');
-          } catch {
-            // ignore
-          }
-
-          setSensorsList(
-            mgmt.data.map((item, idx) => {
-              const baseFallback =
-                BASE_SENSORS_CONFIG.find((b) => matchSensorItem(b, [item]) !== null) ||
-                BASE_SENSORS_CONFIG[idx];
-              const resolvedCode =
-                item.sensor_code && item.sensor_code !== '-'
-                  ? item.sensor_code
-                  : baseFallback?.sensor_code || item.sensor_id;
-              const isOffline = item.status?.toLowerCase() === 'offline' || item.current_value === null;
-              const custom = savedThresholds[resolvedCode] || savedThresholds[String(item.id || idx + 1)];
-
-              return {
-                id: item.id || idx + 1,
-                sensor_id: item.sensor_id || resolvedCode,
-                sensor_code: resolvedCode,
-                sensor_name: baseFallback?.sensor_name || item.sensor_name,
-                sensor_type: item.sensor_type,
-                unit: item.unit || baseFallback?.unit || '',
-                current_value:
-                  item.raw_value !== undefined && item.raw_value !== null ? item.raw_value : item.current_value,
-                kondisi: isOffline ? '-' : item.kondisi,
-                kondisi_label: isOffline ? '' : (item.status && item.status !== 'Normal' ? item.status : ''),
-                status: isOffline ? 'OFFLINE' : 'NORMAL',
-                display_status: isOffline ? 'Offline' : 'Online',
-                is_online: !isOffline,
-                threshold_saat_ini: item.threshold_saat_ini,
-                ...(custom ? custom : {}),
-                thresholds: item.thresholds,
-                threshold_info: (() => {
-                  const dbInfo = sensorService.mapThresholdsToInfo(
-                    item.thresholds || item.threshold_list,
-                    resolvedCode || item.sensor_name,
-                    item.unit || baseFallback?.unit
-                  );
-                  return (dbInfo && dbInfo.length > 0)
-                    ? dbInfo
-                    : (custom?.threshold_info || baseFallback?.threshold_info || []);
-                })(),
-                normalRange: custom?.normalRange,
-                warningRange: custom?.warningRange,
-                criticalRange: custom?.criticalRange,
-              };
-            })
-          );
-
-          return true;
-
-        }
-
-      } catch {
-
-        // Fallback
-
-      }
-
-
-
-      const data = await sensorService.getDashboardSensors();
-
-      if (data && Array.isArray(data)) {
-
-        setApiSensors(data);
-
-        setSyncError('');
-
-        const merged = mergeApiSensors(data);
-
-        setSensorsList((previous) =>
-
-          merged.map((item) => {
-
-            const existing = previous.find((entry) => entry.sensor_code === item.sensor_code);
-
-            return existing
-
-              ? {
-
-                  ...existing,
-
-                  sensor_id: item.sensor_id,
-
-                  current_value: item.current_value,
-
-                  status: item.status,
-
-                }
-
-              : item;
-
-          })
-
-        );
-
-        return true;
-
-      }
-
-      return false;
-
-    } catch (error) {
-
-      setSyncError('Koneksi ke server terputus. Data yang ditampilkan adalah konfigurasi tersimpan.');
-
-      console.warn('Backend sensor service standby, menggunakan konfigurasi sensor terdaftar.', error);
-
-      return false;
-
-    }
-
-  }, [mergeApiSensors]);
-
-
-
-  useEffect(() => {
-
-    const initial = setTimeout(() => {
-
-      fetchSensors();
-
-    }, 0);
-
-    const interval = setInterval(() => {
-
-      fetchSensors();
-
-    }, 15000);
-
-    return () => {
-
-      clearTimeout(initial);
-
-      clearInterval(interval);
-
-    };
-
-  }, [fetchSensors]);
-
-
-
-  const handleExport = () => {
-
-    setHistoryMode('export');
-
-  };
-
-
-
-  const handleImport = () => {
-
-    setHistoryMode('import');
-
-  };
-
-
-
-  // Jumlah sensor terdaftar dan kondisi koneksinya (sesuai UI: Total 9, Online 6, Offline 3)
 
   const totalSensors = serverSummary?.total_sensor ?? sensorsList.length;
 
@@ -914,15 +407,14 @@ export const SensorsPage = () => {
 
 
 
-  // Filter pencarian teks dan dropdown status
 
   const filteredSensors = sensorsList.filter((item) => {
 
     const matchesSearch =
 
-      item.sensor_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.sensor_name.toLowerCase().includes(searchQuery.trim().toLowerCase()) ||
 
-      item.sensor_code.toLowerCase().includes(searchQuery.toLowerCase());
+      item.sensor_code.toLowerCase().includes(searchQuery.trim().toLowerCase());
 
 
 
@@ -934,7 +426,7 @@ export const SensorsPage = () => {
 
       (selectedStatusFilter === 'ONLINE' && isOnline) ||
 
-      (selectedStatusFilter === 'OFFLINE' && !isOnline);
+      selectedStatusFilter === item.status;
 
 
 
@@ -948,6 +440,7 @@ export const SensorsPage = () => {
 
     <>
 
+      {isLoadingSensors && !detailModalOpen && !editModalOpen && exportSensor === null && <PageLoading label="Memuat data sensor" />}
       <div className="space-y-6">
 
         {syncError && (
@@ -962,63 +455,62 @@ export const SensorsPage = () => {
 
 
 
-            {/* 3 KARTU KPI STATISTIK SENSOR (Sesuai Desain UI/UX Figma) */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {/* Card 1: TOTAL SENSOR */}
-              <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+              <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-[#E6EDF7] dark:border-slate-800 flex items-center gap-3">
+                <div className="w-11 h-11 rounded-[14px] bg-[#EFF6FF] dark:bg-blue-950/40 text-[#3478FF] dark:text-blue-400 flex items-center justify-center shrink-0">
+                  <svg aria-hidden="true" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M9 2v3m4-3v3m4-3v3M2 9h3m-3 4h3m-3 4h3M9 19v3m4-3v3M19 9h3M5 16V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M11 19H8a3 3 0 0 1-3-3" />
+                    <path d="M10 15H9V9h6v2" />
+                    <path d="m16 13 .4-1h1.2l.4 1 1 .6 1.1-.1.6 1-.7.9v1.2l.7.9-.6 1-1.1-.1-1 .6-.4 1h-1.2l-.4-1-1-.6-1.1.1-.6-1 .7-.9v-1.2l-.7-.9.6-1 1.1.1 1-.6Z" />
+                    <circle cx="17" cy="16" r="1.5" />
                   </svg>
                 </div>
                 <div>
-                  <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Sensor</div>
-                  <div className="text-2xl font-bold text-slate-800 dark:text-white mt-0.5">
+                  <div className="text-[10px] font-medium uppercase tracking-wide text-[#8CA0BE] dark:text-slate-400">Total Sensor</div>
+                  <div className="text-xl leading-6 font-bold text-slate-900 dark:text-white mt-0.5">
                     {totalSensors}
                   </div>
                 </div>
               </div>
 
-              {/* Card 2: SENSOR ONLINE */}
-              <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5.636 18.364a9 9 0 010-12.728m12.728 0a9 9 0 010 12.728m-9.9-2.829a5 5 0 010-7.07m7.072 0a5 5 0 010 7.07M13 12a1 1 0 11-2 0 1 1 0 012 0z" />
+              <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-[#E6EDF7] dark:border-slate-800 flex items-center gap-3">
+                <div className="w-11 h-11 rounded-[14px] border border-emerald-200 dark:border-emerald-800 bg-[#ECFDF5] dark:bg-emerald-950/40 text-[#00AD83] dark:text-emerald-400 flex items-center justify-center shrink-0">
+                  <svg aria-hidden="true" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M2.5 8.5a17 17 0 0 1 19 0M5.5 12a12 12 0 0 1 13 0M8.5 15.5a6 6 0 0 1 7 0" />
+                    <circle cx="12" cy="19" r=".8" fill="currentColor" stroke="none" />
                   </svg>
                 </div>
                 <div>
-                  <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Sensor Online</div>
-                  <div className="text-2xl font-bold text-slate-800 dark:text-white mt-0.5">
+                  <div className="text-[10px] font-medium uppercase tracking-wide text-[#8CA0BE] dark:text-slate-400">Online</div>
+                  <div className="text-xl leading-6 font-bold text-slate-500 dark:text-slate-300 mt-0.5">
                     {onlineCount}
                   </div>
                 </div>
               </div>
 
-              {/* Card 3: SENSOR OFFLINE (Shield Logo Sesuai Gambar) */}
-              <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                  <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+              <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-[#E6EDF7] dark:border-slate-800 flex items-center gap-3">
+                <div className="w-11 h-11 rounded-[14px] bg-[#E6E0ED] dark:bg-slate-800 text-[#8C8794] dark:text-slate-400 flex items-center justify-center shrink-0">
+                  <svg aria-hidden="true" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="m4 20 16-16M2.5 8.5a17 17 0 0 1 13.2-2M19 7a17 17 0 0 1 2.5 1.5M5.5 12a12 12 0 0 1 5.4-1.9M16 10.7a12 12 0 0 1 2.5 1.3M8.5 15.5l.6-.4M13 14.5a6 6 0 0 1 2.5 1" />
+                    <circle cx="12" cy="19" r=".8" fill="currentColor" stroke="none" />
                   </svg>
                 </div>
                 <div>
-                  <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Sensor Offline</div>
-                  <div className="text-2xl font-bold text-slate-800 dark:text-white mt-0.5">
+                  <div className="text-[10px] font-medium uppercase tracking-wide text-[#8CA0BE] dark:text-slate-400">Offline</div>
+                  <div className="text-xl leading-6 font-bold text-slate-900 dark:text-white mt-0.5">
                     {offlineCount}
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* FILTER BAR & TOMBOL AKSI IMPORT/EXPORT */}
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
 
-              {/* Kolom Pencarian & Dropdown Status */}
 
-              <div className="flex items-center gap-3 flex-1 max-w-lg">
+              <div className="flex flex-wrap items-center gap-3 flex-1">
 
-                <div className="relative flex-1">
+                <div className="relative flex-1 min-w-[200px] max-w-sm">
 
                   <input
 
@@ -1028,15 +520,15 @@ export const SensorsPage = () => {
 
                     onChange={(e) => setSearchQuery(e.target.value)}
 
-                    placeholder="Cari nama sensor atau sensor ID"
+                    placeholder="Cari sensor/sensor ID"
 
-                    className="w-full pl-9 pr-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+                    className="filter-control filter-border w-full pl-9 pr-3 py-2 text-xs bg-white dark:bg-slate-900 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400"
 
                   />
 
                   <svg
 
-                    className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none"
+                    className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
 
                     fill="none"
 
@@ -1054,60 +546,48 @@ export const SensorsPage = () => {
 
 
 
-                {/* Filter Status (Besar Border, Rounded, & Tinggi Seragam dengan Pencarian) */}
                 <div className="w-40 shrink-0">
                   <CustomSelect
                     value={selectedStatusFilter}
+                placeholder="Pilih status"
+                placeholderValues={['ALL']}
                     onChange={setSelectedStatusFilter}
                     menuWidth="w-full"
                     rounded="rounded-xl"
-                    className="shadow-sm"
+                    className=""
                     options={[
                       { value: 'ALL', label: 'Semua Status' },
                       { value: 'ONLINE', label: 'Online' },
                       { value: 'OFFLINE', label: 'Offline' },
+                      { value: 'MAINTENANCE', label: 'Maintenance' },
                     ]}
                   />
                 </div>
 
-                {(searchQuery || selectedStatusFilter !== 'ALL') && (
+                <div className={searchQuery || selectedStatusFilter !== 'ALL' ? 'shrink-0' : 'invisible pointer-events-none shrink-0'}>
                   <button
                     type="button"
+                    disabled={!searchQuery && selectedStatusFilter === 'ALL'}
                     onClick={() => {
                       setSearchQuery('');
                       setSelectedStatusFilter('ALL');
                     }}
-                    className="px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0 shadow-2xs"
+                    className="toolbar-control px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0 "
                   >
                     Reset
                   </button>
-                )}
+                </div>
 
               </div>
 
 
 
-              {/* Tombol Import & Export Riwayat (Hanya Ditampilkan Jika Role Diizinkan) */}
               <div className="flex items-center gap-3">
-                {canImport && (
-                  <button
-                    type="button"
-                    onClick={handleImport}
-                    className="px-4 py-2 text-xs font-semibold rounded-xl border border-blue-600 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors inline-flex items-center gap-2 cursor-pointer shadow-2xs"
-                  >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v10m0 0l-3.5-3.5M12 14l3.5-3.5" />
-                    </svg>
-                    <span>Import Riwayat</span>
-                  </button>
-                )}
-
                 {canExport && (
                   <button
                     type="button"
-                    onClick={handleExport}
-                    className="px-4 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors inline-flex items-center gap-2 cursor-pointer shadow-sm shadow-blue-500/20"
+                    onClick={() => setExportSensor('')}
+                    className="toolbar-control px-4 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors inline-flex items-center gap-2 cursor-pointer  "
                   >
                     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
@@ -1122,31 +602,30 @@ export const SensorsPage = () => {
 
 
 
-            {/* TABEL MANAJEMEN SENSOR (DESAIN MINIMALIS SESUAI FIGMA) */}
 
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-sm">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden ">
 
               <div className="overflow-x-auto">
 
                 <table className="w-full text-left text-xs">
 
-                  <thead className="bg-slate-50/70 dark:bg-slate-800/50 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 whitespace-nowrap">
+                  <thead className="table-header whitespace-nowrap">
 
                     <tr>
 
-                      <th scope="col" className="px-5 py-4 text-center w-12">NO</th>
+                      <th scope="col" className="px-5 text-center w-12">NO</th>
 
-                      <th scope="col" className="px-5 py-4">SENSOR</th>
+                      <th scope="col" className="px-5">SENSOR</th>
 
-                      <th scope="col" className="px-5 py-4">SENSOR ID</th>
+                      <th scope="col" className="px-5">SENSOR ID</th>
 
-                      <th scope="col" className="px-5 py-4 text-center">STATUS</th>
+                      <th scope="col" className="px-5 text-center">STATUS</th>
 
-                      <th scope="col" className="px-5 py-4 text-center">KONDISI</th>
+                      <th scope="col" className="px-5 text-center">KONDISI</th>
 
-                      <th scope="col" className="px-5 py-4">THRESHOLD</th>
+                      <th scope="col" className="px-5">THRESHOLD</th>
 
-                      <th scope="col" className="px-5 py-4 text-center">TINDAKAN</th>
+                      <th scope="col" className="px-5 text-center">TINDAKAN</th>
 
                     </tr>
 
@@ -1154,7 +633,7 @@ export const SensorsPage = () => {
 
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
 
-                    {filteredSensors.length > 0 ? (
+                    {isLoadingSensors ? null : filteredSensors.length > 0 ? (
 
                       filteredSensors.map((item, idx) => {
 
@@ -1181,10 +660,11 @@ export const SensorsPage = () => {
 
 
                         const isOffline = item.status === 'OFFLINE';
+                        const isMaintenance = item.status === 'MAINTENANCE';
+                        const showCondition = !isOffline && !isMaintenance;
 
 
 
-                        // Format Nilai Kondisi & Label Kondisi
 
                         let kondisiText = '-';
 
@@ -1194,7 +674,7 @@ export const SensorsPage = () => {
 
 
 
-                        if (!isOffline) {
+                        if (showCondition) {
 
                           if (item.kondisi) {
 
@@ -1268,11 +748,11 @@ export const SensorsPage = () => {
 
 
 
-                        // Override sublabel default jika ada di item konfigurasi awal
+                        // Utamakan label kondisi dari pemetaan respons jika tersedia.
 
-                        if (item.kondisi_val && !isOffline) kondisiText = item.kondisi_val;
+                        if (item.kondisi_val && showCondition) kondisiText = item.kondisi_val;
 
-                        if (item.kondisi_label && !isOffline) {
+                        if (item.kondisi_label && showCondition) {
 
                           kondisiSubLabel = item.kondisi_label;
 
@@ -1297,6 +777,8 @@ export const SensorsPage = () => {
 
 
                         const isHighlighted = highlightedSensorCode === item.sensor_code;
+                        const isCritical = showCondition &&
+                          [item.status, kondisiSubLabel].some((status) => normalizeSeverity(status) === 'CRITICAL');
 
                         return (
 
@@ -1306,15 +788,17 @@ export const SensorsPage = () => {
 
                             key={item.id || item.sensor_code}
 
-                            className={`transition-all duration-300 ${
-                              isHighlighted
-                                ? 'bg-blue-50/80 dark:bg-blue-950/60 ring-2 ring-blue-500 shadow-sm'
-                                : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40'
-                            }`}
+                            data-critical={isCritical || undefined}
+                            className={`group transition-all duration-300 ${
+                              isCritical
+                                ? 'bg-red-50 hover:bg-red-100/70 outline -outline-offset-1 outline-red-300 dark:bg-red-950/30 dark:hover:bg-red-950/50 dark:outline-red-800'
+                                : isHighlighted
+                                  ? 'bg-blue-50/80 dark:bg-blue-950/60'
+                                  : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40'
+                            } ${isHighlighted ? 'ring-2 ring-blue-500' : ''}`}
 
                           >
 
-                            {/* 1. NO */}
 
                             <td className="px-5 py-4 text-center font-medium text-slate-400 whitespace-nowrap">
 
@@ -1324,15 +808,16 @@ export const SensorsPage = () => {
 
 
 
-                            {/* 2. SENSOR */}
 
                             <td className="px-5 py-4 whitespace-nowrap">
 
                               <div className="flex items-center gap-3">
 
-                                {getSensorSvgIcon(item.sensor_name)}
+                                <div className={isCritical ? '[&>div]:border [&>div]:border-red-300 [&>div]:bg-red-100/60 [&>div]:text-red-700 dark:[&>div]:border-red-800 dark:[&>div]:bg-red-900/35 dark:[&>div]:text-red-300' : ''}>
+                                  {getSensorSvgIcon(item.sensor_name)}
+                                </div>
 
-                                <span className="font-bold text-slate-800 dark:text-white text-xs">
+                                <span className="font-bold text-slate-800 dark:text-white text-xs group-data-[critical=true]:text-red-700 dark:group-data-[critical=true]:text-red-300">
 
                                   {item.sensor_name}
 
@@ -1344,7 +829,6 @@ export const SensorsPage = () => {
 
 
 
-                            {/* 3. SENSOR ID */}
 
                             <td className="px-5 py-4 font-normal text-slate-500 dark:text-slate-400 whitespace-nowrap">
 
@@ -1354,11 +838,14 @@ export const SensorsPage = () => {
 
 
 
-                            {/* 4. STATUS (Pill Oval Sesuai Desain Figma) */}
 
                             <td className="px-5 py-4 text-center whitespace-nowrap">
 
-                              {!isOffline ? (
+                              {isMaintenance ? (
+                                <span className="inline-block rounded-full border border-violet-500/20 bg-violet-500/10 px-3 py-1 text-[11px] font-semibold text-violet-700 dark:text-violet-300">
+                                  Maintenance
+                                </span>
+                              ) : !isOffline ? (
 
                                 <span className="inline-block px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/50">
 
@@ -1380,13 +867,12 @@ export const SensorsPage = () => {
 
 
 
-                            {/* 5. KONDISI */}
 
                             <td className="px-5 py-4 text-center whitespace-nowrap">
 
                               <div className="flex flex-col items-center">
 
-                                <span className="font-bold text-slate-900 dark:text-white text-xs">
+                                <span className="font-bold text-slate-900 dark:text-white text-xs group-data-[critical=true]:text-red-700 dark:group-data-[critical=true]:text-red-300">
 
                                   {kondisiText}
 
@@ -1408,7 +894,6 @@ export const SensorsPage = () => {
 
 
 
-                            {/* 6. THRESHOLD (Titik Warna Sesuai Desain) */}
 
                             <td className="px-5 py-4 whitespace-nowrap">
 
@@ -1464,13 +949,11 @@ export const SensorsPage = () => {
 
 
 
-                            {/* 7. TINDAKAN (Ikon Mata & Edit Persegi Biru Sesuai Desain) */}
 
                             <td className="px-5 py-4 text-center whitespace-nowrap">
 
                               <div className="flex items-center justify-center gap-2">
 
-                                {/* Tombol Mata (Detail) */}
 
                                 <button
 
@@ -1496,8 +979,7 @@ export const SensorsPage = () => {
 
 
 
-                                {/* Tombol Pensil (Edit) - Hanya Ditampilkan Jika Role Diizinkan */}
-                                {canEditThreshold && (
+                                {canEditThreshold && item.is_editable !== false && (
                                   <button
                                     type="button"
                                     onClick={() => handleOpenEdit(item)}
@@ -1544,27 +1026,17 @@ export const SensorsPage = () => {
 
 
 
-        {/* Modal Riwayat Ekspor & Impor */}
 
-        {historyMode && (
-
-          <SensorHistoryModal
-
-            mode={historyMode}
-
-            sensors={sensorsList && sensorsList.length > 0 ? sensorsList : (apiSensors && apiSensors.length > 0 ? apiSensors : BASE_SENSORS_CONFIG)}
-
-            onClose={() => setHistoryMode(null)}
-
-            onImported={fetchSensors}
-
+        {exportSensor !== null && (
+          <SensorExportModal
+            sensors={sensorsList.length ? sensorsList : BASE_SENSORS_CONFIG}
+            initialSensor={exportSensor}
+            onClose={() => setExportSensor(null)}
           />
-
         )}
 
 
 
-        {/* Modal Pop-up Rincian Sensor */}
 
         {detailModalOpen && selectedSensor && (
 
@@ -1577,22 +1049,12 @@ export const SensorsPage = () => {
             onClose={() => setDetailModalOpen(false)}
 
             sensor={selectedSensor}
+            currentStatus={detailStatus}
 
-            onOpenImport={() => {
-
+            onOpenExport={canExport ? (sensor) => {
               setDetailModalOpen(false);
-
-              setHistoryMode('import');
-
-            }}
-
-            onOpenExport={() => {
-
-              setDetailModalOpen(false);
-
-              setHistoryMode('export');
-
-            }}
+              setExportSensor(sensor.sensor_code);
+            } : undefined}
 
           />
 
@@ -1600,7 +1062,6 @@ export const SensorsPage = () => {
 
 
 
-        {/* Modal Pop-up Ubah Pengaturan Sensor */}
 
         {editModalOpen && selectedSensor && (
 

@@ -1,26 +1,12 @@
-/**
- * @file SensorEditModal.jsx
- * @description Modal Pop-up Form Pengaturan Threshold Sensor
- * Sistem Monitoring Ruang Server RS Citra Husada Jember.
- * 
- * Standar Profesional Best-Practice:
- * 1. Decoupled Prefix: Simbol operator (≤, ≥) terkunci sebagai badge visual permanen (tidak bisa dihapus).
- * 2. Strict Numeric Inputs: Input bertipe number dengan min/max batasan wajar domain sensor IoT.
- * 3. Logical Cross-Field Validation: Memastikan urutan matematis (Kritis Bawah < Peringatan Bawah < Normal < Peringatan Atas < Kritis Atas).
- * 4. Defensive UX: Pengecekan input kosong, highlight border merah, inline error message, dan lock tombol Simpan jika invalid.
- * 5. Layout Sesuai 5 Gambar Figma:
- *    - Gambar 1: Kelembapan (5 kartu threshold dengan operator ≤ dan ≥ permanen)
- *    - Gambar 2: Deteksi Asap (2 kartu statis: Tidak terdeteksi & Terdeteksi)
- *    - Gambar 3: Pintu Ruang Server (2 kartu: Normal Tertutup, Peringatan input ≥ [angka] Menit)
- *    - Gambar 4: Getaran Ruang Server (2 kartu: Normal Tidak terdeteksi, Kritis input ≥ [angka] Detik)
- *    - Gambar 5: Kebocoran Air (2 kartu statis: Kondisi aman -> Tidak terdeteksi, Kebocoran terdeteksi -> Terdeteksi)
- */
+import { LoadingButtonContent } from '../ui/LoadingButtonContent';
 
 import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { resolveSensorCode } from '../../utils/sensorIdentity';
 import { showErrorToast } from '../../utils/toast';
+import { SaveIcon } from '../ui/SaveIcon';
+import { validateThresholds } from '../../utils/sensorValidation';
 
-// Ikon Sensor Besar Sesuai Jenis Sensor (Presisi Sesuai Gambar 1 - 5)
 const getSensorIconLarge = (name = '', code = '') => {
   const n = (name || '').toLowerCase();
   const c = (code || '').toUpperCase();
@@ -86,7 +72,7 @@ const getSensorIconLarge = (name = '', code = '') => {
   );
 };
 
-// Helper ekstraksi angka aman dari string
+// Terima angka dari label batas yang juga bisa memuat operator dan satuan.
 const extractNum = (str, fallback = '') => {
   if (str === undefined || str === null || str === '') return fallback;
   const match = String(str).match(/\d+(\.\d+)?/);
@@ -101,7 +87,6 @@ export const SensorEditModal = ({
 }) => {
   const [isSaving, setIsSaving] = useState(false);
 
-  // Klasifikasi jenis sensor
   const nameLower = (sensor?.sensor_name || '').toLowerCase();
   const codeUpper = (sensor?.sensor_code || '').toUpperCase();
 
@@ -113,36 +98,31 @@ export const SensorEditModal = ({
   const isMotion = nameLower.includes('gerak') || nameLower.includes('mov') || codeUpper.includes('MOV');
   const isTemp = !isHum && !isSmoke && !isDoor && !isVib && !isLeak && !isMotion;
 
-  // Sensor biner tetap (tanpa form input / tombol simpan bawah)
   const isStaticBinary = isSmoke || isLeak || isMotion;
 
-  // 1. State Kelembapan (5 Angka Murni)
   const [humCritLow, setHumCritLow] = useState('29');
   const [humWarnLow, setHumWarnLow] = useState('30');
   const [humNormal, setHumNormal] = useState('40');
   const [humWarnHigh, setHumWarnHigh] = useState('61');
   const [humCritHigh, setHumCritHigh] = useState('71');
 
-  // 2. State Pintu (Angka Menit)
   const [doorWarnVal, setDoorWarnVal] = useState('5');
 
-  // 3. State Getaran (Angka Detik)
   const [vibCritVal, setVibCritVal] = useState('5');
 
-  // 4. State Suhu (Angka Murni Derajat Celcius)
   const [tempNormalMin, setTempNormalMin] = useState('0');
   const [, setTempNormalMax] = useState('26');
   const [tempWarnVal, setTempWarnVal] = useState('27');
   const [tempCritVal, setTempCritVal] = useState('30');
 
-  // Inisialisasi data sensor ke form (Sinkronisasi 1:1 dengan apa yang tampil di tabel)
+  // Ambil batas awal dari data yang juga dipakai untuk tampilan tabel.
   useEffect(() => {
     if (!sensor) return;
 
     if (isHum) {
       let cL = '29', wL = '30', norm = '40', wH = '61', cH = '71';
 
-      // Prioritas 1: Baca langsung dari threshold_info (yang persis sedang dilihat user di tabel)
+      // Utamakan batas yang dilihat pengguna sebelum memakai data cadangan.
       if (Array.isArray(sensor.threshold_info) && sensor.threshold_info.length > 0) {
         const normBadge = sensor.threshold_info.find(t => t.label?.toLowerCase().includes('normal'));
         const warnBadge = sensor.threshold_info.find(t => t.label?.toLowerCase().includes('peringatan'));
@@ -292,7 +272,6 @@ export const SensorEditModal = ({
     }
   }, [sensor, isHum, isDoor, isVib, isTemp]);
 
-  // Tutup modal jika tombol ESC ditekan
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && isOpen) onClose();
@@ -301,105 +280,14 @@ export const SensorEditModal = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Status online/offline sensor
   const isOnline = useMemo(() => {
     const st = (sensor?.status || sensor?.display_status || '').toUpperCase();
     return st === 'ONLINE' || st === 'NORMAL' || st === 'WARNING' || st === 'CRITICAL';
   }, [sensor]);
 
-  const sensorCode = useMemo(() => {
-    if (!sensor) return 'SHU-01';
-    if (sensor.sensor_code && sensor.sensor_code !== '-') return sensor.sensor_code;
-    if (nameLower.includes('suhu') && nameLower.includes('ruang')) return 'SHU-01';
-    if (nameLower.includes('suhu') && nameLower.includes('rak')) return 'SHU-02';
-    if (nameLower.includes('kelembapan') && nameLower.includes('ruang')) return 'HUM-01';
-    if (nameLower.includes('kelembapan') && nameLower.includes('rak')) return 'HUM-02';
-    if (nameLower.includes('asap')) return 'SMK-01';
-    if (nameLower.includes('pintu')) return 'DOOR-01';
-    if (nameLower.includes('getaran')) return 'VBR-01';
-    if (nameLower.includes('bocor') || nameLower.includes('air')) return 'LEAK-01';
-    if (nameLower.includes('gerak')) return 'MOV-01';
-    return sensor.sensor_id || 'SHU-01';
-  }, [sensor, nameLower]);
+  const sensorCode = resolveSensorCode(sensor?.sensor_name, sensor?.sensor_code, sensor?.sensor_id || '-');
 
-  // =========================================================================
-  // LOGIKA VALIDASI REAL-TIME (STANDAR PROFESIONAL BEST-PRACTICE)
-  // =========================================================================
-  const validationError = useMemo(() => {
-    if (isStaticBinary) return null;
-
-    if (isHum) {
-      if (!humCritLow || !humWarnLow || !humNormal || !humWarnHigh || !humCritHigh) {
-        return 'Semua kolom batas threshold kelembapan wajib diisi angka.';
-      }
-      const cL = Number(humCritLow);
-      const wL = Number(humWarnLow);
-      const n = Number(humNormal);
-      const wH = Number(humWarnHigh);
-      const cH = Number(humCritHigh);
-
-      if ([cL, wL, n, wH, cH].some((val) => isNaN(val) || val < 0 || val > 100)) {
-        return 'Nilai kelembapan harus berupa angka antara 0% sampai 100%.';
-      }
-      if (cL >= wL) {
-        return `Batas kritis bawah (${cL}%) harus lebih kecil dari batas peringatan bawah (${wL}%).`;
-      }
-      if (wL >= n) {
-        return `Batas peringatan bawah (${wL}%) harus lebih kecil dari nilai normal (${n}%).`;
-      }
-      if (n >= wH) {
-        return `Nilai normal (${n}%) harus lebih kecil dari batas peringatan atas (${wH}%).`;
-      }
-      if (wH >= cH) {
-        return `Batas peringatan atas (${wH}%) harus lebih kecil dari batas kritis atas (${cH}%).`;
-      }
-      return null;
-    }
-
-    if (isDoor) {
-      if (!doorWarnVal) {
-        return 'Batas waktu peringatan pintu terbuka wajib diisi angka.';
-      }
-      const val = Number(doorWarnVal);
-      if (isNaN(val) || val < 1 || val > 120) {
-        return 'Batas waktu peringatan pintu harus antara 1 sampai 120 menit.';
-      }
-      return null;
-    }
-
-    if (isVib) {
-      if (!vibCritVal) {
-        return 'Batas durasi getaran kritis wajib diisi angka.';
-      }
-      const val = Number(vibCritVal);
-      if (isNaN(val) || val < 1 || val > 60) {
-        return 'Batas durasi getaran kritis harus antara 1 sampai 60 detik.';
-      }
-      return null;
-    }
-
-    if (isTemp) {
-      if (!tempNormalMin || !tempWarnVal || !tempCritVal) {
-        return 'Semua kolom batas suhu wajib diisi angka.';
-      }
-      const nMin = Number(tempNormalMin);
-      const w = Number(tempWarnVal);
-      const c = Number(tempCritVal);
-
-      if ([nMin, w, c].some((val) => isNaN(val) || val < 0 || val > 60)) {
-        return 'Nilai suhu ruang server harus berada di rentang wajar (0°C – 60°C).';
-      }
-      if (nMin >= w) {
-        return `Suhu normal minimum (${nMin}°C) harus lebih rendah dari batas peringatan (${w}°C).`;
-      }
-      if (w >= c) {
-        return `Suhu peringatan (${w}°C) harus lebih rendah dari batas kritis (${c}°C).`;
-      }
-      return null;
-    }
-
-    return null;
-  }, [
+  const validationError = validateThresholds({
     isStaticBinary,
     isHum,
     humCritLow,
@@ -415,7 +303,7 @@ export const SensorEditModal = ({
     tempNormalMin,
     tempWarnVal,
     tempCritVal,
-  ]);
+  });
 
   if (!isOpen || !sensor) return null;
 
@@ -513,12 +401,9 @@ export const SensorEditModal = ({
       aria-labelledby="threshold-modal-title"
     >
       <div
-        className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-2xl p-5 sm:p-7 flex flex-col space-y-4 sm:space-y-4.5 max-h-[92vh] overflow-y-auto custom-scrollbar"
+        className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800  p-5 sm:p-7 flex flex-col space-y-4 sm:space-y-4.5 max-h-[92vh] overflow-y-auto custom-scrollbar"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* ========================================================= */}
-        {/* 1. Header: Judul "Pengaturan Threshold" & Tombol Close (X) */}
-        {/* ========================================================= */}
         <div className="flex items-center justify-between">
           <h2
             id="threshold-modal-title"
@@ -538,12 +423,8 @@ export const SensorEditModal = ({
           </button>
         </div>
 
-        {/* ========================================================= */}
-        {/* 2. Kartu Rincian Sensor (Ikon, Nama, Kode, Pill Status)   */}
-        {/* ========================================================= */}
-        <div className="p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-3 shadow-2xs">
+        <div className="p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-3 ">
           <div className="flex items-center gap-3 min-w-0">
-            {/* Ikon Rounded Kotak Biru */}
             <div className="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
               {getSensorIconLarge(sensor.sensor_name, sensorCode)}
             </div>
@@ -557,7 +438,6 @@ export const SensorEditModal = ({
             </div>
           </div>
 
-          {/* Badge Status Online / Offline */}
           <span
             className={`px-3 py-1 rounded-full text-xs font-semibold shrink-0 ${
               isOnline
@@ -569,17 +449,10 @@ export const SensorEditModal = ({
           </span>
         </div>
 
-        {/* ========================================================= */}
-        {/* 3. Kartu Threshold Sesuai Jenis Sensor                    */}
-        {/* ========================================================= */}
         <form onSubmit={handleSubmit} className="space-y-3">
-          {/* ------------------------------------------------------- */}
-          {/* KASUS 1: KELEMBABAN (5 Kartu Presisi Sesuai Gambar 1)   */}
-          {/* ------------------------------------------------------- */}
           {isHum && (
             <>
-              {/* 1. Kritis - Batas bawah kritis */}
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-3.5 sm:p-4 flex items-center justify-between gap-3 shadow-2xs">
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-3.5 sm:p-4 flex items-center justify-between gap-3 ">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
                   <div className="min-w-0">
@@ -591,7 +464,7 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden shadow-xs focus-within:ring-2 focus-within:ring-rose-500 shrink-0">
+                <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-rose-500 shrink-0">
                   <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none">
                     ≤
                   </span>
@@ -611,8 +484,7 @@ export const SensorEditModal = ({
                 </div>
               </div>
 
-              {/* 2. Peringatan - Batas bawah peringatan */}
-              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 p-3.5 sm:p-4 flex items-center justify-between gap-3 shadow-2xs">
+              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 p-3.5 sm:p-4 flex items-center justify-between gap-3 ">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
                   <div className="min-w-0">
@@ -624,7 +496,7 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden shadow-xs focus-within:ring-2 focus-within:ring-amber-500 shrink-0">
+                <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-amber-500 shrink-0">
                   <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none">
                     ≥
                   </span>
@@ -644,8 +516,7 @@ export const SensorEditModal = ({
                 </div>
               </div>
 
-              {/* 3. Nilai Normal - Rentang kondisi normal */}
-              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-3.5 sm:p-4 flex items-center justify-between gap-3 shadow-2xs">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-3.5 sm:p-4 flex items-center justify-between gap-3 ">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                   <div className="min-w-0">
@@ -657,7 +528,7 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden shadow-xs focus-within:ring-2 focus-within:ring-emerald-500 shrink-0">
+                <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-emerald-500 shrink-0">
                   <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none">
                     ≥
                   </span>
@@ -677,8 +548,7 @@ export const SensorEditModal = ({
                 </div>
               </div>
 
-              {/* 4. Peringatan - Batas atas peringatan */}
-              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 p-3.5 sm:p-4 flex items-center justify-between gap-3 shadow-2xs">
+              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 p-3.5 sm:p-4 flex items-center justify-between gap-3 ">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
                   <div className="min-w-0">
@@ -690,7 +560,7 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden shadow-xs focus-within:ring-2 focus-within:ring-amber-500 shrink-0">
+                <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-amber-500 shrink-0">
                   <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none">
                     ≥
                   </span>
@@ -710,8 +580,7 @@ export const SensorEditModal = ({
                 </div>
               </div>
 
-              {/* 5. Kritis - Batas atas kritis */}
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-3.5 sm:p-4 flex items-center justify-between gap-3 shadow-2xs">
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-3.5 sm:p-4 flex items-center justify-between gap-3 ">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
                   <div className="min-w-0">
@@ -723,7 +592,7 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden shadow-xs focus-within:ring-2 focus-within:ring-rose-500 shrink-0">
+                <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-rose-500 shrink-0">
                   <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none">
                     ≥
                   </span>
@@ -745,13 +614,9 @@ export const SensorEditModal = ({
             </>
           )}
 
-          {/* ------------------------------------------------------- */}
-          {/* KASUS 2: DETEKSI ASAP (2 Kartu Presisi Sesuai Gambar 2) */}
-          {/* ------------------------------------------------------- */}
           {isSmoke && (
             <>
-              {/* Nilai Normal */}
-              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex items-center justify-between gap-3 shadow-2xs">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex items-center justify-between gap-3 ">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                   <div className="min-w-0">
@@ -763,13 +628,12 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 shadow-2xs shrink-0 select-none">
+                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none">
                   Tidak terdeteksi
                 </div>
               </div>
 
-              {/* Kritis */}
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex items-center justify-between gap-3 shadow-2xs">
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex items-center justify-between gap-3 ">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
                   <div className="min-w-0">
@@ -781,20 +645,16 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 shadow-2xs shrink-0 select-none">
+                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none">
                   Terdeteksi
                 </div>
               </div>
             </>
           )}
 
-          {/* ------------------------------------------------------- */}
-          {/* KASUS 3: PINTU RUANG SERVER (2 Kartu Presisi Gambar 3)  */}
-          {/* ------------------------------------------------------- */}
           {isDoor && (
             <>
-              {/* Nilai Normal */}
-              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex items-center justify-between gap-3 shadow-2xs">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex items-center justify-between gap-3 ">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                   <div className="min-w-0">
@@ -806,13 +666,12 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="px-5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 shadow-2xs shrink-0 select-none">
+                <div className="px-5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none">
                   Tertutup
                 </div>
               </div>
 
-              {/* Peringatan - Input Batas Menit */}
-              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 p-4 flex items-center justify-between gap-3 shadow-2xs">
+              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 p-4 flex items-center justify-between gap-3 ">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
                   <div className="min-w-0">
@@ -824,7 +683,7 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center rounded-xl border border-amber-300/80 dark:border-amber-700 bg-white dark:bg-slate-900 overflow-hidden shadow-xs focus-within:ring-2 focus-within:ring-amber-500 shrink-0">
+                <div className="flex items-center rounded-xl border border-amber-300/80 dark:border-amber-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-amber-500 shrink-0">
                   <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none">
                     ≥
                   </span>
@@ -846,13 +705,9 @@ export const SensorEditModal = ({
             </>
           )}
 
-          {/* ------------------------------------------------------- */}
-          {/* KASUS 4: GETARAN RUANG SERVER (2 Kartu Presisi Gambar 4)*/}
-          {/* ------------------------------------------------------- */}
           {isVib && (
             <>
-              {/* Nilai Normal */}
-              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex items-center justify-between gap-3 shadow-2xs">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex items-center justify-between gap-3 ">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                   <div className="min-w-0">
@@ -864,13 +719,12 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 shadow-2xs shrink-0 select-none">
+                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none">
                   Tidak terdeteksi
                 </div>
               </div>
 
-              {/* Kritis - Input Batas Detik (Warna Merah) */}
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex items-center justify-between gap-3 shadow-2xs">
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex items-center justify-between gap-3 ">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
                   <div className="min-w-0">
@@ -882,7 +736,7 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center rounded-xl border border-rose-300/80 dark:border-rose-700 bg-white dark:bg-slate-900 overflow-hidden shadow-xs focus-within:ring-2 focus-within:ring-rose-500 shrink-0">
+                <div className="flex items-center rounded-xl border border-rose-300/80 dark:border-rose-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-rose-500 shrink-0">
                   <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-rose-600 dark:text-rose-400 select-none">
                     ≥
                   </span>
@@ -904,13 +758,9 @@ export const SensorEditModal = ({
             </>
           )}
 
-          {/* ------------------------------------------------------- */}
-          {/* KASUS 5: KEBOCORAN AIR (2 Kartu Presisi Gambar 5)       */}
-          {/* ------------------------------------------------------- */}
           {isLeak && (
             <>
-              {/* Nilai Normal (Kondisi aman) */}
-              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex items-center justify-between gap-3 shadow-2xs">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex items-center justify-between gap-3 ">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                   <div className="min-w-0">
@@ -922,13 +772,12 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 shadow-2xs shrink-0 select-none">
+                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none">
                   Tidak terdeteksi
                 </div>
               </div>
 
-              {/* Kritis (Kebocoran terdeteksi) */}
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex items-center justify-between gap-3 shadow-2xs">
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex items-center justify-between gap-3 ">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
                   <div className="min-w-0">
@@ -940,19 +789,16 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 shadow-2xs shrink-0 select-none">
+                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none">
                   Terdeteksi
                 </div>
               </div>
             </>
           )}
 
-          {/* ------------------------------------------------------- */}
-          {/* KASUS 6: GERAKAN (MOV-01)                              */}
-          {/* ------------------------------------------------------- */}
           {isMotion && (
             <>
-              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex items-center justify-between gap-3 shadow-2xs">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex items-center justify-between gap-3 ">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                   <div className="min-w-0">
@@ -964,11 +810,11 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 shadow-2xs shrink-0 select-none">
+                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none">
                   Tidak terdeteksi
                 </div>
               </div>
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex items-center justify-between gap-3 shadow-2xs">
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex items-center justify-between gap-3 ">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
                   <div className="min-w-0">
@@ -980,20 +826,16 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 shadow-2xs shrink-0 select-none">
+                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none">
                   Terdeteksi
                 </div>
               </div>
             </>
           )}
 
-          {/* ------------------------------------------------------- */}
-          {/* KASUS 7: SUHU (SHU-01, SHU-02 - 3 Kartu Standar)        */}
-          {/* ------------------------------------------------------- */}
           {isTemp && (
             <>
-              {/* Normal */}
-              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex items-center justify-between gap-3 shadow-2xs">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex items-center justify-between gap-3 ">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                   <div className="min-w-0">
@@ -1005,7 +847,7 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden shadow-xs focus-within:ring-2 focus-within:ring-emerald-500 shrink-0">
+                <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-emerald-500 shrink-0">
                   <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 select-none">
                     ≥
                   </span>
@@ -1025,8 +867,7 @@ export const SensorEditModal = ({
                 </div>
               </div>
 
-              {/* Peringatan */}
-              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 p-4 flex items-center justify-between gap-3 shadow-2xs">
+              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 p-4 flex items-center justify-between gap-3 ">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
                   <div className="min-w-0">
@@ -1038,7 +879,7 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden shadow-xs focus-within:ring-2 focus-within:ring-amber-500 shrink-0">
+                <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-amber-500 shrink-0">
                   <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none">
                     ≥
                   </span>
@@ -1058,8 +899,7 @@ export const SensorEditModal = ({
                 </div>
               </div>
 
-              {/* Kritis */}
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex items-center justify-between gap-3 shadow-2xs">
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex items-center justify-between gap-3 ">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
                   <div className="min-w-0">
@@ -1071,7 +911,7 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden shadow-xs focus-within:ring-2 focus-within:ring-rose-500 shrink-0">
+                <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-rose-500 shrink-0">
                   <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-rose-600 dark:text-rose-400 select-none">
                     ≥
                   </span>
@@ -1093,11 +933,8 @@ export const SensorEditModal = ({
             </>
           )}
 
-          {/* ========================================================= */}
-          {/* ALERT VALIDASI INLINE REAL-TIME                           */}
-          {/* ========================================================= */}
           {validationError && (
-            <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-2.5 animate-fade-in shadow-2xs">
+            <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-2.5 animate-fade-in ">
               <svg className="w-4 h-4 shrink-0 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
@@ -1105,10 +942,6 @@ export const SensorEditModal = ({
             </div>
           )}
 
-          {/* ========================================================= */}
-          {/* 4. Tombol Aksi Bawah: Batal & Simpan Perubahan            */}
-          {/*    (Hanya muncul untuk sensor yang memiliki nilai input)   */}
-          {/* ========================================================= */}
           {!isStaticBinary && (
             <div className="flex items-center justify-end gap-3 pt-3 sm:pt-4">
               <button
@@ -1122,18 +955,13 @@ export const SensorEditModal = ({
               <button
                 type="submit"
                 disabled={Boolean(validationError) || isSaving}
-                className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="inline-flex h-12 min-w-[140px] cursor-pointer items-center justify-center gap-3 rounded-2xl bg-[#2563eb] px-4 text-base font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
                 title={validationError || 'Simpan Pengaturan Threshold'}
               >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"
-                  />
-                </svg>
-                <span>{isSaving ? 'Menyimpan...' : 'Simpan Perubahan'}</span>
+                <LoadingButtonContent busy={isSaving} label="Menyimpan threshold">
+                  <SaveIcon className="size-[18px] shrink-0" />
+                  <span>Simpan</span>
+                </LoadingButtonContent>
               </button>
             </div>
           )}

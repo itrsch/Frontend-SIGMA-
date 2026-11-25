@@ -1,14 +1,5 @@
-import { readServerExport } from '../utils/serverExport.js';
+import { readServerExport, saveServerExport } from '../utils/serverExport.js';
 import { getExportFileName } from '../utils/sensorExportName.js';
-/**
-
- * @file sensorService.js
-
- * @description Layer Layanan Domain Sensor & Telemetri (Sensor API Client Integration)
-
- * Terintegrasi ke REST API Backend Go RS Citra Husada SIGMA.
-
- */
 
 
 
@@ -23,27 +14,8 @@ const dashboardRequests = new Map();
 
 export const sensorService = {
 
-  /**
 
-   * Mengambil data tabel manajemen sensor dan ringkasan status perangkat IoT.
-
-   * Endpoint: GET /api/secure/sensor/management
-
-   * 
-
-   * @param {Object} [params={}] - Parameter filter pencarian
-
-   * @param {string} [params.search=''] - Keyword pencarian (nama, kode sensor, kondisi)
-
-   * @param {string} [params.sensor_type=''] - Filter tipe sensor
-
-   * @param {string} [params.status=''] - Filter status
-
-   * @returns {Promise<{ data: Array, summary: { total_sensor: number, online: number, offline: number } }>}
-
-   */
-
-  getSensorManagement: async (params = {}) => {
+  getSensorManagement: async (params = {}, signal) => {
 
     const query = new URLSearchParams();
 
@@ -60,6 +32,7 @@ export const sensorService = {
     const result = await apiClient(`/api/secure/sensor/management${queryString}`, {
 
       method: 'GET',
+      signal,
 
     });
 
@@ -67,7 +40,7 @@ export const sensorService = {
 
     return {
 
-      data: Array.isArray(result?.data) ? result.data : [],
+      data: result?.data,
 
       summary: result?.summary || {
 
@@ -85,23 +58,8 @@ export const sensorService = {
 
 
 
-  /**
 
-   * Mengambil daftar riwayat telemetri data sensor (dengan filter tanggal & paginasi).
-
-   * Endpoint: GET /api/secure/sensor/history
-
-   * 
-
-   * @param {Object} [filters={}] - Filter parameter { sensor_id, sensor_code, start_date, end_date, limit, page }
-
-   * @param {boolean} [exporting=false] - True jika request untuk keperluan data ekspor
-
-   * @returns {Promise<{ data: Array, total: number, pagination?: Object, sensor?: Object, limited: boolean }>}
-
-   */
-
-  listHistory: async (filters = {}, exporting = false) => {
+  listHistory: async (filters = {}) => {
 
     const query = new URLSearchParams();
 
@@ -117,36 +75,19 @@ export const sensorService = {
 
 
 
-    // Backend menerima query param sensor_id dan sensor_code secara interchangeable
-    if (filters.sensor_code) {
-      query.set('sensor_code', filters.sensor_code);
-      query.set('sensor_id', filters.sensor_code);
-    } else if (filters.sensor_id) {
-      query.set('sensor_code', filters.sensor_id);
-      query.set('sensor_id', filters.sensor_id);
-    }
-
-
-
-    const endpoint = `/api/secure/sensor/${exporting ? 'export' : 'history'}?${query.toString()}`;
-
-    const result = await apiClient(endpoint);
+    const result = await apiClient(`/api/secure/sensor/history?${query}`);
 
 
 
     if (!Array.isArray(result?.data)) {
 
-      throw new Error(exporting
-
-        ? 'Ekspor belum tersedia: server belum mengirimkan data riwayat untuk diunduh.'
-
-        : 'Respons riwayat sensor tidak valid. Silakan coba lagi.');
+      throw new Error('Respons riwayat sensor tidak valid. Silakan coba lagi.');
 
     }
 
 
 
-    const reportedTotal = result.pagination?.total_records ?? result.pagination?.total_rows ?? result.total;
+    const reportedTotal = result.pagination?.total_records;
     const hasTotal = reportedTotal != null && Number.isFinite(Number(reportedTotal)) && Number(reportedTotal) >= 0;
     const totalCount = hasTotal ? Number(reportedTotal) : result.data.length;
     const rows = result.data;
@@ -173,19 +114,6 @@ export const sensorService = {
 
 
 
-  /**
-
-   * Mengunduh file ekspor resmi langsung yang digenerate oleh Backend Go (format .pdf A4).
-
-   * Endpoint: GET /api/secure/sensor/export?format=pdf
-
-   * 
-
-   * @param {Object} [params={}] - Parameter ekspor { sensor_code, sensor_id, start_date, end_date, format }
-
-   * @returns {Promise<boolean>}
-
-   */
 
   downloadServerExport: async (params = {}) => {
 
@@ -193,7 +121,7 @@ export const sensorService = {
 
 
 
-    // Backend membaca satu nilai sensor_code berisi daftar kode dipisahkan koma.
+    // Kirim semua kode sensor sebagai satu nilai berisi daftar yang dipisahkan koma.
     const sensorCodes = Array.isArray(params.sensor_ids) && params.sensor_ids.length
       ? params.sensor_ids
       : String(params.sensor_code || params.sensor_id || '').split(',');
@@ -214,7 +142,7 @@ export const sensorService = {
 
     const response = await apiDownload(`/api/secure/sensor/export?${query.toString()}`);
 
-    // Hitung nama default sesuai format resmi backend jika Content-Disposition tidak dapat dibaca di header
+    // Buat nama berkas cadangan jika header Content-Disposition tidak dapat dibaca.
     const defaultFilename = params.filename || getExportFileName({
       sensorCodes: params.sensor_codes || params.sensor_ids || params.sensor_id,
       isAll: params.is_all || selectedCodes.length === 0,
@@ -223,72 +151,13 @@ export const sensorService = {
       format: format,
     });
 
-    const { blob, filename } = await readServerExport(response, format, defaultFilename);
-
-    const downloadUrl = window.URL.createObjectURL(blob);
-
-    const link = document.createElement('a');
-
-    link.href = downloadUrl;
-
-    link.download = filename;
-
-    document.body.appendChild(link);
-
-    link.click();
-
-    document.body.removeChild(link);
-
-    setTimeout(() => window.URL.revokeObjectURL(downloadUrl), 1000);
-
+    saveServerExport(await readServerExport(response, format, defaultFilename));
     return true;
 
   },
 
 
 
-  /**
-
-   * Mengimpor kumpulan riwayat rekaman sensor (batch insert) ke server.
-
-   * Endpoint: POST /api/secure/sensor/import
-
-   * 
-
-   * @param {Array<Object>} rows - Array data { sensor_id, sensor_value, recorded_at }
-
-   * @returns {Promise<{ success: boolean, inserted: number, skipped: number }>}
-
-   */
-
-  importHistory: (fileOrRows) => {
-    if (fileOrRows instanceof File || fileOrRows instanceof Blob) {
-      const formData = new FormData();
-      formData.append('file', fileOrRows);
-      return apiClient('/api/secure/sensor/import', {
-        method: 'POST',
-        body: formData,
-      });
-    }
-    return apiClient('/api/secure/sensor/import', {
-      method: 'POST',
-      body: JSON.stringify({ rows: fileOrRows }),
-    });
-  },
-
-
-
-  /**
-
-   * Mengambil data telemetri snapshot live 9 sensor dashboard.
-
-   * Endpoint: GET /api/secure/dashboard/sensors
-
-   * 
-
-   * @returns {Promise<Array>} Array data sensor
-
-   */
 
   getDashboardSensors: () => {
     const token = storage.getToken();
@@ -308,23 +177,8 @@ export const sensorService = {
 
 
 
-  /**
 
-   * Mengambil riwayat telemetri data sensor berdasarkan sensor_id atau sensor_code.
-
-   * Endpoint: GET /api/secure/sensor/history
-
-   * 
-
-   * @param {string} [sensorId=''] - Kode sensor (misal SHU-01) atau UUID
-
-   * @param {number} [limit=100] - Batas jumlah data
-
-   * @returns {Promise<Array>} Array data riwayat
-
-   */
-
-  getSensorHistory: async (sensorId = '', limit = 100) => {
+  getSensorHistory: async (sensorId = '', limit = 100, signal) => {
 
     const query = new URLSearchParams();
 
@@ -332,7 +186,6 @@ export const sensorService = {
 
       query.append('sensor_id', sensorId);
 
-      query.append('sensor_code', sensorId);
 
     }
 
@@ -345,6 +198,7 @@ export const sensorService = {
     const data = await apiClient(`/api/secure/sensor/history${queryString}`, {
 
       method: 'GET',
+      signal,
 
     });
 
@@ -355,15 +209,7 @@ export const sensorService = {
   },
 
 
-  /**
-   * Mengonversi array threshold resmi dari backend menjadi array threshold_info
-   * yang 100% presisi dan identik sesuai desain acuan Figma UI/UX RS Citra Husada.
-   * 
-   * @param {Array} rawThresholds - Array thresholds dari backend
-   * @param {string} sensorIdentifier - Kode sensor (misal SHU-01, VBR-01) atau nama sensor
-   * @param {string} [unit=''] - Satuan sensor (°C, %, dsb)
-   * @returns {Array<{label: string, color: string}>}
-   */
+  /* Ubah konfigurasi batas dari API menjadi label yang bisa ditampilkan di tabel. */
   mapThresholdsToInfo: (rawThresholds, sensorIdentifier = '', unit = '') => {
     const id = String(sensorIdentifier || '').toUpperCase();
     const isTemp = id.includes('SHU') || id.includes('TEMP') || id.includes('SUHU');
@@ -374,7 +220,6 @@ export const sensorService = {
     const isLeak = id.includes('LEAK') || id.includes('BOCOR') || id.includes('WATER');
     const isMotion = id.includes('MOV') || id.includes('GERAK') || id.includes('MOTION');
 
-    // 1. Deteksi Asap (SMK-01): 2 baris statis
     if (isSmoke) {
       return [
         { label: 'Normal: Tidak Terdeteksi', color: 'emerald' },
@@ -382,7 +227,6 @@ export const sensorService = {
       ];
     }
 
-    // 2. Deteksi Kebocoran Air (LEAK-01): 2 baris statis
     if (isLeak) {
       return [
         { label: 'Normal: Tidak Terdeteksi', color: 'emerald' },
@@ -390,7 +234,6 @@ export const sensorService = {
       ];
     }
 
-    // 3. Deteksi Gerakan (MOV-01): 2 baris statis
     if (isMotion) {
       return [
         { label: 'Normal: Tidak terdeteksi', color: 'emerald' },
@@ -398,7 +241,6 @@ export const sensorService = {
       ];
     }
 
-    // 4. Pintu Ruang Server (DOOR-01): Normal: Tertutup, Peringatan: Terbuka ≥ X Menit
     if (isDoor) {
       let warnMinutes = 5;
       if (Array.isArray(rawThresholds) && rawThresholds.length > 0) {
@@ -414,7 +256,6 @@ export const sensorService = {
       ];
     }
 
-    // 5. Deteksi Getaran (VBR-01): Normal: Tidak terdeteksi, Kritis: Terdeteksi ≥ X detik
     if (isVib) {
       let critSeconds = 5;
       if (Array.isArray(rawThresholds) && rawThresholds.length > 0) {
@@ -430,7 +271,6 @@ export const sensorService = {
       ];
     }
 
-    // 6. Kelembapan (HUM-01, HUM-02): 3 baris terkonsolidasi
     if (isHum) {
       let cL = 29, wL = 30, norm = 40, wH = 61, cH = 71;
       if (Array.isArray(rawThresholds) && rawThresholds.length >= 3) {
@@ -451,7 +291,6 @@ export const sensorService = {
       ];
     }
 
-    // 7. Suhu (SHU-01, SHU-02): 3 baris standar
     if (isTemp) {
       let normMin = 0, warnMin = 27, critMin = 30;
       if (Array.isArray(rawThresholds) && rawThresholds.length >= 3) {
@@ -470,7 +309,6 @@ export const sensorService = {
       ];
     }
 
-    // 8. Default fallback bila sensor kustom lainnya
     if (!Array.isArray(rawThresholds) || rawThresholds.length === 0) return [];
     return rawThresholds.map((t) => {
       const level = (t.severity_level || t.level || '').toLowerCase();
@@ -491,13 +329,7 @@ export const sensorService = {
     });
   },
 
-  /**
-   * Mengonversi data sensor hasil edit dari UI ke format payload resmi Backend Go
-   * POST / PUT /api/secure/sensor/threshold
-   * 
-   * @param {Object} sensor - Objek sensor dari form
-   * @returns {Object} Payload siap kirim ke API backend
-   */
+  /* Sesuaikan hasil edit dengan bentuk payload yang diterima endpoint threshold. */
   buildThresholdPayload: (sensor) => {
     const sensorCode = (sensor.sensor_code || '').toUpperCase();
     const sensorName = (sensor.sensor_name || '').toLowerCase();
@@ -560,20 +392,13 @@ export const sensorService = {
     const resolvedId = String(sensor.sensor_id || resolvedCode || (sensor.id !== undefined ? `SENSOR-${sensor.id}` : '')).trim();
 
     return {
-      sensor_id: resolvedCode || resolvedId, // Wajib string (misal: "VBR-01", "SHU-01", "HUM-02") agar Go ShouldBindJSON tidak gagal
+      sensor_id: resolvedCode || resolvedId, // Endpoint Go menerima ID sensor sebagai string, termasuk saat memakai kode pendek.
       sensor_name: String(sensor.sensor_name || '').trim(),
       sensor_code: resolvedCode || resolvedId,
       thresholds,
     };
   },
 
-  /**
-   * Mengirim pembaharuan threshold sensor ke API Backend Go
-   * Endpoint: POST /api/secure/sensor/threshold
-   * 
-   * @param {Object} sensorData - Data sensor yang telah diedit
-   * @returns {Promise<Object>} Respon dari backend
-   */
   updateSensorThreshold: async (sensorData) => {
     const payload = sensorService.buildThresholdPayload(sensorData);
     if (!payload.thresholds || payload.thresholds.length === 0) {
