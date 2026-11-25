@@ -1,19 +1,8 @@
-/**
- * @file storage.js
- * @description Modul Utility Abstraksi LocalStorage
- * Sistem Monitoring Ruang Server RS Citra Husada.
- * 
- * Mengabstraksi akses membaca, menyimpan, dan menghapus token JWT & data profil pengguna.
- */
 
 const TOKEN_KEY = 'sigma_auth_token';
 const USER_KEY = 'sigma_auth_user';
 
 export const storage = {
-  /**
-   * Mengambil token JWT dari localStorage.
-   * @returns {string|null} Token JWT
-   */
   getToken: () => {
     try {
       return localStorage.getItem(TOKEN_KEY);
@@ -22,10 +11,6 @@ export const storage = {
     }
   },
 
-  /**
-   * Menyimpan token JWT ke localStorage.
-   * @param {string} token - Token JWT
-   */
   setToken: (token) => {
     try {
       if (token) {
@@ -36,10 +21,6 @@ export const storage = {
     }
   },
 
-  /**
-   * Mengambil data pengguna tersimpan dari localStorage.
-   * @returns {Object|null} Object profil user
-   */
   getUser: () => {
     try {
       const userStr = localStorage.getItem(USER_KEY);
@@ -49,10 +30,6 @@ export const storage = {
     }
   },
 
-  /**
-   * Menyimpan data pengguna ke localStorage.
-   * @param {Object} user - Object profil user
-   */
   setUser: (user) => {
     try {
       if (user) {
@@ -63,9 +40,6 @@ export const storage = {
     }
   },
 
-  /**
-   * Menghapus token JWT dari localStorage.
-   */
   removeToken: () => {
     try {
       localStorage.removeItem(TOKEN_KEY);
@@ -74,9 +48,6 @@ export const storage = {
     }
   },
 
-  /**
-   * Menghapus data pengguna dari localStorage.
-   */
   removeUser: () => {
     try {
       localStorage.removeItem(USER_KEY);
@@ -85,9 +56,6 @@ export const storage = {
     }
   },
 
-  /**
-   * Menghapus seluruh data autentikasi dari localStorage.
-   */
   clearAll: () => {
     storage.removeToken();
     storage.removeUser();

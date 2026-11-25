@@ -1,7 +1,3 @@
-/**
- * @file landingData.jsx
- * @description Master Konfigurasi Data Script Final Landing Page RS Citra Husada Jember
- */
 
 export const MONITORING_PARAMETERS = [
   {

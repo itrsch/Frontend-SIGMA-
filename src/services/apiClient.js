@@ -1,33 +1,18 @@
-/**
- * @file apiClient.js
- * @description Modul Klien HTTP Terpusat (API Client Abstraction)
- */
 
 import { storage } from '../utils/storage';
 import { notifyUnauthorized, unauthorizedDetails } from '../utils/unauthorizedSession';
 
 const rawBaseUrl = import.meta.env.VITE_API_BASE_URL;
-// Jika VITE_API_BASE_URL tidak diset atau string kosong, gunakan relative path ''
-// Ini memastikan request di production (Nginx reverse proxy) tidak pernah nyasar ke localhost:8080
+// Gunakan URL relatif saat alamat API kosong agar proksi produksi dapat meneruskan permintaan.
 export const BASE_URL = (rawBaseUrl && rawBaseUrl.trim() !== '') ? rawBaseUrl.trim().replace(/\/+$/, '') : '';
 
 let onUnauthorizedCallback = null;
 
-/**
- * Mendaftarkan fungsi callback yang dipanggil saat terjadi HTTP 401 (Unauthorized).
- * 
- * @param {Function} callback - Fungsi callback logout
- */
 export const setUnauthorizedCallback = (callback) => {
   onUnauthorizedCallback = callback;
 };
 
 export class ApiError extends Error {
-  /**
-   * @param {string} message - Pesan kesalahan
-   * @param {number} status - Kode HTTP status (contoh: 400, 401, 429, 500)
-   * @param {Object|null} data - Payload response JSON backend
-   */
   constructor(message, status, data = null) {
     super(message);
     this.name = 'ApiError';
@@ -36,14 +21,6 @@ export class ApiError extends Error {
   }
 }
 
-/**
- * Fungsi pembungkus HTTP fetch untuk berkomunikasi dengan REST API Backend.
- * 
- * @param {string} endpoint - Path API endpoint
- * @param {Object} [options={}] - Opsi request fetch (method, body, headers, dll.)
- * @returns {Promise<Object>} Response data JSON backend
- * @throws {ApiError} Jika response HTTP tidak sukses
- */
 export const apiClient = async (endpoint, { notifyOnUnauthorized = true, ...options } = {}) => {
   const url = endpoint.startsWith('http') ? endpoint : `${BASE_URL}${endpoint}`;
 
@@ -105,7 +82,7 @@ export const apiClient = async (endpoint, { notifyOnUnauthorized = true, ...opti
   }
 };
 
-// Binary downloads share the same session handling as JSON requests.
+// Gunakan penanganan sesi yang sama untuk unduhan dan permintaan JSON.
 export const apiDownload = async (endpoint) => {
   const token = storage.getToken();
   const response = await fetch(`${BASE_URL}${endpoint}`, {
@@ -113,7 +90,7 @@ export const apiDownload = async (endpoint) => {
   });
   if (!response.ok) {
     let data = {};
-    try { data = await response.json(); } catch { /* Use status fallback. */ }
+    try { data = await response.json(); } catch { /* Gunakan status HTTP sebagai pesan cadangan jika respons bukan JSON. */ }
     if (response.status === 401) {
       notifyUnauthorized(unauthorizedDetails(token, data), storage.getToken, onUnauthorizedCallback);
     }

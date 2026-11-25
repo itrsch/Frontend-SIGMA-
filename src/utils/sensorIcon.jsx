@@ -1,13 +1,8 @@
-/**
- * @file sensorIcon.jsx
- * @description Helper ikon SVG konsisten untuk 9 jenis sensor ruang server SIGMA IoT.
- */
 
 export const getSensorIcon = (name = '', code = '') => {
   const codeUpper = String(code || '').toUpperCase();
   const nameUpper = String(name || '').toUpperCase();
 
-  // 1. Suhu (SHU-01, SHU-02)
   if (codeUpper.includes('TEMP') || codeUpper.includes('SHU') || nameUpper.includes('SUHU')) {
     return (
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -23,7 +18,6 @@ export const getSensorIcon = (name = '', code = '') => {
     );
   }
 
-  // 2. Kelembapan (HUM-01, HUM-02)
   if (codeUpper.includes('HUM') || nameUpper.includes('KELEMBAPAN') || nameUpper.includes('KELEMBABAN')) {
     return (
       <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
@@ -36,7 +30,6 @@ export const getSensorIcon = (name = '', code = '') => {
     );
   }
 
-  // 3. Deteksi Asap (SMK-01)
   if (codeUpper.includes('SMK') || codeUpper.includes('SMOKE') || nameUpper.includes('ASAP')) {
     return (
       <svg className="w-4 h-4" viewBox="0 -960 960 960" fill="currentColor">
@@ -45,7 +38,6 @@ export const getSensorIcon = (name = '', code = '') => {
     );
   }
 
-  // 4. Pintu Ruang Server (DOOR-01)
   if (codeUpper.includes('DOOR') || codeUpper.includes('DOR') || nameUpper.includes('PINTU')) {
     return (
       <svg className="w-4 h-4" viewBox="0 -960 960 960" fill="currentColor">
@@ -54,7 +46,6 @@ export const getSensorIcon = (name = '', code = '') => {
     );
   }
 
-  // 5. Deteksi Getaran (VIB-01, VBR-01)
   if (codeUpper.includes('VBR') || codeUpper.includes('VIB') || nameUpper.includes('GETARAN')) {
     return (
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -68,7 +59,6 @@ export const getSensorIcon = (name = '', code = '') => {
     );
   }
 
-  // 6. Deteksi Kebocoran Air (LEK-01, LEAK-01)
   if (codeUpper.includes('LEAK') || codeUpper.includes('LEK') || codeUpper.includes('WATER') || nameUpper.includes('AIR') || nameUpper.includes('BOCOR')) {
     return (
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -82,7 +72,6 @@ export const getSensorIcon = (name = '', code = '') => {
     );
   }
 
-  // 7. Deteksi Gerakan (PIR-01, MOV-01)
   if (codeUpper.includes('MOV') || codeUpper.includes('PIR') || nameUpper.includes('GERAK')) {
     return (
       <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
@@ -91,7 +80,6 @@ export const getSensorIcon = (name = '', code = '') => {
     );
   }
 
-  // Default IoT Icon
   return (
     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
       <path strokeLinecap="round" strokeLinejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />

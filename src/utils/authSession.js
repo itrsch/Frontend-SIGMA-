@@ -1,5 +1,4 @@
-// These checks reject stale local data; only the backend verifies the signature.
-// Termasuk toleransi clock skew (leeway) agar token tidak tertolak saat jam klien dan server berbeda beberapa detik/menit.
+// Pemeriksaan lokal menolak sesi usang. Tanda tangan token tetap diverifikasi backend.
 export function readSession(token, user, now = Date.now(), leewayMs = 300000) {
   try {
     if (!token || typeof token !== 'string') return null;
@@ -15,10 +14,9 @@ export function readSession(token, user, now = Date.now(), leewayMs = 300000) {
     const decodedPayload = new TextDecoder().decode(bytes);
     const claims = JSON.parse(decodedPayload);
 
-    // Validasi kedaluwarsa token (strict 24 jam)
     if (!Number.isFinite(claims.exp) || claims.exp * 1000 <= now) return null;
 
-    // Validasi nbf (Not Before) dengan toleransi selisih jam antar-komputer (clock skew leeway)
+    // Beri toleransi pada batas awal validitas token untuk selisih jam klien dan server.
     if (claims.nbf != null && (!Number.isFinite(claims.nbf) || (claims.nbf * 1000 - leewayMs) > now)) return null;
 
     if (!user || typeof claims.nik !== 'string' || !claims.nik ||

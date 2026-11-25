@@ -1,4 +1,4 @@
-// Validate the response before saving it: a successful JSON/HTML response is not an export.
+// Periksa jenis dan tanda berkas agar respons HTML atau JSON tidak tersimpan sebagai unduhan.
 export async function readServerExport(response, format, fallbackFilename) {
   const expectedType = {
     pdf: 'application/pdf',
@@ -26,7 +26,7 @@ export async function readServerExport(response, format, fallbackFilename) {
   const plain = disposition.match(/filename="([^"]+)"|filename=([^;]+)/i);
   let filename = plain ? (plain[1] || plain[2]).trim() : fallbackFilename;
   if (encoded) {
-    try { filename = decodeURIComponent(encoded[1].trim()); } catch { /* Use plain filename. */ }
+    try { filename = decodeURIComponent(encoded[1].trim()); } catch { /* Gunakan nama biasa jika nama UTF-8 tidak bisa dibaca. */ }
   }
   return { blob, filename };
 }

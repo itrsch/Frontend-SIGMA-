@@ -1,12 +1,3 @@
-/**
- * @file sensorExportName.js
- * @description Generator Nama Berkas Ekspor Sesuai Format Resmi Backend SIGMA
- * 
- * Formula Backend:
- * - baseTitle: "Riwayat Semua Sensor" | "Riwayat SHU-01" | "Riwayat Sensor (SHU-01, SHU-02)"
- * - dateSuffix: "(Semua Periode)" | "(02-01-2006)" | "(02-01-2006 sd 02-01-2006)" | "(mulai 02-01-2006)" | "(sampai 02-01-2006)"
- * - Hasil: fmt.Sprintf("%s %s.%s", baseTitle, dateSuffix, ext)
- */
 
 export const formatDateToDDMMYYYY = (dateStr) => {
   if (!dateStr) return '';

@@ -1,6 +1,6 @@
 import { unauthorizedDetails } from './unauthorizedSession.js';
 
-// One ID per document, deliberately not persisted across reloads or duplicated tabs.
+// Gunakan satu ID per dokumen. Pemuatan ulang dan duplikasi tab membuat ID baru.
 export const documentTabId = globalThis.crypto.randomUUID?.() ??
   '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (digit) =>
     (Number(digit) ^ (globalThis.crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(digit) / 4)))).toString(16));
@@ -20,15 +20,15 @@ export function startSessionLifecycle({ token, send, isCurrent, onUnauthorized,
       const response = await send('ping', { token, tabId });
       if (!stopped && isCurrent() && response.status === 401) {
         let data = {};
-        try { data = await response.json(); } catch { /* A non-JSON 401 still ends the session. */ }
-        // Parsing the body is asynchronous: the user may have logged in again meanwhile.
+        try { data = await response.json(); } catch { /* Respons 401 tetap mengakhiri sesi meski isinya bukan JSON. */ }
+        // Periksa kembali sesi setelah membaca respons karena pengguna bisa saja sudah masuk ulang.
         if (!stopped && isCurrent()) {
           stopped = true;
           onUnauthorized(unauthorizedDetails(token, data));
         }
       }
     } catch {
-      // Network failures do not end a locally valid session. Retry next heartbeat.
+      // Pertahankan sesi saat jaringan gagal dan coba lagi pada heartbeat berikutnya.
     } finally {
       pending = false;
       if (!stopped && !leaving && requestGeneration !== generation) void heartbeat();
@@ -45,7 +45,7 @@ export function startSessionLifecycle({ token, send, isCurrent, onUnauthorized,
   const leave = () => {
     if (stopped || leaving || !isCurrent()) return;
     leaving = true;
-    // Never call manual logout, clear storage, or await a response here.
+    // Saat halaman ditutup, kirim sinyal keluar tab tanpa menghapus sesi bersama atau menunggu respons.
     void send('session/leave', { token, tabId, keepalive: true }).catch(() => {});
   };
   windowTarget.addEventListener('pagehide', leave);
@@ -61,6 +61,6 @@ export function startSessionLifecycle({ token, send, isCurrent, onUnauthorized,
     windowTarget.removeEventListener('pageshow', resume);
     windowTarget.removeEventListener('online', resume);
     documentTarget.removeEventListener('visibilitychange', visibility);
-    // React cleanup (including StrictMode) is not a browser closure.
+    // Pembersihan efek React tidak menandakan tab ditutup.
   };
 }
