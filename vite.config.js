@@ -6,7 +6,6 @@ import { fileURLToPath } from 'url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
-// https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
@@ -28,9 +27,6 @@ export default defineConfig(({ mode }) => ({
           if (id.includes('node_modules')) {
             if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom')) {
               return 'vendor-react';
-            }
-            if (id.includes('exceljs') || id.includes('jspdf') || id.includes('papaparse')) {
-              return 'vendor-export';
             }
           }
         },
