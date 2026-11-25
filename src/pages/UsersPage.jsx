@@ -1,21 +1,8 @@
-/**
- * @file UsersPage.jsx
- * @description Halaman Manajemen Akun Staf & Hak Akses (RBAC)
- * Sistem Monitoring Ruang Server RS Citra Husada Jember.
- * 
- * PANDUAN PEMELIHARAAN (UNTUK DEVELOPER):
- * 1. Hak Akses (RBAC):
- *    - Hanya Super Admin yang memiliki hak menambah, mengedit, dan menghapus akun staf.
- *    - IT Support dapat melihat daftar profil dan riwayat login (View-Only).
- * 2. Keamanan Akun:
- *    - Sistem mencegah Super Admin menghapus akunnya sendiri yang sedang aktif digunakan.
- * 3. Integrasi Backend:
- *    - Menggunakan endpoint `/api/secure/users` dengan dukungan pencarian teks (debounced 400ms),
- *      filter role, filter status aktif/nonaktif, serta paginasi server (8 item per halaman).
- */
+import { PageLoading } from '../components/ui/LoadingSpinner';
 
 import { useState, useEffect, useCallback } from 'react';
-import { LoadingSpinner } from '../components/ui/LoadingSpinner';
+
+
 import { CustomSelect } from '../components/ui/CustomSelect';
 import { UserDetailModal } from '../components/users/UserDetailModal';
 import { UserFormModal } from '../components/users/UserFormModal';
@@ -26,6 +13,7 @@ import { useAuth } from '../hooks/useAuth';
 import { userService } from '../services/userService';
 import { showSuccessToast, showErrorToast } from '../utils/toast';
 import { getRoleStyle, getInitials } from '../utils/roleColor';
+import { normalizePagination } from '../utils/pagination';
 
 const ROLE_OPTIONS = [
   'Super Admin',
@@ -36,20 +24,22 @@ const ROLE_OPTIONS = [
   'Guest',
 ];
 
+const userActionButtonClass = 'size-7 shrink-0 rounded-lg border flex items-center justify-center transition-colors cursor-pointer';
+const userActionIconClass = 'size-3.5 shrink-0';
+const userActionBlueClass = 'border-blue-200 dark:border-blue-900/60 bg-blue-50/40 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400 hover:bg-blue-100/60 dark:hover:bg-blue-900/40';
+
 export const UsersPage = () => {
   const { role, user: currentUser } = useAuth();
   const isSuperAdmin = role === 'Super Admin';
   const canManage = isSuperAdmin;
 
-  // State data pengguna & statistik
   const [users, setUsers] = useState([]);
   const [summary, setSummary] = useState({
-    total_pengguna: 0,
-    user_aktif: 0,
-    total_role: 0,
+    total_users: 0,
+    active_users: 0,
+    roles_count: 0,
   });
 
-  // State paginasi & reload terpusat
   const [currentPage, setCurrentPage] = useState(1);
   const [paginationMeta, setPaginationMeta] = useState({
     limit: 8,
@@ -63,13 +53,11 @@ export const UsersPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isPageChanging, setIsPageChanging] = useState(false);
 
-  // State pencarian & filter
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedRole, setSelectedRole] = useState('ALL');
   const [selectedStatus, setSelectedStatus] = useState('ALL');
 
-  // State modal pop-up
   const [selectedUser, setSelectedUser] = useState(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
@@ -78,7 +66,7 @@ export const UsersPage = () => {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Tunggu sejenak 400ms saat pengguna mengetik sebelum mencari ke server (debounce)
+  // Tunda pencarian agar ketikan berurutan cukup menghasilkan satu permintaan.
   useEffect(() => {
     const handler = setTimeout(() => {
       setDebouncedSearch(searchQuery);
@@ -88,9 +76,8 @@ export const UsersPage = () => {
     return () => clearTimeout(handler);
   }, [searchQuery]);
 
-  // Mengambil daftar pengguna dari server secara terpusat
   useEffect(() => {
-    let isCancelled = false;
+    const controller = new AbortController();
 
     const loadUsers = async () => {
       try {
@@ -101,21 +88,18 @@ export const UsersPage = () => {
           status: selectedStatus,
           page: currentPage,
           limit: paginationMeta.limit,
-        });
+        }, controller.signal);
 
-        if (!isCancelled) {
+        if (!controller.signal.aborted) {
           setUsers(result.data || []);
           if (result.summary) {
             setSummary(result.summary);
           }
-          setPaginationMeta({
-            limit: result.pagination?.limit || paginationMeta.limit,
-            total_records: result.pagination?.total_records || result.pagination?.total_rows || 0,
-            total_pages: result.pagination?.total_pages || 1,
-          });
+          const { perPage, totalRecords, totalPages } = normalizePagination(result.pagination, currentPage, paginationMeta.limit);
+          setPaginationMeta({ limit: perPage, total_records: totalRecords, total_pages: totalPages });
         }
       } catch (err) {
-        if (!isCancelled) {
+        if (!controller.signal.aborted) {
           console.error('Gagal mengambil daftar pengguna:', err);
           showErrorToast(
             err.message || 'Gagal memuat daftar pengguna dari server.',
@@ -124,7 +108,7 @@ export const UsersPage = () => {
           setUsers([]);
         }
       } finally {
-        if (!isCancelled) {
+        if (!controller.signal.aborted) {
           setIsLoading(false);
           setIsPageChanging(false);
         }
@@ -133,9 +117,7 @@ export const UsersPage = () => {
 
     loadUsers();
 
-    return () => {
-      isCancelled = true;
-    };
+    return () => controller.abort();
   }, [currentPage, debouncedSearch, selectedRole, selectedStatus, reloadTrigger, paginationMeta.limit]);
 
   const handlePageChange = (newPage) => {
@@ -162,7 +144,6 @@ export const UsersPage = () => {
     setReloadTrigger((prev) => prev + 1);
   }, []);
 
-  // Handler Modal
   const handleOpenDetail = (item) => {
     setSelectedUser(item);
     setIsDetailModalOpen(true);
@@ -193,7 +174,7 @@ export const UsersPage = () => {
     setIsDeleting(true);
     try {
       await userService.deleteUser(targetUser.id || targetUser.nik);
-      showSuccessToast("Akun " + (targetUser.nama_lengkap || targetUser.nama) + " telah berhasil dihapus dari sistem.", "Pengguna Dihapus");
+      showSuccessToast("Akun " + targetUser.name + " telah berhasil dihapus dari sistem.", "Pengguna Dihapus");
       setIsDeleteModalOpen(false);
       setDeleteModalUser(null);
       refetch();
@@ -207,70 +188,68 @@ export const UsersPage = () => {
 
   return (
     <>
+      {(isLoading || isPageChanging) && !isDetailModalOpen && !isFormModalOpen && !isDeleteModalOpen && <PageLoading label="Memuat data pengguna" />}
       <div className="space-y-5 text-slate-900 dark:text-slate-100">
 
-        {/* 3 Kotak Ringkasan Statistik Pengguna */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {/* Total Pengguna */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex items-center gap-4">
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800  flex items-center gap-4">
             <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+              <svg aria-hidden="true" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="9" cy="8" r="3.5" />
+                <path d="M3.5 20v-2a4.5 4.5 0 0 1 4.5-4.5h2a4.5 4.5 0 0 1 4.5 4.5v2M15 4.6a3.5 3.5 0 0 1 0 6.8M17 14a4.5 4.5 0 0 1 3.5 4.4V20" />
               </svg>
             </div>
             <div>
               <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Pengguna</div>
               <div className="text-2xl font-bold text-slate-800 dark:text-white mt-0.5">
-                {summary.total_pengguna ?? summary.total_users ?? 0}
+                {summary.total_users ?? 0}
               </div>
             </div>
           </div>
 
-          {/* User Aktif */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800  flex items-center gap-4">
+            <div className="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <svg aria-hidden="true" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="8" r="3.5" />
+                <path d="M6.5 20v-2a4.5 4.5 0 0 1 4.5-4.5h2a4.5 4.5 0 0 1 4.5 4.5v2" />
               </svg>
             </div>
             <div>
               <div className="text-xs font-medium text-slate-500 dark:text-slate-400">User Aktif</div>
               <div className="text-2xl font-bold text-slate-800 dark:text-white mt-0.5">
-                {summary.user_aktif ?? summary.active_users ?? 0}
+                {summary.active_users ?? 0}
               </div>
             </div>
           </div>
 
-          {/* Role */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800  flex items-center gap-4">
+            <div className="w-12 h-12 rounded-xl bg-purple-100 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+              <svg aria-hidden="true" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="9" cy="8" r="3.5" />
+                <path d="M3.5 20v-2a4.5 4.5 0 0 1 4.5-4.5h2a4.5 4.5 0 0 1 4.5 4.5v2M16 10.5l2 2 3.5-4" />
               </svg>
             </div>
             <div>
               <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Role</div>
               <div className="text-2xl font-bold text-slate-800 dark:text-white mt-0.5">
-                {summary.total_role ?? summary.roles_count ?? 5}
+                {summary.roles_count ?? 0}
               </div>
             </div>
           </div>
         </div>
 
-        {/* Baris Pencarian, Filter & Tombol Tambah Pengguna (Jarak Border Rapi & Seragam) */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap flex-1">
-            {/* Input Pencarian (Format Seragam dengan Pencarian Sensor) */}
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
             <div className="relative flex-1 min-w-[200px] max-w-sm">
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari nama atau role"
-                className="w-full pl-9 pr-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+                placeholder="Cari nama atau NIK"
+                className="filter-control filter-border w-full pl-9 pr-3 py-2 text-xs bg-white dark:bg-slate-900 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400"
               />
               <svg
-                className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none"
+                className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -279,17 +258,18 @@ export const UsersPage = () => {
               </svg>
             </div>
 
-            {/* Filter Role (Besar Border, Rounded, & Tinggi Seragam dengan Pencarian) */}
-            <div className="w-40 shrink-0">
+            <div className="w-48 max-w-full shrink-0">
               <CustomSelect
                 value={selectedRole}
+                placeholder="Pilih role pengguna"
+                placeholderValues={['ALL']}
                 onChange={(val) => {
                   setSelectedRole(val);
                   setCurrentPage(1);
                 }}
                 menuWidth="w-full"
                 rounded="rounded-xl"
-                className="shadow-sm"
+                className=""
                 options={[
                   { value: 'ALL', label: 'Semua Role' },
                   ...ROLE_OPTIONS.map((r) => ({ value: r, label: r })),
@@ -297,17 +277,18 @@ export const UsersPage = () => {
               />
             </div>
 
-            {/* Filter Status (Besar Border, Rounded, & Tinggi Seragam dengan Pencarian) */}
             <div className="w-36 shrink-0">
               <CustomSelect
                 value={selectedStatus}
+                placeholder="Pilih status akun"
+                placeholderValues={['ALL']}
                 onChange={(val) => {
                   setSelectedStatus(val);
                   setCurrentPage(1);
                 }}
                 menuWidth="w-full"
                 rounded="rounded-xl"
-                className="shadow-sm"
+                className=""
                 options={[
                   { value: 'ALL', label: 'Semua Status' },
                   { value: 'Aktif', label: 'Aktif' },
@@ -319,7 +300,7 @@ export const UsersPage = () => {
             {(searchQuery || selectedRole !== 'ALL' || selectedStatus !== 'ALL') && (
               <button
                 onClick={handleResetFilters}
-                className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0 shadow-sm"
+                className="toolbar-control px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0 "
                 title="Hapus filter dan pencarian"
               >
                 Reset
@@ -327,11 +308,10 @@ export const UsersPage = () => {
             )}
           </div>
 
-          {/* Tombol Tambah Pengguna (Ukuran & Rounded Konsisten Patokan Tombol Export Sensor) */}
           {canManage && (
             <button
               onClick={handleOpenCreate}
-              className="px-4 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors inline-flex items-center gap-2 cursor-pointer shrink-0 shadow-sm shadow-blue-500/20"
+              className="toolbar-control px-4 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors inline-flex items-center gap-2 cursor-pointer shrink-0  "
             >
               <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                 <circle cx="10" cy="7" r="4" />
@@ -343,21 +323,20 @@ export const UsersPage = () => {
           )}
         </div>
 
-        {/* Tabel Data Pengguna */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs overflow-hidden relative">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800  overflow-hidden relative">
 
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="text-slate-400 dark:text-slate-500 font-semibold border-b border-slate-100 dark:border-slate-800 text-[11px] uppercase tracking-wider">
+              <thead className="table-header">
                 <tr>
-                  <th className="py-3 px-4 text-center w-12 whitespace-nowrap">NO</th>
-                  <th className="py-3 px-4 whitespace-nowrap">NAMA</th>
-                  <th className="py-3 px-4 whitespace-nowrap">NIK</th>
-                  <th className="py-3 px-4 whitespace-nowrap">ROLE</th>
-                  <th className="py-3 px-4 text-center whitespace-nowrap">STATUS AKUN</th>
-                  <th className="py-3 px-4 whitespace-nowrap">TERAKHIR KALI MASUK</th>
-                  <th className="py-3 px-4 text-center whitespace-nowrap">AKSI</th>
+                  <th scope="col" className="px-4 text-center w-12 whitespace-nowrap">NO</th>
+                  <th scope="col" className="px-4 whitespace-nowrap">NAMA</th>
+                  <th scope="col" className="px-4 whitespace-nowrap">NIK</th>
+                  <th scope="col" className="px-4 whitespace-nowrap">ROLE</th>
+                  <th scope="col" className="px-4 text-center whitespace-nowrap">STATUS AKUN</th>
+                  <th scope="col" className="px-4 whitespace-nowrap">TERAKHIR KALI MASUK</th>
+                  <th scope="col" className="px-4 text-center whitespace-nowrap">TINDAKAN</th>
                 </tr>
               </thead>
 
@@ -366,14 +345,7 @@ export const UsersPage = () => {
                   isPageChanging ? 'opacity-40 pointer-events-none' : 'opacity-100'
                 }`}
               >
-                {isLoading && !isPageChanging ? (
-                  <tr>
-                    <td colSpan="7" className="py-12 text-center text-slate-400">
-                      <LoadingSpinner size="md" className="mx-auto mb-2 text-blue-600" />
-                      <span>Memuat data pengguna...</span>
-                    </td>
-                  </tr>
-                ) : users.length === 0 ? (
+                {isLoading && !isPageChanging ? null : users.length === 0 ? (
                   <tr>
                     <td colSpan="7" className="py-12 text-center text-slate-400">
                       <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-2">
@@ -392,11 +364,8 @@ export const UsersPage = () => {
                 ) : (
                   users.map((item, idx) => {
                     const rowNumber = (currentPage - 1) * paginationMeta.limit + idx + 1;
-                    const isActive =
-                      item.is_active === true ||
-                      item.status === 'Aktif' ||
-                      item.status === 'active';
-                    const name = item.nama_lengkap || item.nama || 'Pengguna';
+                    const isActive = item.is_active === true;
+                    const name = item.name || 'Pengguna';
                     const roleStyle = getRoleStyle(item.role);
                     const lastLogin = formatDateTimeWIB(item.last_login);
 
@@ -405,16 +374,14 @@ export const UsersPage = () => {
                         key={item.id || item.nik}
                         className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors"
                       >
-                        {/* NO */}
                         <td className="py-3.5 px-4 text-center font-medium text-slate-400 whitespace-nowrap">
                           {rowNumber}
                         </td>
 
-                        {/* NAMA (Warna Inisial Seragam Sesuai Role) */}
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           <div className="flex items-center gap-3">
                             <div
-                              className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-[10.5px] shrink-0 border border-black/5 dark:border-white/10 shadow-2xs transition-colors ${roleStyle.headerAvatar}`}
+                              className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-[10.5px] shrink-0 border border-black/5 dark:border-white/10  transition-colors ${roleStyle.headerAvatar}`}
                               title={`Role: ${item.role || 'Guest'}`}
                             >
                               {getInitials(name)}
@@ -425,21 +392,14 @@ export const UsersPage = () => {
                           </div>
                         </td>
 
-                        {/* NIK */}
                         <td className="py-3.5 px-4 whitespace-nowrap text-xs text-slate-600 dark:text-slate-300 font-mono">
                           {item.nik}
                         </td>
 
-                        {/* ROLE */}
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          <span
-                            className={`px-3 py-1 text-[11px] font-semibold rounded-full border ${roleStyle.badge}`}
-                          >
-                            {item.role || 'Guest'}
-                          </span>
+                        <td className="py-3.5 px-4 whitespace-nowrap text-xs text-slate-600 dark:text-slate-300">
+                          {item.role || 'Guest'}
                         </td>
 
-                        {/* STATUS AKUN */}
                         <td className="py-3.5 px-4 text-center whitespace-nowrap">
                           <span
                             className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
@@ -452,47 +412,43 @@ export const UsersPage = () => {
                           </span>
                         </td>
 
-                        {/* TERAKHIR LOGIN */}
                         <td className="py-3.5 px-4 whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">
                           {lastLogin}
                         </td>
 
-                        {/* AKSI */}
                         <td className="py-3.5 px-4 text-center whitespace-nowrap">
                           <div className="flex items-center justify-center gap-1.5">
-                            {/* Tombol Lihat Detail */}
                             <button
                               onClick={() => handleOpenDetail(item)}
-                              className="w-7 h-7 rounded-lg border border-blue-200 dark:border-blue-900/60 bg-blue-50/40 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400 hover:bg-blue-100/60 dark:hover:bg-blue-900/40 flex items-center justify-center transition-colors cursor-pointer"
+                              className={`${userActionButtonClass} ${userActionBlueClass}`}
                               title="Lihat Detail Profil"
                             >
-                              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <svg className={userActionIconClass} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                               </svg>
                             </button>
 
-                            {/* Tombol Edit */}
                             {canManage && (
                               <button
                                 onClick={() => handleOpenEdit(item)}
-                                className="w-7 h-7 rounded-lg border border-blue-200 dark:border-blue-900/60 bg-blue-50/40 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400 hover:bg-blue-100/60 dark:hover:bg-blue-900/40 flex items-center justify-center transition-colors cursor-pointer"
+                                className={`${userActionButtonClass} ${userActionBlueClass}`}
                                 title="Ubah Data Pengguna"
                               >
-                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                                <svg aria-hidden="true" className={userActionIconClass} fill="none" viewBox="0 0 24 24">
+                                  <path d="M13 3H4a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                  <path d="m7 14 10-10 3 3-10 10-4 1 1-4Zm11-11 1-1a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2l-1 1-3-3Z" fill="currentColor" />
                                 </svg>
                               </button>
                             )}
 
-                            {/* Tombol Hapus */}
                             {canManage && (
                               <button
                                 onClick={() => handleOpenDelete(item)}
-                                className="w-7 h-7 rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50/40 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400 hover:bg-rose-100/60 dark:hover:bg-rose-900/40 flex items-center justify-center transition-colors cursor-pointer"
+                                className={`${userActionButtonClass} border-rose-200 dark:border-rose-900/60 bg-rose-50/40 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400 hover:bg-rose-100/60 dark:hover:bg-rose-900/40`}
                                 title="Hapus Akun Pengguna"
                               >
-                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <svg className={userActionIconClass} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                 </svg>
                               </button>
@@ -507,7 +463,6 @@ export const UsersPage = () => {
             </table>
           </div>
 
-          {/* Kaki Tabel / Navigasi Halaman */}
           <div className="px-5 py-3.5 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
             <div className="flex items-center gap-2">
               <span>
@@ -519,15 +474,6 @@ export const UsersPage = () => {
                 )}{' '}
                 dari {paginationMeta.total_records || users.length} pengguna
               </span>
-              {isPageChanging && (
-                <span className="inline-flex items-center gap-1 text-[11px] text-blue-500 font-medium">
-                  <svg className="animate-spin h-3.5 w-3.5" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                  <span>Memuat...</span>
-                </span>
-              )}
             </div>
 
             <div className="flex items-center gap-1.5">
@@ -554,7 +500,7 @@ export const UsersPage = () => {
                       disabled={isPageChanging}
                       className={`w-7 h-7 rounded-lg text-xs font-semibold flex items-center justify-center active:scale-95 transition-all duration-200 cursor-pointer ${
                         isActive
-                          ? 'bg-blue-600 text-white shadow-2xs font-bold'
+                          ? 'bg-blue-600 text-white  font-bold'
                           : 'border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                       }`}
                     >
@@ -579,7 +525,6 @@ export const UsersPage = () => {
           </div>
         </div>
 
-        {/* Modal Pop-up Rincian Profil Pengguna */}
         <UserDetailModal
           isOpen={isDetailModalOpen}
           onClose={() => {
@@ -591,7 +536,6 @@ export const UsersPage = () => {
           canManage={canManage}
         />
 
-        {/* Modal Pop-up Tambah / Ubah Pengguna */}
         <UserFormModal
           isOpen={isFormModalOpen}
           onClose={() => {
@@ -602,7 +546,6 @@ export const UsersPage = () => {
           onSuccess={() => refetch()}
         />
 
-        {/* Modal Pop-up Hapus Pengguna (Sesuai Gambar 4) */}
         <UserDeleteModal
           isOpen={isDeleteModalOpen}
           onClose={() => {

@@ -1,26 +1,8 @@
-/**
- * @file UserDeleteModal.jsx
- * @description Modal Pop-up Konfirmasi Hapus Pengguna Sesuai Desain Figma (Gambar 2)
- * Sistem Monitoring Ruang Server RS Citra Husada Jember.
- */
+import { LoadingButtonContent } from '../ui/LoadingButtonContent';
 
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-
-/**
- * Ekstraksi inisial nama (hingga 3 huruf untuk nama panjang seperti "Angga Prahanian Syah" -> "APS")
- */
-const getInitials = (name) => {
-  if (!name) return 'U';
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 3) {
-    return (parts[0][0] + parts[1][0] + parts[2][0]).toUpperCase();
-  }
-  if (parts.length === 2) {
-    return (parts[0][0] + parts[1][0]).toUpperCase();
-  }
-  return parts[0].slice(0, 3).toUpperCase();
-};
+import { getInitials } from '../../utils/roleColor';
 
 export const UserDeleteModal = ({
   isOpen,
@@ -39,10 +21,10 @@ export const UserDeleteModal = ({
 
   if (!isOpen || !user) return null;
 
-  const name = user.nama_lengkap || user.nama || '-';
+  const name = user.name || '-';
   const nik = user.nik || '-';
   const role = user.role || '-';
-  const jabatan = user.jabatan || '-';
+  const jabatan = user.position || '-';
   const initials = getInitials(name);
 
   const modalContent = (
@@ -55,10 +37,9 @@ export const UserDeleteModal = ({
       role="dialog"
     >
       <div
-        className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-2xl p-6 sm:p-7 text-slate-900 dark:text-slate-100 animate-scale-up"
+        className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800  p-6 sm:p-7 text-slate-900 dark:text-slate-100 animate-scale-up"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Tombol Tutup X di Kanan Atas */}
         <button
           onClick={onClose}
           disabled={isSubmitting}
@@ -70,7 +51,6 @@ export const UserDeleteModal = ({
           </svg>
         </button>
 
-        {/* Judul & Deskripsi Tengah */}
         <div className="text-center pt-1 pb-4">
           <h2 className="text-xl sm:text-[22px] font-bold text-slate-900 dark:text-white tracking-tight">
             Hapus Pengguna
@@ -83,14 +63,11 @@ export const UserDeleteModal = ({
           </p>
         </div>
 
-        {/* Box Kartu Rincian Pengguna (Background Biru Muda) */}
         <div className="rounded-2xl bg-[#f0f6ff] dark:bg-slate-800/60 border border-blue-100/80 dark:border-slate-700/60 p-4 sm:p-5 flex items-center gap-4">
-          {/* Avatar Bulat Inisial Biru */}
-          <div className="w-16 h-16 rounded-full bg-[#dbeafe] dark:bg-blue-950/70 text-[#1d4ed8] dark:text-blue-400 font-bold text-lg flex items-center justify-center shrink-0 tracking-wider shadow-2xs">
+          <div className="w-16 h-16 rounded-full bg-[#dbeafe] dark:bg-blue-950/70 text-[#1d4ed8] dark:text-blue-400 font-bold text-lg flex items-center justify-center shrink-0 tracking-wider ">
             {initials}
           </div>
 
-          {/* Tabel Key-Value Sesuai Gambar 2 */}
           <div className="text-xs space-y-1.5 min-w-0 flex-1">
             <div className="grid grid-cols-[60px_10px_1fr] items-center">
               <span className="text-slate-500 dark:text-slate-400">Nama</span>
@@ -115,7 +92,6 @@ export const UserDeleteModal = ({
           </div>
         </div>
 
-        {/* Tombol Aksi Bawah */}
         <div className="flex items-center justify-center gap-3 mt-6">
           <button
             type="button"
@@ -133,12 +109,14 @@ export const UserDeleteModal = ({
             type="button"
             onClick={() => onConfirm(user)}
             disabled={isSubmitting}
-            className="w-1/2 py-2.5 px-4 rounded-xl text-xs font-semibold bg-[#e11d48] hover:bg-[#be123c] text-white shadow-sm hover:shadow transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="w-1/2 py-2.5 px-4 rounded-xl text-xs font-semibold bg-[#e11d48] hover:bg-[#be123c] text-white   transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-            </svg>
-            <span>{isSubmitting ? 'Menghapus...' : 'Hapus Pengguna'}</span>
+            <LoadingButtonContent busy={isSubmitting} label="Menghapus pengguna">
+              <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+              <span>Hapus Pengguna</span>
+            </LoadingButtonContent>
           </button>
         </div>
       </div>

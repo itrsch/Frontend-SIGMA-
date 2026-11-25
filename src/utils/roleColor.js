@@ -1,16 +1,3 @@
-/**
- * @file roleColor.js
- * @description Helper terpusat pemetaan warna dan gaya visual berdasarkan Role Pengguna
- * Digunakan di Header (Top Bar), Tabel Manajemen User, Modal Pengguna, dsb.
- *
- * Pemetaan Warna Inisial (Warna Lembut / Pastel):
- * - Super Admin: Kuning Amber Lembut (bg-amber-100 text-amber-700)
- * - IT Support: Hijau Emerald Lembut (bg-emerald-100 text-emerald-700)
- * - Engineering / IPSRS: Biru Lembut (bg-blue-100 text-blue-700)
- * - Security: Ungu Lembut (bg-purple-100 text-purple-700)
- * - Manajemen / Direksi: Merah Rose Lembut (bg-rose-100 text-rose-700)
- * - Guest: Abu-abu Slate Lembut (bg-slate-100 text-slate-700)
- */
 
 export const ROLE_COLOR_MAP = {
   'super admin': {
@@ -79,11 +66,6 @@ const DEFAULT_STYLE = {
   pill: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20',
 };
 
-/**
- * Mengambil styling warna avatar dan teks berdasarkan role
- * @param {string} role - Nama role
- * @returns {{ badge: string, avatar: string, headerAvatar: string, headerText: string, pill: string }}
- */
 export const getRoleStyle = (role = '') => {
   const r = String(role || '').toLowerCase().trim();
   for (const [key, val] of Object.entries(ROLE_COLOR_MAP)) {
@@ -94,11 +76,6 @@ export const getRoleStyle = (role = '') => {
   return DEFAULT_STYLE;
 };
 
-/**
- * Helper menghasilkan inisial nama (maksimal 2 huruf)
- * @param {string} name - Nama pengguna
- * @returns {string} Inisial nama (contoh: "AS" untuk Agung Sunaryo)
- */
 export const getInitials = (name = '') => {
   if (!name) return 'U';
   const cleanName = name.replace(/,\s*[A-Za-z.\s]+$/, '').trim();
