@@ -76,6 +76,17 @@ export const MENU_PERMISSIONS = {
   ],
 };
 
+export const FEATURE_PERMISSIONS = {
+  sensorExport: ['Super Admin', 'IT Support', 'Guest'],
+  sensorThreshold: ['Super Admin', 'IT Support'],
+  reportExport: ['Super Admin', 'IT Support'],
+  ticketAssign: ['Super Admin', 'IT Support'],
+  ticketWork: ['Security', 'Engineering'],
+};
+
+export const hasFeaturePermission = (role, feature) =>
+  (FEATURE_PERMISSIONS[feature] || []).includes(role);
+
 /**
  * Memeriksa apakah role tertentu memiliki izin untuk mengakses menu tertentu.
  * 

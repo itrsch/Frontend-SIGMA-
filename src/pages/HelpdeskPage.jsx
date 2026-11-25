@@ -1,22 +1,26 @@
-/**
- * @file HelpdeskPage.jsx
- * @description Halaman Utama Modul Helpdesk Penanganan Kendala & Tiket Insiden
- * Sesuai Desain UI/UX Figma Sistem Monitoring Ruang Server RS Citra Husada Jember.
- */
+import { PageLoading } from '../components/ui/LoadingSpinner';
+import Wave from '../components/ui/Wave';
+import { normalizePagination } from '../utils/pagination';
+import { normalizeSeverity } from '../utils/alarmState';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { usePageResume } from '../hooks/usePageResume';
+import { useSearchParams } from 'react-router-dom';
+import { hasFeaturePermission } from '../constants/permissions';
+
 import { useAuth } from '../hooks/useAuth';
 import { helpdeskService } from '../services/helpdeskService';
 import { TicketDetailModal } from '../components/helpdesk/TicketDetailModal';
 import { CustomSelect } from '../components/ui/CustomSelect';
+import { CustomDateRangePicker } from '../components/ui/CustomDateRangePicker';
+import { ExportIcon } from '../components/ui/DateRangeExportModal';
+import { HelpdeskExportModal } from '../components/helpdesk/HelpdeskExportModal';
 import { showErrorToast } from '../utils/toast';
 
-// Helper ikon sensor berdasarkan nama atau kode (disamakan konsisten dengan Dashboard & Manajemen Sensor)
 const getSensorIcon = (name = '', code = '') => {
   const codeUpper = (code || '').toUpperCase();
   const nameUpper = (name || '').toUpperCase();
 
-  // 1. Suhu (SHU-01, SHU-02)
   if (codeUpper.includes('TEMP') || codeUpper.includes('SHU') || nameUpper.includes('SUHU')) {
     return (
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -32,7 +36,6 @@ const getSensorIcon = (name = '', code = '') => {
     );
   }
 
-  // 2. Kelembapan (HUM-01, HUM-02)
   if (codeUpper.includes('HUM') || nameUpper.includes('KELEMBAPAN') || nameUpper.includes('KELEMBABAN')) {
     return (
       <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
@@ -45,7 +48,6 @@ const getSensorIcon = (name = '', code = '') => {
     );
   }
 
-  // 3. Deteksi Asap (SMK-01)
   if (codeUpper.includes('SMK') || codeUpper.includes('SMOKE') || nameUpper.includes('ASAP')) {
     return (
       <svg className="w-4 h-4" viewBox="0 -960 960 960" fill="currentColor">
@@ -54,7 +56,6 @@ const getSensorIcon = (name = '', code = '') => {
     );
   }
 
-  // 4. Pintu Ruang Server (DOOR-01)
   if (codeUpper.includes('DOOR') || codeUpper.includes('DOR') || nameUpper.includes('PINTU')) {
     return (
       <svg className="w-4 h-4" viewBox="0 -960 960 960" fill="currentColor">
@@ -63,7 +64,6 @@ const getSensorIcon = (name = '', code = '') => {
     );
   }
 
-  // 5. Deteksi Getaran (VIB-01, VBR-01)
   if (codeUpper.includes('VBR') || codeUpper.includes('VIB') || nameUpper.includes('GETARAN')) {
     return (
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -77,7 +77,6 @@ const getSensorIcon = (name = '', code = '') => {
     );
   }
 
-  // 6. Deteksi Kebocoran Air (LEK-01, LEAK-01)
   if (codeUpper.includes('LEAK') || codeUpper.includes('LEK') || codeUpper.includes('WATER') || nameUpper.includes('AIR') || nameUpper.includes('BOCOR')) {
     return (
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -91,7 +90,6 @@ const getSensorIcon = (name = '', code = '') => {
     );
   }
 
-  // 7. Deteksi Gerakan (PIR-01, MOV-01)
   if (codeUpper.includes('MOV') || codeUpper.includes('PIR') || nameUpper.includes('GERAK')) {
     return (
       <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
@@ -100,7 +98,6 @@ const getSensorIcon = (name = '', code = '') => {
     );
   }
 
-  // Default IoT Icon
   return (
     <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
       <path strokeLinecap="round" strokeLinejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
@@ -108,7 +105,6 @@ const getSensorIcon = (name = '', code = '') => {
   );
 };
 
-// Format tanggal WIB (dipisahkan tanggal dan jam agar pas 1 layar tanpa geser)
 const formatWIB = (dateStr) => {
   if (!dateStr) return { date: '-', time: '' };
   try {
@@ -132,6 +128,11 @@ const formatWIB = (dateStr) => {
 
 export const HelpdeskPage = () => {
   const { role, user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const alarmId = searchParams.get('alarm_id');
+  const routeTicketId = searchParams.get('ticket_id');
+  const [assignmentError, setAssignmentError] = useState('');
+  const [assignmentRetry, setAssignmentRetry] = useState(0);
   const [tickets, setTickets] = useState([]);
   const [summary, setSummary] = useState({
     total_tickets: 0,
@@ -143,9 +144,10 @@ export const HelpdeskPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSensor, setSelectedSensor] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('');
+  const [dateRange, setDateRange] = useState({ startDate: '', endDate: '' });
+  const [exportOpen, setExportOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Opsi Dropdown Filter
   const sensorOptions = [
     { value: '', label: 'Semua Sensor' },
     { value: 'SHU-01', label: 'Suhu Ruang Server' },
@@ -172,63 +174,99 @@ export const HelpdeskPage = () => {
     totalPages: 1,
   });
 
-  // State Modal Detail Tiket
   const [selectedTicketId, setSelectedTicketId] = useState(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
 
-  // Ambil data tiket dari backend
-  const isSuperAdminOrIT = role === 'Super Admin' || role === 'IT Support';
+  const canAssign = hasFeaturePermission(role, 'ticketAssign');
+  const isPIC = hasFeaturePermission(role, 'ticketWork');
 
-  // Ambil data tiket dari backend (Khusus selain Super Admin & IT Support, otomatis hanya tiket yang ditugaskan ke dirinya)
+  useEffect(() => {
+    if (!canAssign || (!alarmId && !routeTicketId)) return;
+    let active = true;
+    const open = async () => {
+      try {
+        const result = alarmId ? await helpdeskService.getTicketForAlarm(alarmId) : { data: { id: routeTicketId } };
+        if (active) {
+          setSelectedTicketId(result.data.id);
+          setIsDetailOpen(true);
+          setAssignmentError('');
+        }
+      } catch (err) { if (active) setAssignmentError(err.message || 'Gagal membuka penugasan PIC.'); }
+    };
+    void open();
+    return () => { active = false; };
+  }, [alarmId, routeTicketId, canAssign, assignmentRetry]);
+
+  const closeDetail = () => {
+    setIsDetailOpen(false);
+    setAssignmentError('');
+    const next = new URLSearchParams(searchParams);
+    next.delete('alarm_id'); next.delete('ticket_id');
+    setSearchParams(next, { replace: true });
+  };
+
+  const ticketRequest = useRef(null);
   const fetchTickets = useCallback(async () => {
+    ticketRequest.current?.abort();
+    const controller = new AbortController();
+    ticketRequest.current = controller;
     setLoading(true);
     try {
       const params = {
         status: selectedStatus,
         sensor_id: selectedSensor,
         search: searchTerm.trim(),
+        start_date: dateRange.startDate,
+        end_date: dateRange.endDate,
         page: currentPage,
         limit: 8,
       };
-      if (!isSuperAdminOrIT) {
+      if (isPIC) {
         params.assigned_to = 'me';
       }
 
-      const res = await helpdeskService.getTickets(params);
+      const res = await helpdeskService.getTickets(params, controller.signal);
 
+      if (controller.signal.aborted) return;
       if (res && res.data) {
         setTickets(res.data);
         if (res.summary) {
           setSummary(res.summary);
         }
         if (res.pagination) {
-          setPaginationMeta(res.pagination);
+          setPaginationMeta(normalizePagination(res.pagination, currentPage, 8));
         }
       }
     } catch (err) {
+      if (controller.signal.aborted) return;
+      setTickets([]);
+      setPaginationMeta(normalizePagination());
       showErrorToast(err?.message || 'Gagal memuat data tiket helpdesk');
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
-  }, [selectedStatus, selectedSensor, searchTerm, currentPage, isSuperAdminOrIT]);
+  }, [selectedStatus, selectedSensor, searchTerm, dateRange, currentPage, isPIC]);
 
   useEffect(() => {
     fetchTickets();
+    return () => ticketRequest.current?.abort();
   }, [fetchTickets]);
 
-  // Handle buka modal detail tiket
+  usePageResume(fetchTickets);
+
   const handleOpenDetail = (ticket) => {
     setSelectedTicketId(ticket.id || ticket.ticket_number);
     setIsDetailOpen(true);
   };
 
+  const showAssignmentDialog = canAssign && (alarmId || routeTicketId) && !isDetailOpen;
+
   return (
     <>
+      {loading && !isDetailOpen && !exportOpen && !showAssignmentDialog && <PageLoading label="Memuat data tiket helpdesk" />}
       <div className="space-y-6">
-        {/* 1. KARTU STATISTIK KPI HELPDESK SESUAI UI/UX FIGMA (4 KARTU) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Card 1: Total Tiket */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex items-center gap-4">
+          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800  flex items-center gap-4">
             <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-100 dark:border-blue-900/50">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -244,8 +282,7 @@ export const HelpdeskPage = () => {
             </div>
           </div>
 
-          {/* Card 2: Tiket Aktif */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex items-center gap-4">
+          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800  flex items-center gap-4">
             <div className="w-12 h-12 rounded-2xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 border border-purple-100 dark:border-purple-900/50">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
@@ -261,8 +298,7 @@ export const HelpdeskPage = () => {
             </div>
           </div>
 
-          {/* Card 3: Tiket Proses */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex items-center gap-4">
+          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800  flex items-center gap-4">
             <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-500 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-100 dark:border-amber-900/50">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
@@ -278,11 +314,10 @@ export const HelpdeskPage = () => {
             </div>
           </div>
 
-          {/* Card 4: Tiket Selesai */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xs flex items-center gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-100 dark:border-emerald-900/50">
+          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800  flex items-center gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-[#e5deeb] text-slate-500 dark:bg-violet-950/60 dark:text-slate-300 flex items-center justify-center shrink-0">
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 5h16a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5V7a2 2 0 0 1 2-2Zm10 3v2m0 4v2" />
               </svg>
             </div>
             <div>
@@ -296,10 +331,8 @@ export const HelpdeskPage = () => {
           </div>
         </div>
 
-        {/* 2. FILTER BAR (MEREKAT KE KIRI SESUAI GAMBAR 1) */}
         <div className="flex flex-wrap items-center gap-3">
-          {/* Search Input */}
-          <div className="relative w-full sm:w-80 md:w-96">
+          <div className="relative flex-1 min-w-[200px] max-w-sm">
             <svg
               className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"
               fill="none"
@@ -312,125 +345,132 @@ export const HelpdeskPage = () => {
             <input
               type="text"
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Cari sensor, nomor tiket, atau keterangan..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 transition-colors shadow-2xs"
+              onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+              aria-label="Cari sensor, nomor tiket, atau keterangan"
+              placeholder="Cari sensor, nomor tiket, atau keterangan"
+              className="filter-control filter-border w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 transition-colors"
             />
           </div>
 
-          {/* Filter Sensor (Lebar Border Tetap & Konsisten) */}
-          <div className="w-56 shrink-0">
+          <div className="w-full sm:w-40">
             <CustomSelect
               value={selectedSensor}
+                placeholder="Pilih nama sensor"
+                placeholderValues={['']}
               onChange={(val) => {
                 setSelectedSensor(val);
                 setCurrentPage(1);
               }}
               options={sensorOptions}
-              placeholder="Semua Sensor"
               menuWidth="w-full"
               size="md"
             />
           </div>
 
-          {/* Filter Status (Lebar Border Tetap & Konsisten) */}
-          <div className="w-44 shrink-0">
+          <div className="w-full sm:w-36">
             <CustomSelect
               value={selectedStatus}
+                placeholder="Pilih status tiket"
+                placeholderValues={['']}
               onChange={(val) => {
                 setSelectedStatus(val);
                 setCurrentPage(1);
               }}
               options={statusOptions}
-              placeholder="Semua Status"
               menuWidth="w-full"
               size="md"
             />
           </div>
 
-          {(searchTerm || selectedSensor || selectedStatus) && (
+          <div className="w-full sm:w-64">
+            <CustomDateRangePicker
+              {...dateRange}
+              align="auto"
+              onChange={(range) => {
+                setDateRange(range);
+                setCurrentPage(1);
+              }}
+            />
+          </div>
+          {(searchTerm || selectedSensor || selectedStatus || dateRange.startDate || dateRange.endDate) && (
             <button
               onClick={() => {
                 setSearchTerm('');
                 setSelectedSensor('');
                 setSelectedStatus('');
+                setDateRange({ startDate: '', endDate: '' });
                 setCurrentPage(1);
               }}
-              className="px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0 shadow-2xs"
+              className="toolbar-control px-3.5 py-2.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0 "
             >
               Reset
             </button>
           )}
+          {canAssign && <button type="button" onClick={() => setExportOpen(true)} className="toolbar-control ml-auto flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#2563eb] px-4 text-xs font-semibold text-white transition-colors hover:bg-blue-700">
+            <ExportIcon /> Export Helpdesk
+          </button>}
         </div>
 
-        {/* 3. TABEL DAFTAR TIKET HELPDESK SESUAI GAMBAR 1 FIGMA */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-2xs">
-          <div className="overflow-x-auto">
-            <table className="w-full table-fixed text-left text-xs">
-              <thead className="bg-slate-50/60 dark:bg-slate-800/50 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden ">
+          <div className="overflow-x-auto" role="region" aria-label="Daftar tiket Helpdesk" tabIndex={0}>
+            <table className="w-full min-w-[920px] table-fixed text-left text-xs">
+              <thead className="table-header">
                 <tr>
-                  <th scope="col" className="px-2 py-3 w-[4%] text-center whitespace-nowrap">NO</th>
-                  <th scope="col" className="px-2.5 py-3 w-[18%] whitespace-nowrap">SENSOR</th>
-                  <th scope="col" className="px-2.5 py-3 w-[9%] whitespace-nowrap">SENSOR ID</th>
-                  <th scope="col" className="px-2.5 py-3 w-[11%] whitespace-nowrap">NOMOR TIKET</th>
-                  <th scope="col" className="px-2.5 py-3 w-[16%] whitespace-nowrap">WAKTU TIKET DIBUAT</th>
-                  <th scope="col" className="px-2.5 py-3 w-[11%] text-center whitespace-nowrap">STATUS TIKET</th>
-                  <th scope="col" className="px-2.5 py-3 w-[25%]">KETERANGAN</th>
-                  <th scope="col" className="px-2 py-3 w-[6%] text-center whitespace-nowrap">AKSI</th>
+                  <th scope="col" className="px-2 w-[4%] text-center whitespace-nowrap">NO</th>
+                  <th scope="col" className="px-2.5 w-[19%] whitespace-nowrap">SENSOR</th>
+                  <th scope="col" className="px-2.5 w-[9%] whitespace-nowrap">SENSOR ID</th>
+                  <th scope="col" className="px-2.5 w-[12%]">NOMOR TIKET</th>
+                  <th scope="col" className="px-2.5 w-[14%]">WAKTU TIKET DIBUAT</th>
+                  <th scope="col" className="px-2.5 w-[11%] text-center whitespace-nowrap">STATUS TIKET</th>
+                  <th scope="col" className="px-2.5 w-[22%]">KETERANGAN</th>
+                  <th scope="col" className="px-2 w-[9%] text-center whitespace-nowrap">TINDAKAN</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                {loading ? (
-                  <tr>
-                    <td colSpan="8" className="px-6 py-20 text-center text-slate-400">
-                      <div className="flex flex-col items-center justify-center gap-2.5">
-                        <svg className="animate-spin h-6 w-6 text-blue-600" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        <span>Memuat data tiket helpdesk...</span>
-                      </div>
-                    </td>
-                  </tr>
-                ) : tickets.length > 0 ? (
+                {loading ? null : tickets.length > 0 ? (
                   tickets.map((t, idx) => {
                     const statusStr = String(t.status || 'Aktif').toLowerCase();
                     const isAktif = statusStr === 'aktif' || statusStr === 'terbuka';
                     const isProses = statusStr === 'proses' || statusStr === 'diproses' || statusStr === 'sedang dikerjakan';
+                    const isCritical = (isAktif || isProses) && normalizeSeverity(t.severity) === 'CRITICAL';
 
                     return (
                       <tr
                         key={t.id || t.ticket_number || idx}
-                        className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                        data-critical={isCritical || undefined}
+                        className={`group transition-colors ${
+                          isCritical
+                            ? 'bg-red-50 hover:bg-red-100/70 outline -outline-offset-1 outline-red-300 dark:bg-red-950/30 dark:hover:bg-red-950/50 dark:outline-red-800'
+                            : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40'
+                        }`}
                       >
-                        {/* NO */}
                         <td className="px-2 py-3 text-center text-slate-500 font-medium whitespace-nowrap">
                           {(currentPage - 1) * 8 + idx + 1}
                         </td>
 
-                        {/* SENSOR (Icon + Nama) */}
                         <td className="px-2.5 py-3">
                           <div className="flex items-center gap-2 min-w-0">
-                            <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-100 dark:border-blue-900/40">
+                            <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border ${
+                              isCritical
+                                ? 'bg-red-100/60 text-red-700 border-red-300 dark:bg-red-900/35 dark:text-red-300 dark:border-red-800'
+                                : 'bg-blue-50 text-blue-600 border-blue-100 dark:bg-blue-950/50 dark:text-blue-400 dark:border-blue-900/40'
+                            }`}>
                               {getSensorIcon(t.sensor_name, t.sensor_code)}
                             </div>
-                            <span className="font-bold text-slate-900 dark:text-white truncate" title={t.sensor_name}>
+                            <span className="min-w-0 wrap-anywhere font-bold leading-relaxed text-slate-900 dark:text-white group-data-[critical=true]:text-red-700 dark:group-data-[critical=true]:text-red-300">
                               {t.sensor_name || 'Sensor Monitoring'}
                             </span>
                           </div>
                         </td>
 
-                        {/* SENSOR ID */}
-                        <td className="px-2.5 py-3 font-mono font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                        <td className="wrap-anywhere px-2.5 py-3 font-mono font-medium text-slate-600 dark:text-slate-300">
                           {t.sensor_code || '-'}
                         </td>
 
-                        {/* NOMOR TIKET */}
-                        <td className="px-2.5 py-3 font-mono font-bold text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                        <td className="wrap-anywhere px-2.5 py-3 font-mono font-bold text-slate-800 dark:text-slate-200">
                           {t.ticket_number || '-'}
                         </td>
 
-                        {/* WAKTU TIKET DIBUAT (2 Baris Rapi agar Pas 1 Layar) */}
                         <td className="px-2.5 py-3 whitespace-nowrap leading-tight text-[11px]">
                           {(() => {
                             const wt = formatWIB(t.created_at);
@@ -443,7 +483,6 @@ export const HelpdeskPage = () => {
                           })()}
                         </td>
 
-                        {/* STATUS TIKET */}
                         <td className="px-2.5 py-3 text-center whitespace-nowrap">
                           <span
                             className={`px-3 py-0.5 rounded-full text-xs font-semibold inline-block border ${
@@ -458,17 +497,15 @@ export const HelpdeskPage = () => {
                           </span>
                         </td>
 
-                        {/* KETERANGAN */}
-                        <td className="px-2.5 py-3 text-slate-600 dark:text-slate-400 truncate" title={t.description}>
+                        <td className="whitespace-pre-line wrap-anywhere px-2.5 py-3 leading-relaxed text-slate-600 dark:text-slate-400">
                           {t.description || '-'}
                         </td>
 
-                        {/* AKSI */}
                         <td className="px-2 py-3 text-center whitespace-nowrap">
                           <button
                             type="button"
                             onClick={() => handleOpenDetail(t)}
-                            className="w-7 h-7 rounded-full border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 flex items-center justify-center mx-auto transition-colors cursor-pointer shadow-2xs"
+                            className="w-7 h-7 rounded-full border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 flex items-center justify-center mx-auto transition-colors cursor-pointer "
                             title="Buka Detail Tiket"
                           >
                             <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
@@ -490,16 +527,14 @@ export const HelpdeskPage = () => {
             </table>
           </div>
 
-          {/* Table Footer: Info Entry & Paginasi */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
             <div>
               Menampilkan {tickets.length > 0 ? (currentPage - 1) * 8 + 1 : 0} –{' '}
-              {Math.min(currentPage * 8, paginationMeta.totalRecords || summary.total_tickets)} dari{' '}
-              {paginationMeta.totalRecords || summary.total_tickets} tiket
+              {Math.min(currentPage * 8, paginationMeta.totalRecords)} dari{' '}
+              {paginationMeta.totalRecords} tiket
             </div>
 
             <div className="flex items-center gap-1.5 self-end sm:self-auto">
-              {/* Tombol Sebelumnya (<) */}
               <button
                 type="button"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
@@ -510,15 +545,14 @@ export const HelpdeskPage = () => {
                 &lt;
               </button>
 
-              {/* Nomor Halaman */}
-              {Array.from({ length: paginationMeta.totalPages || Math.ceil((summary.total_tickets || 8) / 8) || 1 }, (_, i) => i + 1).map((pg) => (
+              {Array.from({ length: paginationMeta.totalPages }, (_, i) => i + 1).map((pg) => (
                 <button
                   key={pg}
                   type="button"
                   onClick={() => setCurrentPage(pg)}
                   className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     currentPage === pg
-                      ? 'bg-blue-600 text-white shadow-xs'
+                      ? 'bg-blue-600 text-white '
                       : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
@@ -526,15 +560,14 @@ export const HelpdeskPage = () => {
                 </button>
               ))}
 
-              {/* Tombol Selanjutnya (>) */}
               <button
                 type="button"
                 onClick={() =>
                   setCurrentPage((p) =>
-                    Math.min(paginationMeta.totalPages || Math.ceil((summary.total_tickets || 8) / 8) || 1, p + 1)
+                    Math.min(paginationMeta.totalPages, p + 1)
                   )
                 }
-                disabled={currentPage >= (paginationMeta.totalPages || Math.ceil((summary.total_tickets || 8) / 8) || 1)}
+                disabled={currentPage >= (paginationMeta.totalPages)}
                 className="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                 title="Halaman Selanjutnya"
               >
@@ -544,10 +577,30 @@ export const HelpdeskPage = () => {
           </div>
         </div>
 
-        {/* MODAL DETAIL TIKET */}
+        {showAssignmentDialog && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" role="dialog" aria-modal="true" aria-label="Penugasan PIC">
+            <div className="max-w-md rounded-2xl bg-white p-6  dark:bg-slate-900">
+              {assignmentError ? <p role="alert">{assignmentError}</p> : <div className="grid min-h-16 place-items-center"><Wave size={32} label="Memuat penugasan PIC" /></div>}
+              <div className="mt-4 flex justify-end gap-3">
+                <button type="button" onClick={closeDetail}>Tutup</button>
+                {assignmentError && <button type="button" onClick={() => { setAssignmentError(''); setAssignmentRetry((value) => value + 1); }}>Coba lagi</button>}
+              </div>
+            </div>
+          </div>
+        )}
+        {exportOpen && (
+          <HelpdeskExportModal
+            initialRange={dateRange}
+            initialSensor={selectedSensor}
+            sensorOptions={sensorOptions.slice(1)}
+            status={selectedStatus}
+            search={searchTerm}
+            onClose={() => setExportOpen(false)}
+          />
+        )}
         <TicketDetailModal
           isOpen={isDetailOpen}
-          onClose={() => setIsDetailOpen(false)}
+          onClose={closeDetail}
           ticketId={selectedTicketId}
           currentUserRole={role || user?.role}
           currentUserId={user?.id}
