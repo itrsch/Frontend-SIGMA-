@@ -1,17 +1,13 @@
-/**
- * @file alarmService.js
- * @description Layer Layanan Domain Alarm & Peringatan (Alarm API Client Integration)
- */
 
 import { apiClient } from './apiClient';
 
 export const alarmService = {
-  /**
-   * Mengambil daftar alarm aktif atau riwayat alarm.
-   * 
-   * @param {Object} [params={}] - Filter parameter (status: 'ACTIVE' | 'RESOLVED', limit: number)
-   * @returns {Promise<Array>} Array of alarm objects
-   */
+  getActiveCritical: async () => {
+    const response = await apiClient('/api/secure/alarm/active-critical?all=true', { signal: AbortSignal.timeout(10_000) });
+    return (response.data || []).map((alarm) => ({
+      ...alarm, alarm_level: 'Kritis', alarm_trigger_value: alarm.current_value,
+    }));
+  },
   getAlarms: async (params = {}) => {
     const query = new URLSearchParams();
     if (params.status) query.append('status', params.status);
@@ -20,6 +16,7 @@ export const alarmService = {
     const queryString = query.toString() ? `?${query.toString()}` : '';
     const data = await apiClient(`/api/secure/alarm/list${queryString}`, {
       method: 'GET',
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (Array.isArray(data?.data)) return data.data;
@@ -27,12 +24,6 @@ export const alarmService = {
     return [];
   },
 
-  /**
-   * Mengambil riwayat lengkap alarm dari endpoint history
-   * 
-   * @param {number} [limit=50] - Batas jumlah data alarm yang diambil
-   * @returns {Promise<Array>} Array of alarm history objects
-   */
   getAlarmHistory: async (limit = 50) => {
     const data = await apiClient(`/api/secure/alarm/history?limit=${limit}`, {
       method: 'GET',

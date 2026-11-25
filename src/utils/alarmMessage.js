@@ -1,10 +1,15 @@
 const LEVEL_LABELS = {
+  PERINGATAN: 'Peringatan',
+  KRITIS: 'Alarm kritis',
   WARNING: 'Peringatan',
   CRITICAL: 'Alarm kritis',
   EMERGENCY: 'Alarm darurat',
 };
 
 const STATUS_LABELS = {
+  AKTIF: 'Aktif',
+  DIAKUI: 'Dikonfirmasi',
+  SELESAI: 'Selesai',
   ACTIVE: 'Aktif',
   ACKNOWLEDGED: 'Dikonfirmasi',
   RESOLVED: 'Selesai',

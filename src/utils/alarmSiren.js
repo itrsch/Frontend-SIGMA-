@@ -1,6 +1,6 @@
 const SIREN_LEASE_RENEWAL_MS = 500;
 
-// Acknowledgement and audio ownership are supplied by the browser adapter.
+// Adapter browser mengatur pengakuan alarm dan tab yang boleh memutar sirene.
 export function createAlarmSiren({ play, pause, acquire, release, isAcknowledged,
   exclusive = (run) => run(), schedule = setInterval, unschedule = clearInterval, onChange = () => {} }) {
   let alarmId = null;

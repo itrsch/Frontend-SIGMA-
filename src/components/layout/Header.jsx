@@ -1,38 +1,31 @@
-/**
- * @file Header.jsx
- * @description Komponen Bilah Atas (Top Bar / Header)
- * Sistem Monitoring Ruang Server RS Citra Husada.
- * 
- * FITUR:
- * 1. Menampilkan judul halaman dinamis berdasarkan rute URL aktif.
- * 2. Tombol Notifikasi: Membuka Slide-Over Panel Kanan (Full Layar Vertikal)
- *    dengan data riil langsung dari backend (real-time polling) tanpa data dummy atau emoji.
- * 3. Navigasi langsung ke sensor yang dituju saat item notifikasi diklik.
- * 4. Toggle tema terang/gelap & profil staf terautentikasi.
- */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useTheme } from '../../hooks/useTheme';
-import { getRoleStyle } from '../../utils/roleColor';
+import { getRoleStyle, getInitials } from '../../utils/roleColor';
 import { NotificationDrawer } from './NotificationDrawer';
 import { CriticalAlarmModal } from './CriticalAlarmModal';
 import TicketDetailModal from '../helpdesk/TicketDetailModal';
 import { helpdeskService } from '../../services/helpdeskService';
 import { alarmService } from '../../services/alarmService';
+import { hasMenuPermission } from '../../constants/permissions';
+import { normalizeSeverity, isFinishedAlarm, alarmPresentationKeys, readAlarmIds, rememberAlarmId } from '../../utils/alarmState';
 import { formatAlarmMessage } from '../../utils/alarmMessage';
+import { alarmHelpdeskPath } from '../../utils/alarmNavigation';
+import { resolveSensorCode } from '../../utils/sensorIdentity';
 import {
   requestNotificationPermission,
+  playIndustrialAlarmSiren,
+  isAlarmAcknowledged,
+  ALARM_ACKNOWLEDGED_EVENT,
+  TICKET_HANDLED_EVENT,
   triggerCriticalAlarmEffects,
   stopIndustrialAlarmSiren,
   stopTabTitleFlashing,
 } from '../../services/alarmNotificationHelper';
 
-/**
- * Daftar Judul Halaman berdasarkan URL / Rute
- * Disinkronkan 100% presisi dengan nama label navigasi sidebar
- */
+/* Gunakan judul sesuai rute yang aktif pada header aplikasi. */
 const ROUTE_INFO = {
   '/dashboard': {
     title: 'Dashboard',
@@ -55,26 +48,12 @@ const ROUTE_INFO = {
   '/restore': {
     title: 'Restore',
   },
-  '/finger-access': {
-    title: 'Finger Access',
+  '/server-access': {
+    title: 'Server Access',
   },
 };
 
-/**
- * Ekstraksi 2 inisial huruf dari nama (e.g. "Agung Sunaryo" -> "AS")
- */
-const getInitials = (name) => {
-  if (!name) return 'U';
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) {
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-  }
-  return parts[0].slice(0, 2).toUpperCase();
-};
-
-/**
- * Pembersih emoji dari string teks untuk tampilan yang bersih dan formal
- */
+/* Hilangkan emoji dari pesan sistem sebelum ditampilkan di panel notifikasi. */
 const stripEmojis = (str) => {
   if (!str || typeof str !== 'string') return '';
   return str
@@ -83,27 +62,6 @@ const stripEmojis = (str) => {
     .trim();
 };
 
-/**
- * Memetakan nama/kode sensor ke kode sensor standar 9 sensor RS Citra Husada
- */
-const resolveSensorCode = (name = '', code = '') => {
-  if (code && typeof code === 'string' && code.trim()) return code.trim();
-  const n = String(name).toLowerCase();
-  if (n.includes('suhu') && n.includes('ruang')) return 'SHU-01';
-  if (n.includes('suhu') && n.includes('rak')) return 'SHU-02';
-  if ((n.includes('kelembap') || n.includes('kelembab')) && n.includes('ruang')) return 'HUM-01';
-  if ((n.includes('kelembap') || n.includes('kelembab')) && n.includes('rak')) return 'HUM-02';
-  if (n.includes('asap') || n.includes('smoke')) return 'SMK-01';
-  if (n.includes('pintu') || n.includes('door')) return 'DOR-01';
-  if (n.includes('getaran') || n.includes('vibrasi') || n.includes('vibration')) return 'VIB-01';
-  if (n.includes('bocor') || n.includes('air') || n.includes('water')) return 'WTR-01';
-  if (n.includes('gerak') || n.includes('pir') || n.includes('motion')) return 'PIR-01';
-  return name.trim();
-};
-
-/**
- * Format waktu relatif dalam bahasa Indonesia tanpa karakter aneh atau emoji
- */
 const formatWaktuRelatif = (isoString) => {
   if (!isoString) return 'Baru saja';
   try {
@@ -122,9 +80,6 @@ const formatWaktuRelatif = (isoString) => {
   }
 };
 
-/**
- * Komponen Header Atas Aplikasi
- */
 export const Header = ({ onToggleMobileSidebar }) => {
   const { user, role, isGuest } = useAuth();
   const { theme, toggleTheme } = useTheme();
@@ -133,86 +88,75 @@ export const Header = ({ onToggleMobileSidebar }) => {
   const navigate = useNavigate();
 
   const currentUserRole = user?.role || 'Guest';
+  const canAssignPIC = currentUserRole === 'Super Admin' || currentUserRole === 'IT Support';
   const isPICRole = currentUserRole === 'Security' || currentUserRole === 'Engineering';
 
-  // State untuk membuka TicketDetailModal langsung dari alarm (Super Admin / IT Support)
-  const [activeAssignTicketId, setActiveAssignTicketId] = useState(null);
-
-  // State untuk modal penugasan otomatis di sisi PIC
   const [picPendingTicketId, setPicPendingTicketId] = useState(null);
   const dismissedPicTicketsRef = useRef(new Set());
 
-  // State Drawer Notifikasi
+  const userScope = String(user?.id || user?.nik || 'anonymous');
+  const readKey = `sigma_read_notif_ids:${userScope}`;
+  const { dismissKey, alertedKey } = alarmPresentationKeys(user);
+
   const [showNotifications, setShowNotifications] = useState(false);
 
-  // Data notifikasi riil (diawali array kosong, tidak ada data dummy)
   const [notifications, setNotifications] = useState([]);
   const alertedIdsRef = useRef(new Set());
+  const alarmRequestRef = useRef(false);
+  const mountedRef = useRef(true);
 
-  // State Modal Pop-up Alarm Kritis
   const [emergencyAlarm, setEmergencyAlarm] = useState(null);
+  const [pendingCriticalAlarm, setPendingCriticalAlarm] = useState(null);
+  useEffect(() => {
+    const acknowledged = ({ detail }) => {
+      setEmergencyAlarm((alarm) => String(alarm?.id) === detail.id ? null : alarm);
+      setPendingCriticalAlarm((alarm) => String(alarm?.id) === detail.id ? null : alarm);
+    };
+    window.addEventListener(ALARM_ACKNOWLEDGED_EVENT, acknowledged);
+    return () => window.removeEventListener(ALARM_ACKNOWLEDGED_EVENT, acknowledged);
+  }, []);
 
-  // Daftar ID alarm yang telah ditutup/didismiss oleh pengguna di sesi ini
-  const [dismissedAlarmIds, setDismissedAlarmIds] = useState(() => {
-    try {
-      return JSON.parse(sessionStorage.getItem('sigma_dismissed_alarm_ids') || '[]');
-    } catch {
-      return [];
-    }
-  });
+  const [dismissedAlarmIds, setDismissedAlarmIds] = useState([]);
+  useEffect(() => { setDismissedAlarmIds(readAlarmIds(dismissKey, localStorage)); }, [dismissKey]);
 
   const handleDismissSiren = useCallback(() => {
     stopIndustrialAlarmSiren();
     stopTabTitleFlashing();
   }, []);
 
+  const pendingAlarmId = pendingCriticalAlarm?.id;
+  useEffect(() => {
+    const syncDismissed = () => {
+      const ids = readAlarmIds(dismissKey, localStorage);
+      setDismissedAlarmIds(ids);
+      if (!canAssignPIC && pendingAlarmId && ids.includes(String(pendingAlarmId))) {
+        handleDismissSiren();
+      }
+      setEmergencyAlarm((alarm) => alarm && ids.includes(String(alarm.id)) ? null : alarm);
+    };
+    const onStorage = (event) => {
+      if (event.key === dismissKey) syncDismissed();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [canAssignPIC, dismissKey, handleDismissSiren, pendingAlarmId]);
+
   const handleCloseEmergencyModal = useCallback(() => {
-    handleDismissSiren();
     if (emergencyAlarm?.id) {
       const id = String(emergencyAlarm.id);
-      setDismissedAlarmIds((prev) => {
-        const next = Array.from(new Set([...prev, id]));
-        try {
-          sessionStorage.setItem('sigma_dismissed_alarm_ids', JSON.stringify(next));
-        } catch {
-          /* Abaikan jika sessionStorage diblokir */
-        }
-        return next;
-      });
+      rememberAlarmId(dismissKey, id, localStorage);
+      setDismissedAlarmIds((ids) => [...new Set([...ids, id])]);
+      if (!canAssignPIC && String(pendingAlarmId) === id) handleDismissSiren();
     }
     setEmergencyAlarm(null);
-  }, [emergencyAlarm, handleDismissSiren]);
+  }, [canAssignPIC, emergencyAlarm, dismissKey, handleDismissSiren, pendingAlarmId]);
 
-  // Aksi saat Super Admin / IT Support klik [Tugaskan PIC Sekarang] di modal alarm:
-  // Langsung membuka TicketDetailModal untuk memilih PIC & mengisi catatan
-  const handleOpenAssignFromAlarm = useCallback(async (alm) => {
-    handleDismissSiren();
-    if (alm?.id) {
-      const id = String(alm.id);
-      setDismissedAlarmIds((prev) => Array.from(new Set([...prev, id])));
-    }
+  const handleOpenAssignFromAlarm = useCallback((alarm) => {
+    if (!canAssignPIC || !alarm?.id) return;
     setEmergencyAlarm(null);
+    navigate(alarmHelpdeskPath(alarm));
+  }, [canAssignPIC, navigate]);
 
-    let targetTicketId = alm?.ticket?.id || alm?.ticket_id;
-    if (!targetTicketId) {
-      try {
-        const res = await helpdeskService.getTickets({ limit: 50 });
-        const list = res?.data?.tickets || res?.data || [];
-        const match = list.find((t) => String(t.alarm_id) === String(alm?.id) || (alm?.sensor_name && t.sensor_name === alm.sensor_name));
-        if (match?.id) targetTicketId = match.id;
-      } catch {
-        /* Abaikan kegagalan pencarian tiket */
-      }
-    }
-
-    // Selalu redirect ke halaman helpdesk dan langsung buka modal tiket untuk memilih PIC
-    navigate('/helpdesk');
-    if (targetTicketId) {
-      setActiveAssignTicketId(targetTicketId);
-    }
-  }, [handleDismissSiren, navigate]);
-
-  // Pengecekan tiket penugasan aktif khusus untuk PIC yang ditugaskan
   const checkPICPendingAssignment = useCallback(async () => {
     if (!isPICRole) return;
     try {
@@ -221,93 +165,89 @@ export const Header = ({ onToggleMobileSidebar }) => {
       if (ticket && ticket.id) {
         const tId = String(ticket.id);
         const statusNorm = (ticket.status || '').toLowerCase();
-        // Munculkan jika tiket berstatus Aktif atau Proses dan belum pernah ditutup di sesi ini
+        // Tampilkan tiket aktif atau diproses jika belum ditutup pada sesi ini.
         if ((statusNorm === 'aktif' || statusNorm === 'proses') && !dismissedPicTicketsRef.current.has(tId)) {
           setPicPendingTicketId(tId);
         }
       }
     } catch {
-      // Abaikan jika tidak ada penugasan atau offline
+      // Biarkan daftar tetap tersedia jika pemeriksaan penugasan gagal.
     }
   }, [isPICRole]);
 
-  // Minta izin notifikasi desktop saat pengguna masuk ke sistem
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   useEffect(() => {
     if (!isGuest) {
       requestNotificationPermission();
     }
   }, [isGuest]);
 
-  // ID notifikasi yang telah ditandai dibaca oleh pengguna di browser
   const [readIds, setReadIds] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('sigma_read_notif_ids') || '[]');
+      const ids = JSON.parse(localStorage.getItem(readKey) || '[]');
+      return Array.isArray(ids) ? ids.map(String) : [];
     } catch {
       return [];
     }
   });
 
-  // Polling data alarm aktif dari backend secara real-time setiap 5 detik
   const fetchRealtimeAlarms = useCallback(async () => {
+    if (!user || alarmRequestRef.current) return;
+    alarmRequestRef.current = true;
     try {
-      const data = await alarmService.getAlarms({ limit: 50 });
-      if (Array.isArray(data)) {
-        // Cari apakah ada insiden alarm kritis aktif yang belum ditugaskan dan belum di-dismiss
-        const activeCriticalAlarm = data.find((alm) => {
-          const rawLevel = String(alm.alarm_level || alm.severity || '').toUpperCase();
-          const isCritical = rawLevel.includes('CRIT') || rawLevel.includes('KRITIS');
-          const isFinished = alm.status === 'RESOLVED' || alm.status === 'Selesai' || alm.status === 'Diakui';
-          const isAssigned = Boolean(alm.assigned_to || alm.ticket?.assigned_to);
-          const notifId = alm.id ? String(alm.id) : null;
-
-          return isCritical && !isFinished && !isAssigned && notifId && !dismissedAlarmIds.includes(notifId) && !readIds.includes(notifId);
-        });
-
-        if (activeCriticalAlarm) {
-          const notifId = String(activeCriticalAlarm.id);
-          if (!alertedIdsRef.current.has(notifId)) {
-            alertedIdsRef.current.add(notifId);
-            setEmergencyAlarm(activeCriticalAlarm);
-            const rawSensorName = activeCriticalAlarm.sensor?.sensor_name || activeCriticalAlarm.sensor_name || 'Sensor Ruang Server';
-            triggerCriticalAlarmEffects({
-              id: notifId,
-              title: `Bahaya Kritis ${rawSensorName}`,
-              sensor_name: rawSensorName,
-              message: activeCriticalAlarm.message || 'Nilai ambang batas kritis terlampaui!',
-              value: activeCriticalAlarm.alarm_trigger_value ?? activeCriticalAlarm.sensor_telemetry?.sensor_value,
-              unit: activeCriticalAlarm.sensor?.unit,
-              ticket_number: activeCriticalAlarm.ticket_number,
-            });
+      const criticalRequest = alarmService.getActiveCritical().catch(() => null);
+      const notificationRequests = Promise.allSettled([
+        isGuest ? Promise.resolve([]) : alarmService.getAlarms({ limit: 50 }),
+        canAssignPIC ? helpdeskService.getMyTicketFeedback() : Promise.resolve(null),
+      ]);
+      const activeAlarms = await criticalRequest;
+      if (!mountedRef.current) return;
+      if (activeAlarms) {
+        const alarms = activeAlarms.filter(({ id }) => !isAlarmAcknowledged(id));
+        const dismissed = new Set([...dismissedAlarmIds, ...readAlarmIds(dismissKey, localStorage)]);
+        const alarmToShow = alarms.find(({ id }) => !dismissed.has(String(id)));
+        const critical = alarmToShow || (canAssignPIC ? alarms[0] : null);
+        setPendingCriticalAlarm(critical || alarms[0] || null);
+        const assignment = new URLSearchParams(location.search);
+        const assigning = location.pathname === '/helpdesk' && (assignment.has('ticket_id') || assignment.has('alarm_id'));
+        if (critical) {
+          const id = String(critical.id);
+          playIndustrialAlarmSiren(id, critical.ticket_id);
+          if (!assigning && !emergencyAlarm && alarmToShow) setEmergencyAlarm(alarmToShow);
+          if (!alertedIdsRef.current.has(id) && !readAlarmIds(alertedKey).includes(id)) {
+            alertedIdsRef.current.add(id);
+            rememberAlarmId(alertedKey, id);
+            triggerCriticalAlarmEffects({ ...critical, value: critical.current_value });
           }
-        } else if (emergencyAlarm) {
-          // Jika alarm yang sedang aktif telah ditugaskan atau diselesaikan, otomatis matikan sirine dan tutup modal
-          const currentInServer = data.find((a) => String(a.id) === String(emergencyAlarm.id));
-          const isAssignedOrFinished = currentInServer && (
-            currentInServer.status === 'RESOLVED' ||
-            currentInServer.status === 'Selesai' ||
-            currentInServer.status === 'Diakui' ||
-            Boolean(currentInServer.assigned_to || currentInServer.ticket?.assigned_to)
-          );
-          if (isAssignedOrFinished) {
-            handleCloseEmergencyModal();
-          }
+        } else {
+          handleDismissSiren();
         }
+        if (emergencyAlarm && !alarms.some(({ id }) => id === emergencyAlarm.id)) {
+          setEmergencyAlarm(null);
+        }
+      }
+      const [listResult, feedbackResult] = await notificationRequests;
+      if (!mountedRef.current) return;
+      const data = listResult.status === 'fulfilled' ? listResult.value : null;
+      if (Array.isArray(data)) {
         const mappedList = data.map((alm) => {
           const rawSensorName = alm.sensor?.sensor_name || alm.sensor_name || 'Sensor Ruang Server';
           const sensorName = stripEmojis(rawSensorName);
-          const rawSensorCode = alm.sensor?.sensor_code || alm.sensor_code || resolveSensorCode(rawSensorName);
+          const rawSensorCode = resolveSensorCode(rawSensorName, alm.sensor?.sensor_code || alm.sensor_code, rawSensorName);
           const rawLevel = String(alm.alarm_level || alm.severity || 'WARNING').toUpperCase();
 
-          const type = rawLevel.includes('CRIT')
-            ? 'CRITICAL'
-            : rawLevel.includes('WARN')
-            ? 'WARNING'
-            : 'INFO';
+          const type = normalizeSeverity(rawLevel);
 
           const formattedMessage = formatAlarmMessage(alm);
           const cleanDesc = stripEmojis(alm.message || formattedMessage);
           const notifId = alm.id ? String(alm.id) : `alm-${Date.now()}`;
-          const isResolved = alm.status === 'RESOLVED' || alm.status === 'Selesai';
+          const isResolved = isFinishedAlarm(alm);
           const isRead = readIds.includes(notifId) || isResolved;
 
           return {
@@ -316,9 +256,9 @@ export const Header = ({ onToggleMobileSidebar }) => {
             sensorCode: rawSensorCode,
             sensorName: sensorName,
             title: stripEmojis(
-              rawLevel.includes('CRIT')
+              type === 'CRITICAL'
                 ? `Bahaya Kritis ${sensorName}`
-                : rawLevel.includes('WARN')
+                : type === 'WARNING'
                 ? `Peringatan ${sensorName}`
                 : `Aktivitas ${sensorName}`
             ),
@@ -327,18 +267,38 @@ export const Header = ({ onToggleMobileSidebar }) => {
             rawTime: alm.triggered_at || alm.created_at,
             type,
             unread: !isRead,
-            targetUrl: `/sensors?sensor=${encodeURIComponent(rawSensorCode || sensorName)}`,
+            targetUrl: hasMenuPermission(role, 'sensors')
+              ? `/sensors?sensor=${encodeURIComponent(rawSensorCode || sensorName)}`
+              : '/helpdesk',
           };
         });
 
-        setNotifications(mappedList);
+        const feedback = feedbackResult.status === 'fulfilled' ? feedbackResult.value?.data || [] : [];
+        const feedbackNotifications = feedback.map((item) => ({
+          id: String(item.id),
+          title: 'Umpan balik penugasan',
+          desc: item.description,
+          rawTime: item.created_at,
+          time: formatWaktuRelatif(item.created_at),
+          type: 'INFO',
+          unread: !readIds.includes(String(item.id)),
+          targetUrl: alarmHelpdeskPath({ ticket_id: item.ticket_id }),
+        }));
+        setNotifications([...feedbackNotifications, ...mappedList]);
       }
     } catch {
-      // Backend offline atau terjadi kendala jaringan sementara
+      // Pertahankan daftar notifikasi terakhir ketika permintaan gagal sementara.
+    } finally {
+      alarmRequestRef.current = false;
     }
-  }, [readIds, dismissedAlarmIds, emergencyAlarm, handleCloseEmergencyModal]);
+  }, [readIds, dismissedAlarmIds, emergencyAlarm, handleDismissSiren, isGuest, role, canAssignPIC, alertedKey, dismissKey, location.pathname, location.search, user]);
 
-  // Efek real-time polling data alarm
+  useEffect(() => {
+    const refresh = () => { void fetchRealtimeAlarms(); };
+    window.addEventListener(TICKET_HANDLED_EVENT, refresh);
+    return () => window.removeEventListener(TICKET_HANDLED_EVENT, refresh);
+  }, [fetchRealtimeAlarms]);
+
   useEffect(() => {
     fetchRealtimeAlarms();
 
@@ -351,14 +311,13 @@ export const Header = ({ onToggleMobileSidebar }) => {
     return () => clearInterval(interval);
   }, [fetchRealtimeAlarms, checkPICPendingAssignment]);
 
-  // Tandai 1 notifikasi telah dibaca
   const handleMarkAsRead = (id) => {
     setReadIds((prev) => {
       const updated = prev.includes(id) ? prev : [...prev, id];
       try {
-        localStorage.setItem('sigma_read_notif_ids', JSON.stringify(updated));
+        localStorage.setItem(readKey, JSON.stringify(updated));
       } catch {
-        // Abaikan jika localStorage dibatasi
+        // Status baca masih berlaku di tab ini meski tidak dapat disimpan.
       }
       return updated;
     });
@@ -368,15 +327,14 @@ export const Header = ({ onToggleMobileSidebar }) => {
     );
   };
 
-  // Tandai semua notifikasi telah dibaca
   const handleMarkAllAsRead = () => {
     const allIds = notifications.map((n) => n.id);
     setReadIds((prev) => {
       const updated = Array.from(new Set([...prev, ...allIds]));
       try {
-        localStorage.setItem('sigma_read_notif_ids', JSON.stringify(updated));
+        localStorage.setItem(readKey, JSON.stringify(updated));
       } catch {
-        // Abaikan jika localStorage dibatasi
+        // Status baca masih berlaku di tab ini meski tidak dapat disimpan.
       }
       return updated;
     });
@@ -384,29 +342,22 @@ export const Header = ({ onToggleMobileSidebar }) => {
     setNotifications((prev) =>
       prev.map((item) => ({ ...item, unread: false }))
     );
-    stopIndustrialAlarmSiren();
-    stopTabTitleFlashing();
   };
 
-  // Hitung berapa pesan yang belum dibaca
   const unreadCount = notifications.filter((n) => n.unread).length;
 
-  // Ambil judul halaman yang sesuai dengan rute aktif
   const currentRoute = ROUTE_INFO[location.pathname] || {
     title: 'Sistem Pemantauan Ruang Server',
   };
 
-  // Inisial nama staf (2 huruf) untuk avatar
-  const displayName = isGuest ? 'Tamu Publik' : user?.nama_lengkap || user?.nama || 'Petugas';
+  const displayName = isGuest ? 'Tamu Publik' : user?.nama_lengkap || user?.nama || user?.name || 'Petugas';
   const displayRole = isGuest ? 'Guest' : user?.role || role || 'Staf';
   const avatarInitial = getInitials(displayName);
   const roleStyle = getRoleStyle(displayRole);
 
   return (
     <header className="h-16 px-4 sm:px-6 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex items-center justify-between sticky top-0 z-30 transition-colors duration-200">
-      {/* Sisi Kiri: Tombol Pembuka Menu Ponsel & Judul Halaman */}
-      <div className="flex items-center gap-3">
-        {/* Tombol buka menu di ponsel */}
+      <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
           onClick={onToggleMobileSidebar}
@@ -418,21 +369,26 @@ export const Header = ({ onToggleMobileSidebar }) => {
           </svg>
         </button>
 
-        {/* Teks Judul Halaman */}
-        <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
-          {currentRoute.title}
-        </h1>
+        <div className="min-w-0">
+          <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+            {currentRoute.title}
+          </h1>
+          <p className="text-[11px] sm:text-xs leading-tight text-slate-500 dark:text-slate-400">
+            Sistem Monitoring Ruang Server - RS Citra Husada
+          </p>
+        </div>
       </div>
 
-      {/* Sisi Kanan: Notifikasi, Tema Terang/Gelap, Divider, dan Profil Staf */}
       <div className="flex items-center gap-2 sm:gap-2.5">
-        {/* 1. Tombol Pill Notifikasi (Hanya untuk pengguna terotentikasi, Guest tidak memiliki notifikasi) */}
+        {pendingCriticalAlarm && !emergencyAlarm && (
+          <button type="button" onClick={() => setEmergencyAlarm(pendingCriticalAlarm)} className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 dark:border-red-900 dark:bg-red-950/50 dark:text-red-400">Alarm kritis</button>
+        )}
         {!isGuest && (
           <div>
             <button
               type="button"
               onClick={() => setShowNotifications(true)}
-              className="h-8.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 flex items-center gap-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-all shadow-2xs cursor-pointer select-none focus:outline-none"
+              className="h-8.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 flex items-center gap-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-all  cursor-pointer select-none focus:outline-none"
               aria-label="Notifikasi Sistem"
               title="Buka Pemberitahuan Sistem"
             >
@@ -453,7 +409,7 @@ export const Header = ({ onToggleMobileSidebar }) => {
                 Notifikasi
               </span>
               {unreadCount > 0 && (
-                <span className="min-w-4 h-4 px-1 rounded-full bg-[#f43f5e] text-white text-[10px] font-bold flex items-center justify-center leading-none shadow-xs">
+                <span className="min-w-4 h-4 px-1 rounded-full bg-[#f43f5e] text-white text-[10px] font-bold flex items-center justify-center leading-none ">
                   {unreadCount}
                 </span>
               )}
@@ -461,11 +417,10 @@ export const Header = ({ onToggleMobileSidebar }) => {
           </div>
         )}
 
-        {/* 2. Tombol Pill Toggle Tema */}
         <button
           type="button"
           onClick={toggleTheme}
-          className="h-8.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 flex items-center gap-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-all shadow-2xs cursor-pointer select-none focus:outline-none"
+          className="h-8.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 flex items-center gap-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-all  cursor-pointer select-none focus:outline-none"
           aria-label={isDark ? 'Beralih ke Tema Terang' : 'Beralih ke Tema Gelap'}
           title={isDark ? 'Beralih ke Tema Terang' : 'Beralih ke Tema Gelap'}
         >
@@ -514,13 +469,11 @@ export const Header = ({ onToggleMobileSidebar }) => {
           )}
         </button>
 
-        {/* 3. Garis Pemisah Vertikal (Divider Kompak) */}
         <div className="h-5 w-px bg-slate-200 dark:bg-slate-700 mx-1 sm:mx-1.5" />
 
-        {/* 4. Profil Staf Sesuai Gambar (Ukuran Kompak) */}
         <div className="flex items-center gap-2 sm:gap-2.5">
           <div
-            className={`w-8 h-8 rounded-full ${roleStyle.avatar} flex items-center justify-center text-xs font-bold uppercase shrink-0 transition-colors shadow-2xs`}
+            className={`w-8 h-8 rounded-full ${roleStyle.avatar} flex items-center justify-center text-xs font-bold uppercase shrink-0 transition-colors `}
           >
             {avatarInitial}
           </div>
@@ -535,7 +488,6 @@ export const Header = ({ onToggleMobileSidebar }) => {
         </div>
       </div>
 
-      {/* Panel Notifikasi Slide-Over Kanan (Full 1 Layar Vertikal) */}
       <NotificationDrawer
         isOpen={showNotifications}
         onClose={() => setShowNotifications(false)}
@@ -544,31 +496,14 @@ export const Header = ({ onToggleMobileSidebar }) => {
         onMarkAllAsRead={handleMarkAllAsRead}
       />
 
-      {/* Pop-up Modal Alarm Kritis (Hanya menampilkan tombol Tugaskan untuk Super Admin & IT Support) */}
       <CriticalAlarmModal
         isOpen={Boolean(emergencyAlarm)}
         alarm={emergencyAlarm}
         currentUserRole={currentUserRole}
         onClose={handleCloseEmergencyModal}
-        onDismissSiren={handleDismissSiren}
         onAssign={handleOpenAssignFromAlarm}
       />
 
-      {/* Modal Penugasan Tiket Langsung Terbuka Saat Admin Klik [Tugaskan PIC Sekarang] di Alarm */}
-      {activeAssignTicketId && (
-        <TicketDetailModal
-          isOpen={Boolean(activeAssignTicketId)}
-          onClose={() => setActiveAssignTicketId(null)}
-          ticketId={activeAssignTicketId}
-          currentUserRole={currentUserRole}
-          currentUserId={user?.id}
-          onUpdated={() => {
-            fetchRealtimeAlarms();
-          }}
-        />
-      )}
-
-      {/* Modal Penugasan Tiket yang Otomatis Muncul di Layar PIC Saat Ditugaskan */}
       {picPendingTicketId && (
         <TicketDetailModal
           isOpen={Boolean(picPendingTicketId)}

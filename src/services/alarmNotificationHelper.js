@@ -1,11 +1,3 @@
-/**
- * @file alarmNotificationHelper.js
- * @description Helper terpadu untuk penanganan alarm kritis lintas tab peramban:
- * 1. Web Notifications API (Notifikasi Desktop Windows OS)
- * 2. Audio sirene berulang dari berkas MP3
- * 3. Tab Title Flashing (Kedip Judul Tab saat tab di latar belakang / tidak aktif)
- * 4. BroadcastChannel (Koordinasi antar-tab agar tidak menduplikasi suara & notifikasi)
- */
 
 import { createAlarmSiren } from '../utils/alarmSiren';
 import sirenAudioUrl from '../assets/sounds/alarm-siren.mp3';
@@ -34,7 +26,7 @@ function acquireSiren() {
     const lease = JSON.parse(localStorage.getItem(leaseKey) || 'null');
     if (lease && lease.expires > Date.now() && lease.owner !== sirenOwner) return false;
     localStorage.setItem(leaseKey, JSON.stringify({ owner: sirenOwner, expires: Date.now() + 3000 }));
-  } catch { /* Audio remains available without browser storage. */ }
+  } catch { /* Sirene tetap bisa diputar ketika penyimpanan browser tidak tersedia. */ }
   return true;
 }
 
@@ -42,7 +34,7 @@ function releaseSiren() {
   try {
     const lease = JSON.parse(localStorage.getItem(leaseKey) || 'null');
     if (lease?.owner === sirenOwner) localStorage.removeItem(leaseKey);
-  } catch { /* Storage is optional. */ }
+  } catch { /* Lanjutkan meski penyimpanan browser tidak tersedia. */ }
 }
 
 function playSirenAudio() {
@@ -70,7 +62,7 @@ function pauseSirenAudio() {
 }
 
 let alarmChannel = null;
-try { alarmChannel = new BroadcastChannel('sigma_critical_alarms'); } catch { /* Storage events remain available. */ }
+try { alarmChannel = new BroadcastChannel('sigma_critical_alarms'); } catch { /* Gunakan peristiwa penyimpanan sebagai cadangan koordinasi antartab. */ }
 
 const siren = createAlarmSiren({
   onChange: (id) => {
@@ -92,14 +84,14 @@ function receiveAcknowledgement(id) {
   window.dispatchEvent(new CustomEvent(ALARM_ACKNOWLEDGED_EVENT, { detail: { id: String(id) } }));
 }
 
-// Call only after the authorized backend acknowledgement succeeds.
+// Catat pengakuan lokal setelah backend menerima tindakan.
 export function acknowledgeAlarmSiren(id) {
-  try { localStorage.setItem(ackKey(id), String(Date.now())); } catch { /* Broadcast still works. */ }
+  try { localStorage.setItem(ackKey(id), String(Date.now())); } catch { /* Pengakuan tetap disiarkan ke tab lain jika penyimpanan gagal. */ }
   receiveAcknowledgement(id);
   alarmChannel?.postMessage({ type: 'ALARM_ACKNOWLEDGED', id: String(id) });
 }
 
-// Assignment/work/resolution also silence their exact incident, never another alarm.
+// Aksi tiket hanya menghentikan sirene untuk alarm yang terkait.
 export function acknowledgeAssignedTicket(ticketId, alarmId) {
   const knownId = alarmId && alarmId !== '00000000-0000-0000-0000-000000000000'
     ? String(alarmId) : ticketAlarms.get(String(ticketId));
@@ -107,9 +99,6 @@ export function acknowledgeAssignedTicket(ticketId, alarmId) {
   window.dispatchEvent(new CustomEvent(TICKET_HANDLED_EVENT, { detail: { ticketId: String(ticketId) } }));
 }
 
-/**
- * Meminta izin Web Desktop Notification kepada pengguna
- */
 export async function requestNotificationPermission() {
   if (typeof window === 'undefined' || !('Notification' in window)) {
     return 'unsupported';
@@ -126,9 +115,6 @@ export async function requestNotificationPermission() {
   }
 }
 
-/**
- * Cek status izin notifikasi saat ini
- */
 export function getNotificationPermissionStatus() {
   if (typeof window === 'undefined' || !('Notification' in window)) {
     return 'unsupported';
@@ -136,10 +122,6 @@ export function getNotificationPermissionStatus() {
   return Notification.permission;
 }
 
-/**
- * Menampilkan Notifikasi Desktop Windows OS bawaan
- * Muncul di pojok kanan bawah desktop Windows meski browser terminimize atau di tab lain.
- */
 export function showDesktopAlarmNotification({ title, message, sensorName, value, unit, ticketNumber }) {
   if (typeof window === 'undefined' || !('Notification' in window)) return;
   if (Notification.permission !== 'granted') return;
@@ -156,38 +138,32 @@ export function showDesktopAlarmNotification({ title, message, sensorName, value
 
     const notification = new Notification(notifTitle, {
       body: bodyText,
-      icon: '/vite.svg',
-      tag: `sigma-alarm-${sensorName || 'critical'}`, // Mencegah spam duplikasi
+      icon: '/favicon.png',
+      tag: `sigma-alarm-${sensorName || 'critical'}`, // Gunakan tag yang sama agar alarm sensor yang sama tidak menumpuk di desktop.
       renotify: true,
-      requireInteraction: true, // Notifikasi tetap ada sampai diklik oleh pengguna
+      requireInteraction: true,  
     });
 
     notification.onclick = () => {
       window.focus();
       notification.close();
-      // Opening a desktop notification does not acknowledge the alarm.
+      // Membuka notifikasi hanya mengarahkan pengguna. Pengakuan alarm tetap memerlukan tindakan terpisah.
     };
   } catch (err) {
     console.warn('[ALARM NOTIF] Gagal menampilkan notifikasi desktop:', err);
   }
 }
 
-/**
- * Memainkan rekaman sirene secara berulang selama alarm perlu dibunyikan.
- */
 export function playIndustrialAlarmSiren(alarmId, ticketId) {
   if (alarmId && ticketId) ticketAlarms.set(String(ticketId), String(alarmId));
   siren.setAlarm(alarmId);
 }
 
-// Stop this document only; it must not silence another tab's pending alarm.
+// Hentikan sirene di tab ini tanpa membisukan alarm yang tertunda di tab lain.
 export function stopIndustrialAlarmSiren() {
   siren.stop();
 }
 
-/**
- * Menjalankan kedipan judul tab browser saat tab sedang tidak aktif
- */
 export function startTabTitleFlashing(alertMessage = '🚨 [KRITIS] Ruang Server!') {
   if (typeof document === 'undefined') return;
   if (titleFlashInterval) return;
@@ -203,9 +179,6 @@ export function startTabTitleFlashing(alertMessage = '🚨 [KRITIS] Ruang Server
   }, 1000);
 }
 
-/**
- * Menghentikan kedipan judul tab dan mengembalikannya ke judul awal
- */
 export function stopTabTitleFlashing() {
   if (titleFlashInterval) {
     clearInterval(titleFlashInterval);
@@ -216,7 +189,7 @@ export function stopTabTitleFlashing() {
   }
 }
 
-// Keep browser listeners and audio timers bounded, including during Vite updates.
+// Bersihkan listener dan timer termasuk saat Vite memuat ulang modul.
 if (typeof window !== 'undefined') {
   const focus = () => stopTabTitleFlashing();
   const visibility = () => { if (!document.hidden) stopTabTitleFlashing(); };
@@ -232,7 +205,7 @@ if (typeof window !== 'undefined') {
       try {
         if (JSON.parse(event.newValue).owner !== sirenOwner &&
           localStorage.getItem(leaseKey) === event.newValue) pauseSirenAudio();
-      } catch { /* Invalid or unavailable lease. */ }
+      } catch { /* Abaikan kepemilikan sirene yang tidak bisa dibaca. */ }
     }
   };
   window.addEventListener('focus', focus);
@@ -261,11 +234,7 @@ if (typeof window !== 'undefined') {
   }
 }
 
-/**
- * Handler utama saat terdeteksi alarm kritis baru
- */
 export function triggerCriticalAlarmEffects(alarm) {
-  // 1. Tampilkan notifikasi desktop Windows
   showDesktopAlarmNotification({
     title: alarm.title || alarm.sensor_name,
     message: alarm.message || alarm.description,
@@ -275,10 +244,8 @@ export function triggerCriticalAlarmEffects(alarm) {
     ticketNumber: alarm.ticket_number,
   });
 
-  // 2. Putar suara sirine
   playIndustrialAlarmSiren(alarm.id, alarm.ticket_id);
 
-  // 3. Kedipkan judul tab jika tab sedang di latar belakang
   if (typeof document !== 'undefined' && document.hidden) {
     const label = alarm.sensor_name ? `🚨 [KRITIS] ${alarm.sensor_name}!` : '🚨 [KRITIS] Ruang Server!';
     startTabTitleFlashing(label);

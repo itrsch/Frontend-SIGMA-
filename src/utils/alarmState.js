@@ -18,7 +18,7 @@ export function readAlarmIds(key, storage = globalThis.sessionStorage) {
 
 export function rememberAlarmId(key, id, storage = globalThis.sessionStorage) {
   const ids = [...new Set([...readAlarmIds(key, storage), String(id)])].slice(-1000);
-  try { storage.setItem(key, JSON.stringify(ids)); } catch { /* Storage is optional. */ }
+  try { storage.setItem(key, JSON.stringify(ids)); } catch { /* Lanjutkan meski penyimpanan browser tidak tersedia. */ }
 }
 
 export function alarmPresentationKeys(user) {
@@ -31,6 +31,6 @@ export function alarmPresentationKeys(user) {
 
 export function resetAlarmPresentation(user) {
   const { dismissKey, alertedKey } = alarmPresentationKeys(user);
-  try { globalThis.localStorage.removeItem(dismissKey); } catch { /* Storage is optional. */ }
-  try { globalThis.sessionStorage.removeItem(alertedKey); } catch { /* Storage is optional. */ }
+  try { globalThis.localStorage.removeItem(dismissKey); } catch { /* Lanjutkan meski penyimpanan browser tidak tersedia. */ }
+  try { globalThis.sessionStorage.removeItem(alertedKey); } catch { /* Lanjutkan meski penyimpanan browser tidak tersedia. */ }
 }
