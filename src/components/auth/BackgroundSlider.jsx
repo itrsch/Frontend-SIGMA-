@@ -1,7 +1,3 @@
-/**
- * @file BackgroundSlider.jsx
- * @description Full-screen background slideshow dengan transisi fade halus & slow zoom effect untuk Landing Page & Login Page
- */
 
 import { useState, useEffect } from 'react';
 import bg1 from '../../assets/images/depan-rs.png';
@@ -12,7 +8,6 @@ const backgrounds = [bg1, bg2];
 export const BackgroundSlider = ({ className = '', overlayClassName = '', fixed = true, active = true }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
 
-  // Auto-slideshow interval 5 detik per gambar
   useEffect(() => {
     if (!active) return;
     const interval = setInterval(() => {
@@ -49,7 +44,6 @@ export const BackgroundSlider = ({ className = '', overlayClassName = '', fixed 
         );
       })}
 
-      {/* Layer overlay gelap adaptif khusus dark mode agar teks tetap kontras, tanpa overlay putih dan blur di mode terang agar transisi gambar animasi terlihat jelas */}
       <div className={`absolute inset-0 z-20 dark:bg-slate-950/75 transition-colors duration-300 ${overlayClassName}`} />
     </div>
   );

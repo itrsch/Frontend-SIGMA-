@@ -10,19 +10,8 @@ import { cn } from "@/utils/cn"
 
 
 
-/*
-
- * 21st.dev Glass Reveal: the 21st.dev mark lingers big against the rim of a clear glass tile, the
-
- * glass bends it into colour at the corners, then lets go and leaves the mark.
-
- * Self-contained: the reveal engine is inlined below. One WebGL2 pass, no dependencies.
-
- * Shader and spring timeline ported from zanwei/glass-icon-reveal (MIT):
-
- * https://github.com/zanwei/glass-icon-reveal
-
- */
+/** Shader dan gerak pegas diadaptasi dari zanwei/glass-icon-reveal, lisensi MIT.
+ * https://github.com/zanwei/glass-icon-reveal */
 
 
 
@@ -80,15 +69,10 @@ const LOOKS = {
 
 
 
-/* ------------------------------------------------------------------ *
 
- * Logo → texture + signed distance field
+const TEX = 1024  
 
- * ------------------------------------------------------------------ */
-
-const TEX = 1024 // logo texture size
-
-const BOX = 0.75 // share of the texture the logo fills (the rest is room for the SDF)
+const BOX = 0.75 // Sisa ruang tekstur dipakai untuk jarak di luar siluet.
 
 
 
@@ -124,7 +108,7 @@ function isMarkup(logo) {
 
 
 
-// SVG markup → data URL rendered at texture size; currentColor turns white (only the shape matters).
+// Ubah SVG menjadi tekstur putih karena perhitungan hanya membutuhkan bentuk logo.
 
 function svgToUrl(text) {
 
@@ -160,9 +144,9 @@ const logoUrl = (logo) => (isMarkup(logo) ? svgToUrl(logo) : logo)
 
 
 
-// Draws the source into a TEX×TEX canvas, cropped to its visible pixels and fitted into the logo box.
+// Paskan area gambar yang terlihat ke ukuran tekstur logo sebelum membangun SDF.
 
-// Opaque images (JPG, flat PNG) get their corner colour keyed out so the mark becomes the shape.
+// Hilangkan warna sudut pada gambar buram untuk memperoleh siluet logo.
 
 function fitToTexture(source, sw, sh) {
 
@@ -260,7 +244,7 @@ function fitToTexture(source, sw, sh) {
 
 
 
-// Signed distance field from alpha (TinySDF method): + outside, − inside, in texture units.
+// Bangun SDF dari kanal alfa. Jarak positif berada di luar bentuk dan jarak negatif di dalam.
 
 function buildSdf(canvas) {
 
@@ -375,7 +359,7 @@ function edt1d(grid, offset, stride, f, v, z, INF) {
 
 
 
-// One SDF per logo for the whole page: building it takes ~100 ms, remounts and twins reuse it.
+// Pakai ulang SDF untuk logo yang sama agar tekstur tidak dihitung setiap kali komponen dipasang.
 
 const logoCache = new Map()
 
@@ -407,11 +391,6 @@ function loadLogo(logo) {
 
 
 
-/* ------------------------------------------------------------------ *
-
- * Shader
-
- * ------------------------------------------------------------------ */
 
 const VERT = `#version 300 es
 
@@ -429,13 +408,13 @@ out vec4 outColor;
 
 
 
-uniform vec2 uCenter;      // device px, GL coords
+uniform vec2 uCenter;      
 
-uniform float uTile;       // tile size, device px
+uniform float uTile;       
 
-uniform sampler2D uSdf;    // signed distance, texture units, + outside
+uniform sampler2D uSdf;    
 
-uniform sampler2D uCol;    // premultiplied colour, mipmapped
+uniform sampler2D uCol;    
 
 uniform float uTexSize;
 
@@ -443,33 +422,33 @@ uniform float uBoxFrac;
 
 
 
-uniform float uPlateScale; // plate size relative to the tile
+uniform float uPlateScale; 
 
-uniform float uShapeN;     // superellipse exponent: 2 = circle
+uniform float uShapeN;     
 
-uniform float uCornerN;    // final exponent, used by the ghost
+uniform float uCornerN;    
 
-uniform float uOptics;     // 1 = full refraction, 0 = flat
+uniform float uOptics;     
 
-uniform float uPlateAlpha; // 1 = glass shown, 0 = bare logo
+uniform float uPlateAlpha; 
 
-uniform float uLogoHalf;   // logo half size in plate units (zoom included)
+uniform float uLogoHalf;   
 
-uniform vec2 uLogoOff;     // logo centre, plate units
+uniform vec2 uLogoOff;     
 
-uniform float uBold;       // stroke swell, in logo half-size units
+uniform float uBold;       
 
-uniform float uBlur;       // edge softness, plate units
+uniform float uBlur;       
 
-uniform float uFrost;      // milky lift inside a young bubble
+uniform float uFrost;      
 
-uniform float uDome;       // lens bulge height
+uniform float uDome;       
 
-uniform float uDrop;       // 1 while the glass is a round droplet, 0 once it has spread into the tile
+uniform float uDrop;       
 
-uniform float uPinch;      // the face's stretch toward its corners, at the rim
+uniform float uPinch;      
 
-uniform float uTilt;       // extra stretch of the rising diagonal's corners (0–1)
+uniform float uTilt;       
 
 uniform float uRim;
 
@@ -479,41 +458,41 @@ uniform float uShadow;
 
 uniform float uGhost;
 
-uniform float uRipR;       // ripple radius, plate sizes
+uniform float uRipR;       
 
 uniform float uRipA;
 
-uniform float uBare;       // 1 once the logo may show without glass (the ending)
+uniform float uBare;       
 
-uniform float uReach;      // the rim band's full width, plate units
+uniform float uReach;      
 
-uniform float uCornerPull; // how much harder the corners pull than the sides
+uniform float uCornerPull; 
 
-uniform float uStreak;     // how far a corner smears content along the rim, in band widths
+uniform float uStreak;     
 
-uniform float uWiden;      // how much wider the folding band grows toward the corners
+uniform float uWiden;      
 
-uniform float uSlab;       // how far the slab stands above the logo, plate units
+uniform float uSlab;       
 
-uniform float uEtaSpread;  // index spread across the spectrum (red highest)
+uniform float uEtaSpread;  
 
-uniform float uFocus;      // how far in along the diagonal a corner focuses, plate units
+uniform float uFocus;      
 
-uniform float uFocusK;     // how quickly the view slides back from the focus across the band
+uniform float uFocusK;     
 
-uniform float uFocusSplit; // how much further in red meets than violet, plate units
+uniform float uFocusSplit; 
 
-uniform float uRimLine;    // how far across the band the sight line takes to turn in to the focus
+uniform float uRimLine;    
 
-uniform float uCornerOn;   // 0 while the glass is round, 1 once it has spread into the tile
+uniform float uCornerOn;   
 
-uniform float uDissolve;   // 0 → 1 as the glass lets go of the logo
+uniform float uDissolve;   
 
-uniform float uGlow;       // colour bleed in the rim, plate units on screen
+uniform float uGlow;       
 
-uniform float uFaceDisp;   // lateral colour across the face
+uniform float uFaceDisp;   
 
-uniform float uVivid;      // chroma lift of the dispersed light
+uniform float uVivid;      
 
 
 
@@ -531,17 +510,17 @@ uniform float uUseColor;
 
 uniform float uTransparent;
 
-uniform float uLightScene; // 1 = light backdrop, 0 = dark
+uniform float uLightScene; 
 
-uniform float uLightGlass; // the same for what the glass sits on (the plate, when there is one)
+uniform float uLightGlass; 
 
-uniform float uKeep;       // 1 = the glass settles into a flat plate instead of letting go of it
+uniform float uKeep;       
 
-uniform float uSheen;      // strength of the light band crossing the face
+uniform float uSheen;      
 
-uniform float uSweep;      // where that band is, plate sizes along its diagonal
+uniform float uSweep;      
 
-uniform float uLightAng;   // how far the rim light has turned, radians
+uniform float uLightAng;   
 
 
 
@@ -553,7 +532,7 @@ uniform vec3 uLogoCol;
 
 
 
-float px; // one device pixel in plate units
+float px; 
 
 
 
@@ -561,7 +540,7 @@ vec2 rot(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x - 
 
 
 
-// aa: footprint of one screen pixel at q, plate units.
+// Ukuran satu piksel layar pada titik q, dalam satuan bidang.
 
 vec4 logoAt(vec2 q, float blur, float aa) {
 
@@ -603,7 +582,7 @@ vec4 logoAt(vec2 q, float blur, float aa) {
 
 
 
-// Superellipse field. Returns signed distance (plate units, − inside); g = 1 on the rim.
+// Medan superelips bernilai negatif di dalam bentuk. Nilai g mencapai 1 di tepi.
 
 float shape(vec2 p, float scale, float n, out vec2 nOut, out float g, out vec2 dg) {
 
@@ -625,7 +604,7 @@ float shape(vec2 p, float scale, float n, out vec2 nOut, out float g, out vec2 d
 
 
 
-// Curvature radius (plate units) of the shape's contour through p.
+// Hitung jari-jari kelengkungan kontur pada titik p.
 
 float contourRadius(vec2 p, float scale, float n) {
 
@@ -643,11 +622,11 @@ float contourRadius(vec2 p, float scale, float n) {
 
 
 
-// Where the glass at x = s / bwF across its rounded edge looks: a slab uSlab above the logo with a
+// Hitung titik pandang dari tepi kaca yang membulat.
 
-// quarter-round edge of radius bwF. A straight-down sight line bends inward by Snell's law, so the
+// Pembiasan di tepi mengikuti hukum Snell.
 
-// outer rim looks deepest and the view eases back to the face across the edge.
+// Tepi luar terlihat paling dalam karena pembiasan berkurang ke arah bidang datar.
 
 vec2 refractSample(float x, float bwF, float eta, float R, vec2 dirOut, vec2 p, float dome, float offMul) {
 
@@ -673,7 +652,7 @@ float band(float x, float a, float b, float w) { return smoothstep(a - w, a, x) 
 
 
 
-// Visible spectrum, red (0) to violet (1).
+// Petakan spektrum dari merah (0) ke ungu (1).
 
 float bump(float x, float c, float w) { float d = (x - c) / w; return exp(-0.5 * d * d); }
 
@@ -727,13 +706,13 @@ void main() {
 
   vec2 dirOut = normalize(mix(nOut, p / max(length(p), 1e-4), 0.2));
 
-  // Rounded corners curve both ways, so they draw content in from deeper than the sides.
+  // Sudut melengkung di dua arah, sehingga mengambil sampel lebih dalam daripada sisi.
 
   float cornerness = max(smoothstep(0.1, 0.9, 4.0 * nOut.x * nOut.x * nOut.y * nOut.y), smoothstep(0.15, 0.75, diag));
 
   float offMul = 1.0 + 0.4 * max(uCornerPull - 1.0, 0.0) * tilt * cornerness * uCornerOn;
 
-  // Around a corner every sight line meets at one focus a little way in along the diagonal.
+  // Di sudut, arah pandang bertemu pada satu fokus di sepanjang diagonal.
 
   vec2 focus = sign(p) * (pow(0.5, 1.0 / uShapeN) - uFocus * 0.70710678) * uPlateScale;
 
@@ -743,7 +722,7 @@ void main() {
 
   float xf = clamp(s / bwF, 0.0, 1.0);
 
-  // Footprint of one pixel after refraction, measured in uniform control flow.
+  // Ukur jejak piksel setelah pembiasan di alur yang seragam.
 
   vec2 qc = refractSample(xf, bwF, 1.5, R, dirOut, p, dome, offMul);
 
@@ -751,7 +730,7 @@ void main() {
 
 
 
-  // Backdrop: anticipation ghost, ripple, soft lift shadow and glow.
+  // Gabungkan bayangan dan riak untuk memberi kedalaman pada latar.
 
   vec3 bg = uBg;
   vec3 lift = mix(uBg + vec3(0.06), mix(uBg, vec3(1.0), 0.55), uLightScene);
@@ -783,12 +762,12 @@ void main() {
   float cov = 0.0;
 
   if (sd < soft) {
-    // Lighting surface: a superellipse quarter, flat toward the face and steep at the rim.
+    // Bentuk permukaan pencahayaan makin curam saat mendekati tepi.
     float y1 = 1.0 - x;
     const float K = 2.6;
     float base1 = max(1.0 - pow(y1, K), 1e-4);
     float db = min(pow(y1, K - 1.0) * pow(base1, 1.0 / K - 1.0), 25.0);
-    // A second, lower step just inside the first draws the faint inner line.
+    // Langkah kedua menghasilkan garis tipis di sisi dalam tepi.
     float s1 = bw * 0.62;
     float w2 = bw * 0.22;
     float t2 = clamp((s - s1) / w2, -1.0, 1.0);
@@ -801,8 +780,8 @@ void main() {
     vec3 liftG = mix(back + vec3(0.06), mix(back, vec3(1.0), 0.55), uLightGlass);
     float rblur = uBlur + 0.05 * length(qc - p) + min(uGlow * uOptics * (1.0 - xf) * foot / px, 0.04);
 
-    // Each wavelength refracts by its own index, so everything the edge draws in fans into colour
-    // while the face stays crisp. Around a corner the samples also smear along the rim.
+    // Indeks bias berbeda per panjang gelombang sehingga cahaya terurai di tepi.
+    // Di sudut, arah pandang bertemu pada satu fokus di sepanjang diagonal.
     float cornerW = smoothstep(0.1, 0.9, 4.0 * nOut.x * nOut.x * nOut.y * nOut.y);
     float streak = 0.35 * uStreak * bw * mix(0.15, 1.0, cornerW) * pow(1.0 - xf, 1.5) * uOptics;
     vec2 tangent = vec2(-nOut.y, nOut.x);
@@ -830,7 +809,7 @@ void main() {
     float tl = dot(trans, vec3(0.2126, 0.7152, 0.0722));
     trans = clamp(tl + (trans - tl) * (1.0 + uVivid * uOptics), 0.0, 1.0);
 
-    // A young droplet is milky; the haze only ever lightens.
+    // Buramkan tetesan saat terbentuk, lalu kurangi kabut secara bertahap.
     float hazeLum = dot(trans, vec3(0.2126, 0.7152, 0.0722));
     float hazeGate = mix(1.0 - smoothstep(0.25, 0.75, hazeLum), smoothstep(0.25, 0.75, hazeLum), uLightGlass);
     trans = mix(trans, liftG, uFrost * 0.45 * hazeGate);
@@ -839,8 +818,8 @@ void main() {
     float lit = uSpec * glassAmt;
     vec3 rimCol = mix(vec3(0.80, 0.87, 0.97), vec3(1.0), uLightGlass);
 
-    // Light backdrop: the thick edge glows softly white over a clear face, with a hairline that is
-    // bright along the top and right and a thin dark silhouette down the left and bottom.
+    // Pada latar terang, beri cahaya lembut di tepi kaca.
+    // Gunakan siluet gelap yang tipis untuk menegaskan sisi kiri dan bawah.
     float sc = uPlateScale;
     float tLum = dot(trans, vec3(0.2126, 0.7152, 0.0722));
     float lightOnly = smoothstep(0.35, 0.85, tLum);
@@ -856,7 +835,7 @@ void main() {
     lightGlass *= 1.0 - 0.05 * (1.0 - hw) * edgeLine * glassAmt * (1.0 - uDrop);
     lightGlass = mix(lightGlass, vec3(1.0), 0.55 * uDrop * glassAmt * edgeLine);
 
-    // Dark backdrop: a cool rim light that grows toward the steep edge, and a small key highlight.
+    // Pada latar gelap, kuatkan cahaya dingin di tepi yang curam.
     vec3 Nl = normalize(vec3(-grad, 1.0));
     float edge = 1.0 - Nl.z;
     vec2 ldir = rot(normalize(vec2(-0.62, 0.78)), uLightAng);
@@ -869,7 +848,7 @@ void main() {
     darkGlass = mix(darkGlass, rimCol, uDrop * 0.4 * uSpec * (1.0 - smoothstep(0.0, 0.1 * uPlateScale, s)));
     vec3 glass = mix(darkGlass, lightGlass, uLightGlass);
 
-    // While the glass holds the logo a soft band of light crosses the face, brightest near the rim.
+    // Sorot lembut melintasi kaca dan paling terang di dekat tepi.
     float sweepD = dot(p / uPlateScale, normalize(vec2(0.8, 0.6))) - uSweep;
     float sheen = uSheen * glassAmt * exp(-sweepD * sweepD / 0.03) * (0.55 + 0.45 * (1.0 - x));
     glass = mix(glass, vec3(1.0), sheen * mix(0.22, 0.42, uLightGlass));
@@ -894,11 +873,6 @@ void main() {
 
 
 
-/* ------------------------------------------------------------------ *
-
- * Renderer
-
- * ------------------------------------------------------------------ */
 
 
 
@@ -1073,15 +1047,10 @@ function createRenderer(canvas) {
 
 
 
-/* ------------------------------------------------------------------ *
 
- * Spring timeline
+const TAIL = 1.1 // Durasi dihitung sejak kaca melepas hingga logo berhenti, dalam detik.
 
- * ------------------------------------------------------------------ */
-
-const TAIL = 1.1 // from the glass letting go to everything at rest, seconds
-
-const OUTRO = 0.5 // loop only: the logo blurs away before the next reveal
+const OUTRO = 0.5 // Pada mode berulang, logo dikaburkan sebelum siklus berikutnya.
 
 const endOf = (P) => P.present + TAIL
 
@@ -1125,9 +1094,9 @@ const luminance = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
 
-// Step response of a spring released at t = 0, from 0 toward 1 (damping 1 = no overshoot,
+// Pegas bergerak dari 0 ke 1. Redaman 1 mencegah nilai melewati sasaran.
 
-// response = period of the undamped spring, seconds).
+// Parameter respons adalah periode pegas tanpa redaman, dalam detik.
 
 function spring(t, response, damping) {
 
@@ -1179,13 +1148,10 @@ function timeToReach(level, response, damping) {
 
 
 
-// All motion lives here; the shader only sees the resulting numbers. The droplet grows on one spring,
+// Hitung tahapan gerak di JavaScript. Shader hanya menerima nilai hasilnya.
 
-// spreads from circle to squircle as it lands, the logo glides out of its magnification and the glass
 
-// holds it while a band of light crosses the face and the rim light turns. Then the glass lets go: the
 
-// bare logo stays, or with keepPlate the glass settles into a flat icon plate.
 
 function frameAt(T, P, outro = 0) {
 
@@ -1197,9 +1163,9 @@ function frameAt(T, P, outro = 0) {
 
   const grow = spring(T + 0.01, P.response, damping)
 
-  const tl = timeToReach(0.85, P.response, damping) - 0.01 // the droplet lands: the ripple leaves
+  const tl = timeToReach(0.85, P.response, damping) - 0.01  
 
-  const tm = timeToReach(0.92, P.response, damping) - 0.01 // and spreads into the tile
+  const tm = timeToReach(0.92, P.response, damping) - 0.01  
 
   const morph = spring(T - tm, 0.4, 1)
 
@@ -1209,9 +1175,8 @@ function frameAt(T, P, outro = 0) {
 
   const drift = P.drift * spring(T - 0.3, 2.2, 1)
 
-  // A quarter of the zoom goes with the landing droplet, the rest glides slowly so the logo lingers
+  // Sisakan sebagian besar perubahan perbesaran setelah kaca menyentuh bidang agar logo tetap terlihat besar di tepi.
 
-  // big against the rim, where the glass bends it most.
 
   const zoomIn = 0.25 * spring(T, 0.7, 1) + 0.75 * smoother(0, P.glide, T)
 
@@ -1343,11 +1308,6 @@ function frameAt(T, P, outro = 0) {
 
 
 
-/* ------------------------------------------------------------------ *
-
- * Component
-
- * ------------------------------------------------------------------ */
 
 
 
@@ -1407,7 +1367,7 @@ function GlassIconReveal({
 
 
 
-  // Objects and arrays go through JSON so inline literals don't restart the memo every render.
+  // Bandingkan isi objek agar literal baru pada tiap render tidak memulai ulang animasi.
 
   const tuningKey = JSON.stringify(tuning ?? {})
 
@@ -1580,9 +1540,9 @@ function GlassIconReveal({
 
 
 
-// Owns the canvas: a fresh one per mount (a lost context can never be revived on the same element),
+// Buat kanvas baru saat komponen dipasang karena konteks WebGL yang hilang tidak bisa dipakai kembali.
 
-// drawn only while on screen and only when something changed.
+// Gambar ulang hanya jika kanvas terlihat dan ada perubahan.
 
 function startEngine(wrap, live) {
 
@@ -1622,7 +1582,7 @@ function startEngine(wrap, live) {
 
   let logo = null
 
-  let time = reduceMotion ? 1.4 : 0 // a still frame with the glass on
+  let time = reduceMotion ? 1.4 : 0 // Gunakan bingkai statis saat kaca menutupi logo.
 
   let playing = !reduceMotion
 
@@ -1656,7 +1616,7 @@ function startEngine(wrap, live) {
 
     if (fixed !== undefined) {
 
-      // Past the end, the frozen time runs on through the loop pause and the blur-out.
+      // Lanjutkan waktu setelah animasi selesai untuk menghitung jeda dan tahap blur.
 
       playing = false
 
@@ -1668,9 +1628,8 @@ function startEngine(wrap, live) {
 
       if (pauseLeft > 0) {
 
-        // Loop pause: hold the finished logo (nothing to redraw), then blur it away so the next
+        // Tahan logo akhir sebelum mengaburkannya untuk memulai siklus berikutnya.
 
-        // reveal starts empty.
 
         pauseLeft -= dt
 
@@ -1898,11 +1857,6 @@ function startEngine(wrap, live) {
 
 
 
-/* ------------------------------------------------------------------ *
-
- * GlassReveal21st
-
- * ------------------------------------------------------------------ */
 
 const MARK_21ST = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="247.7 247.8 330.4 330.4"><path fill-rule="evenodd" d="M543.595 247.8C562.596 247.8 578 263.209 578 282.217V492.158C578 494.06 576.46 495.6 574.559 495.6H471.345C469.445 495.6 467.906 497.141 467.906 499.042V574.758C467.906 576.66 466.364 578.2 464.464 578.2H282.12C263.118 578.2 247.714 562.791 247.714 543.783V499.499C247.714 497.081 248.988 494.84 251.061 493.597L374.676 419.4C377.484 417.714 376.542 413.562 373.535 413.054L372.915 413H251.156C249.254 413 247.714 411.46 247.714 409.558V333.842C247.714 331.941 249.254 330.4 251.156 330.4H381.893C383.792 330.4 385.334 328.86 385.334 326.958V251.242C385.334 249.341 386.874 247.8 388.773 247.8H543.595ZM388.773 330.4C386.874 330.4 385.334 331.941 385.334 333.842V492.158C385.334 494.06 386.874 495.6 388.773 495.6H464.464C466.364 495.6 467.906 494.06 467.906 492.158V333.842C467.906 331.941 466.364 330.4 464.464 330.4H388.773Z"/></svg>`
 
@@ -1911,7 +1865,7 @@ const MARK_21ST = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="247.7 247.8 
 
 
 
-/** Every prop is optional and overrides the baked-in look; `tuning` merges into it */
+/* Argumen opsional mengganti tampilan bawaan. Opsi tuning digabung dengan nilai bawaan. */
 
 export function GlassReveal21st({ tuning, ...props }) {
 

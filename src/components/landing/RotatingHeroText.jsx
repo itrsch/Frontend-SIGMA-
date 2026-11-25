@@ -1,13 +1,6 @@
-/**
- * @file RotatingHeroText.jsx
- * @description Dynamic rotating supporting text dengan typing effect & smooth horizontal slide transition
- */
 
 import { useState, useEffect } from 'react';
 
-/**
- * 5 Kalimat Dynamic Supporting Text sesuai kebutuhan
- */
 const DYNAMIC_SUPPORTING_TEXTS = [
   'Pemantauan kondisi ruang server secara real-time',
   'Pemantauan sensor secara terintegrasi',
@@ -16,12 +9,6 @@ const DYNAMIC_SUPPORTING_TEXTS = [
   'Riwayat kondisi ruang server yang terdokumentasi',
 ];
 
-/**
- * RotatingHeroText Component
- * 
- * @param {Object} props
- * @param {string} [props.className=""] - Class Tailwind tambahan untuk kontainer
- */
 export const RotatingHeroText = ({ className = '', align = 'center', active = true }) => {
   const [index, setIndex] = useState(0);
   const [prefersReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -30,7 +17,6 @@ export const RotatingHeroText = ({ className = '', align = 'center', active = tr
 
   useEffect(() => {
     if (!active) return;
-    // Memeriksa preferensi reduced motion dari OS pengguna
     const currentFullText = DYNAMIC_SUPPORTING_TEXTS[index];
 
     if (prefersReducedMotion) {
@@ -45,7 +31,6 @@ export const RotatingHeroText = ({ className = '', align = 'center', active = tr
     let holdTimeout;
     let exitTimeout;
 
-    // Typing effect per huruf dari kiri ke kanan (kecepatan 30ms per karakter)
     const typingInterval = setInterval(() => {
       charIndex++;
       setDisplayedText(currentFullText.slice(0, charIndex));
@@ -53,12 +38,10 @@ export const RotatingHeroText = ({ className = '', align = 'center', active = tr
       if (charIndex >= currentFullText.length) {
         clearInterval(typingInterval);
 
-        // Setelah kalimat lengkap diketik, tahan selama ~1.5 detik agar nyaman dibaca
+        // Beri waktu membaca kalimat sebelum beralih ke kalimat berikutnya.
         holdTimeout = setTimeout(() => {
-          // Slide out horizontal ke kiri & fade out
           setIsExiting(true);
 
-          // Pindah ke kalimat berikutnya setelah animasi keluar selesai (300ms)
           exitTimeout = setTimeout(() => {
             setDisplayedText('');
             setIsExiting(false);
@@ -84,7 +67,7 @@ export const RotatingHeroText = ({ className = '', align = 'center', active = tr
       } overflow-hidden ${className}`}
       aria-live="polite"
     >
-      {/* Reserve the full text height before typing begins, including wrapping. */}
+      {/* Sisakan tinggi teks lengkap agar tata letak tidak bergeser saat huruf muncul. */}
       {DYNAMIC_SUPPORTING_TEXTS.map((text) => (
         <span
           key={text}
@@ -102,7 +85,6 @@ export const RotatingHeroText = ({ className = '', align = 'center', active = tr
         }`}
       >
         <span>{prefersReducedMotion ? DYNAMIC_SUPPORTING_TEXTS[index] : displayedText}</span>
-        {/* Subtle typing cursor indicator */}
         {!prefersReducedMotion && displayedText.length < DYNAMIC_SUPPORTING_TEXTS[index].length && !isExiting && (
           <span className="inline-block w-[2px] h-4 bg-blue-600 dark:bg-blue-400 ml-1 animate-pulse align-middle" />
         )}

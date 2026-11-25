@@ -1,22 +1,6 @@
-/**
- * @file SplitTextReveal.jsx
- * @description Komponen teks interaktif dengan animasi kemunculan per huruf (kiri ke kanan) serta interaksi hover Glow Lift & Letter Spacing
- */
 
 import { useState } from 'react';
 
-/**
- * SplitTextReveal Component
- * 
- * @param {Object} props
- * @param {string} props.text - Teks yang akan ditampilkan
- * @param {boolean} [props.start=true] - Pemicu dimulainya animasi per huruf
- * @param {number} [props.baseDelay=0] - Delay awal sebelum huruf pertama mulai muncul (ms)
- * @param {number} [props.stagger=30] - Jeda antar karakter berurutan (ms)
- * @param {string} [props.className=''] - Kelas Tailwind untuk wrapper container
- * @param {string} [props.letterClassName=''] - Kelas Tailwind untuk tiap huruf
- * @param {boolean} [props.enableHover=true] - Mengaktifkan interaksi hover Glow Lift & Letter Spacing
- */
 export const SplitTextReveal = ({
   text,
   start = true,

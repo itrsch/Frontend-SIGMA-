@@ -1,7 +1,3 @@
-/**
- * @file LandingCTA.jsx
- * @description Seksi Call To Action (CTA) bagian bawah Landing Page dengan gaya banner terinspirasi referensi
- */
 
 import { AnimatedLoginButton } from '../ui/AnimatedLoginButton';
 

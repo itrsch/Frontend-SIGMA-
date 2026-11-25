@@ -1,11 +1,3 @@
-/**
- * @file LandingNavbar.jsx
- * @description Header / Top bar navigasi publik Landing Page RS Citra Husada
- * Didesain ulang mengikuti bentuk geometris referensi:
- * - Sisi kanan: Rounded melengkung sempurna (menempel ke sisi kanan atau mengambang)
- * - Sisi kiri: Potongan diagonal miring / jajar genjang setengah (trapezoid / chamfer) yang anggun
- * - Memanjang ke kanan agar tidak terlihat seperti pil berpotongan simetris kanan-kiri.
- */
 
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -26,7 +18,7 @@ export const LandingNavbar = () => {
   const clickTimeoutRef = useRef(null);
   const navigate = useNavigate();
 
-  // Scroll spy effect akurat menggunakan deteksi posisi focal point dalam viewport
+  // Tentukan menu aktif dari bagian yang melintasi titik acuan di layar.
   useEffect(() => {
     const handleScroll = () => {
       if (isClickScrollingRef.current) return;
@@ -114,7 +106,6 @@ export const LandingNavbar = () => {
     <header className="sticky top-0 z-50 w-full bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800/80 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 sm:h-20 flex items-center justify-between gap-4">
         
-        {/* Sisi Kiri: Hospital Brand & System Title */}
         <Link to="/" className="flex items-center gap-3 sm:gap-3.5 group shrink-0">
           <img
             src={logoImg}
@@ -132,60 +123,46 @@ export const LandingNavbar = () => {
           </div>
         </Link>
 
-        {/* Sisi Kanan: Kontainer Geometris Asimetris Biru (#2563EB) Sesuai Referensi Foto
-            - Sisi Kiri: Sudut miring jajar genjang setengah (trapezoid / slanted chamfer)
-            - Sisi Kanan: Melengkung penuh (rounded-r-full) dan memanjang lega */}
-        <div className="hidden md:flex items-center relative drop-shadow-md">
-          {/* Latar Belakang Biru Poligon: Miring di kiri (32px), lurus dan rounded-r-full di kanan */}
-          <div
-            className="flex items-center bg-[#2563eb] dark:bg-[#1d4ed8] text-white pl-10 lg:pl-12 pr-4 py-2 rounded-r-full shadow-lg shadow-blue-600/20 gap-2 lg:gap-3"
-            style={{
-              clipPath: 'polygon(32px 0%, 100% 0%, 100% 100%, 0% 100%)',
-            }}
-          >
-            {/* Menu Navigasi Horizontal */}
-            <nav className="flex items-center gap-1 lg:gap-1.5">
-              {navItems.map((item) => {
-                const isActive = activeSection === item.id;
-                return (
-                  <a
-                    key={item.id}
-                    href={`#${item.id}`}
-                    onClick={(e) => handleNavClick(e, item.id)}
-                    className={`text-xs lg:text-[13px] px-3.5 lg:px-4 py-1.5 rounded-full transition-all duration-200 font-semibold cursor-pointer whitespace-nowrap ${
-                      isActive
-                        ? 'bg-white text-[#2563eb] font-bold shadow-sm'
-                        : 'text-white/90 hover:text-white hover:bg-white/15'
-                    }`}
-                  >
-                    {item.label}
-                  </a>
-                );
-              })}
-            </nav>
+        <div className="hidden md:flex h-12 shrink-0 items-center gap-2 rounded-full bg-[#1f4bd0] pl-4 pr-3 text-white shadow-[0_4px_10px_rgba(15,45,110,0.28)] lg:gap-3 lg:pl-12 lg:pr-4">
+          <nav aria-label="Navigasi landing page" className="flex items-center gap-1 lg:gap-1.5">
+            {navItems.map((item) => {
+              const isActive = activeSection === item.id;
+              return (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  onClick={(e) => handleNavClick(e, item.id)}
+                  aria-current={isActive ? 'location' : undefined}
+                  className={`flex h-[30px] items-center rounded-full px-3 text-xs font-medium whitespace-nowrap transition-colors lg:px-4 lg:text-sm ${
+                    isActive
+                      ? 'bg-white text-[#2563eb]'
+                      : 'text-white hover:bg-white/15'
+                  }`}
+                >
+                  {item.label}
+                </a>
+              );
+            })}
+          </nav>
 
-            {/* Garis Pembatas Lembut */}
-            <div className="h-5 w-[1px] bg-white/25 mx-0.5" />
+          <div aria-hidden="true" className="h-5 w-px bg-white/20" />
 
-            {/* Tombol Theme Toggle & Masuk */}
-            <div className="flex items-center gap-2">
-              <ThemeToggle className="!w-8 !h-8 !rounded-full !border-white/20 !bg-white/10 !text-white hover:!bg-white/20" />
+          <div className="flex items-center gap-2">
+            <ThemeToggle className="!size-9 !rounded-full !border-[3px] !border-[#3978f4] !bg-white/10 !text-white hover:!bg-white/20" />
 
-              <button
-                type="button"
-                onClick={() => navigate('/login')}
-                className="px-4 py-1.5 text-xs lg:text-[13px] font-bold rounded-full bg-white text-[#2563eb] hover:bg-blue-50 active:scale-95 transition-all shadow-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <span>Masuk</span>
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                </svg>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/login')}
+              className="flex h-[30px] cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-4 text-xs font-semibold text-[#2563eb] transition-colors hover:bg-blue-50 lg:text-sm"
+            >
+              <span>Masuk</span>
+              <svg aria-hidden="true" className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+              </svg>
+            </button>
           </div>
         </div>
 
-        {/* Tombol Menu Mobile */}
         <div className="flex md:hidden items-center gap-2">
           <ThemeToggle className="!w-9 !h-9 !rounded-xl" />
 
@@ -206,9 +183,8 @@ export const LandingNavbar = () => {
         </div>
       </div>
 
-      {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-4 pt-3 pb-5 space-y-2 shadow-xl animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="md:hidden border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-4 pt-3 pb-5 space-y-2  animate-in fade-in slide-in-from-top-2 duration-200">
           <div className="p-2 bg-blue-50 dark:bg-slate-800/60 rounded-2xl mb-3">
             {navItems.map((item) => {
               const isActive = activeSection === item.id;
@@ -219,7 +195,7 @@ export const LandingNavbar = () => {
                   onClick={(e) => handleNavClick(e, item.id)}
                   className={`block px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
                     isActive
-                      ? 'bg-[#2563eb] text-white font-bold shadow-sm'
+                      ? 'bg-[#2563eb] text-white font-bold '
                       : 'text-slate-700 dark:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-700/50'
                   }`}
                 >
@@ -236,7 +212,7 @@ export const LandingNavbar = () => {
                 setMobileMenuOpen(false);
                 navigate('/login');
               }}
-              className="w-full py-2.5 px-4 text-xs font-bold rounded-xl bg-[#2563eb] text-white hover:bg-[#1d4ed8] active:scale-95 transition-all shadow-md flex items-center justify-center gap-2"
+              className="w-full py-2.5 px-4 text-xs font-bold rounded-xl bg-[#2563eb] text-white hover:bg-[#1d4ed8] active:scale-95 transition-all  flex items-center justify-center gap-2"
             >
               <span>Masuk ke Sistem</span>
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
