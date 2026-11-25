@@ -20,7 +20,6 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import { AppLayout } from '../components/layout/AppLayout';
 import { SensorCard } from '../components/ui/SensorCard';
 import { TrendChart24h } from '../components/dashboard/TrendChart24h';
 import { AlarmLogTable } from '../components/dashboard/AlarmLogTable';
@@ -284,7 +283,7 @@ export const Dashboard = () => {
   const activeSensorsToRender = sensorsList.length > 0 ? sensorsList : DEFAULT_9_SENSORS;
 
   return (
-    <AppLayout>
+    <>
       <div className="space-y-6">
         {/* 1. KARTU KONDISI SENSOR RUANG SERVER (9 PARAMETER) */}
         <div>
@@ -334,7 +333,7 @@ export const Dashboard = () => {
           <AlarmLogTable />
         </div>
       </div>
-    </AppLayout>
+    </>
   );
 };
 

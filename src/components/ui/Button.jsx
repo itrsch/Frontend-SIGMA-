@@ -1,23 +1,6 @@
-/**
- * @file Button.jsx
- * @description Komponen UI Kit Button Reusable
- * Sistem Monitoring Ruang Server RS Citra Husada.
- * 
- * Mendukung varian ('primary', 'secondary', 'danger'), state loading (spinner), dan state disabled.
- */
+import { LoadingButtonContent } from './LoadingButtonContent';
 
-/**
- * Komponen Reusable Button.
- * 
- * @param {Object} props - React props
- * @param {React.ReactNode} props.children - Teks atau ikon dalam tombol
- * @param {('button'|'submit'|'reset')} [props.type='button'] - Tipe elemen tombol
- * @param {('primary'|'secondary'|'danger')} [props.variant='primary'] - Varian gaya warna
- * @param {boolean} [props.isLoading=false] - Indikator pemrosesan (spinner)
- * @param {boolean} [props.disabled=false] - State nonaktifkan tombol
- * @param {string} [props.className=''] - Custom Tailwind CSS classes
- * @param {Function} [props.onClick] - Event handler saat tombol diklik
- */
+
 export const Button = ({
   children,
   type = 'button',
@@ -33,11 +16,11 @@ export const Button = ({
 
   const variants = {
     primary:
-      'bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white border border-blue-600 shadow-sm shadow-blue-600/30 focus:ring-blue-500 dark:bg-blue-600 dark:hover:bg-blue-500 dark:text-white dark:border-blue-600 dark:focus:ring-blue-400',
+      'bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white border border-blue-600   focus:ring-blue-500 dark:bg-blue-600 dark:hover:bg-blue-500 dark:text-white dark:border-blue-600 dark:focus:ring-blue-400',
     secondary:
       'bg-slate-200 hover:bg-slate-300 active:bg-slate-400 text-slate-800 border border-slate-300/80 focus:ring-slate-400 dark:bg-slate-800 dark:hover:bg-slate-700 dark:active:bg-slate-900 dark:text-slate-100 dark:border-slate-700/80 dark:focus:ring-slate-500',
     danger:
-      'bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white shadow-sm focus:ring-rose-500 dark:bg-rose-600 dark:hover:bg-rose-500 dark:text-white dark:focus:ring-rose-400',
+      'bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white  focus:ring-rose-500 dark:bg-rose-600 dark:hover:bg-rose-500 dark:text-white dark:focus:ring-rose-400',
   };
 
   return (
@@ -45,17 +28,13 @@ export const Button = ({
       type={type}
       className={`${baseClasses} ${variants[variant] || variants.primary} ${className}`}
       disabled={disabled || isLoading}
+      aria-busy={isLoading || undefined}
       onClick={onClick}
       {...props}
     >
-      {isLoading ? (
-        <span className="flex items-center gap-2">
-          <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
-          <span>Memproses...</span>
-        </span>
-      ) : (
-        children
-      )}
+      <LoadingButtonContent busy={isLoading} label="Memproses" color={variant === 'secondary' ? null : '#dbeafe'}>
+        {children}
+      </LoadingButtonContent>
     </button>
   );
 };

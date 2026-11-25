@@ -12,7 +12,6 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { AppLayout } from '../components/layout/AppLayout';
 
 import { SensorDetailModal } from '../components/sensors/SensorDetailModal';
 
@@ -947,7 +946,7 @@ export const SensorsPage = () => {
 
   return (
 
-    <AppLayout>
+    <>
 
       <div className="space-y-6">
 
@@ -1627,7 +1626,7 @@ export const SensorsPage = () => {
 
       </div>
 
-    </AppLayout>
+    </>
 
   );
 

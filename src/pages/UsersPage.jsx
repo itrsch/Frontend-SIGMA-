@@ -15,7 +15,6 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import { AppLayout } from '../components/layout/AppLayout';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { CustomSelect } from '../components/ui/CustomSelect';
 import { UserDetailModal } from '../components/users/UserDetailModal';
@@ -207,7 +206,7 @@ export const UsersPage = () => {
   };
 
   return (
-    <AppLayout>
+    <>
       <div className="space-y-5 text-slate-900 dark:text-slate-100">
 
         {/* 3 Kotak Ringkasan Statistik Pengguna */}
@@ -617,7 +616,7 @@ export const UsersPage = () => {
           isSubmitting={isDeleting}
         />
       </div>
-    </AppLayout>
+    </>
   );
 };
 

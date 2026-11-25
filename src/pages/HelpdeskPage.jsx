@@ -5,7 +5,6 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import { AppLayout } from '../components/layout/AppLayout';
 import { useAuth } from '../hooks/useAuth';
 import { helpdeskService } from '../services/helpdeskService';
 import { TicketDetailModal } from '../components/helpdesk/TicketDetailModal';
@@ -224,7 +223,7 @@ export const HelpdeskPage = () => {
   };
 
   return (
-    <AppLayout>
+    <>
       <div className="space-y-6">
         {/* 1. KARTU STATISTIK KPI HELPDESK SESUAI UI/UX FIGMA (4 KARTU) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -555,7 +554,7 @@ export const HelpdeskPage = () => {
           onUpdated={fetchTickets}
         />
       </div>
-    </AppLayout>
+    </>
   );
 };
 

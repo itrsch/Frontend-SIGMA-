@@ -14,7 +14,6 @@
  */
 
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { AppLayout } from '../components/layout/AppLayout';
 import { SensorHistoryModal } from '../components/sensors/SensorHistoryModal';
 import { helpdeskService } from '../services/helpdeskService';
 import { sensorService } from '../services/sensorService';
@@ -584,7 +583,7 @@ export const ReportsPage = () => {
   );
 
   return (
-    <AppLayout title="Report">
+    <>
       <div className="space-y-6 pb-12 animate-fade-in">
         {/* ========================================================= */}
         {/* 1. FILTER BAR ATAS (SESUAI DESAIN UI/UX FIGMA)             */}
@@ -1207,7 +1206,7 @@ export const ReportsPage = () => {
           />
         )}
       </div>
-    </AppLayout>
+    </>
   );
 };
 

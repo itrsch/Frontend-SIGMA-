@@ -1,20 +1,3 @@
-/**
- * @file Login.jsx
- * @description Halaman Masuk Akun (Login Page)
- * Sistem Monitoring Ruang Server RS Citra Husada Jember.
- * 
- * PANDUAN PEMELIHARAAN (UNTUK DEVELOPER):
- * 1. Autentikasi:
- *    Pengguna masuk menggunakan NIK Karyawan dan Password.
- *    Fungsi `login` dari `useAuth` akan memanggil endpoint `POST /api/auth/login`.
- * 2. Perlindungan Serangan Brute-Force (HTTP 429):
- *    Jika pengguna salah memasukkan password berkali-kali, backend Go akan mengembalikan status 429.
- *    Halaman ini memiliki timer hitung mundur interaktif (`lockoutSeconds`) yang menonaktifkan form
- *    secara otomatis hingga waktu penalti selesai.
- * 3. Tampilan:
- *    Menggunakan latar belakang slideshow otomatis rumah sakit (`BackgroundSlider`)
- *    dengan gradien transparan yang membuat teks dan form selalu terbaca dengan kontras dan jelas.
- */
 
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -30,9 +13,6 @@ import { Footer } from '../components/layout/Footer';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import logoImg from '../assets/images/media_1789701912967.png';
 
-/**
- * Mengubah detik menjadi format menit:detik yang mudah dibaca (misal: "04:59")
- */
 const formatTime = (totalSeconds) => {
   if (totalSeconds <= 0) return '00:00';
   const minutes = Math.floor(totalSeconds / 60);
@@ -51,14 +31,12 @@ export const Login = () => {
   const { login, isAuthenticated, loading, sessionNotice } = useAuth();
   const navigate = useNavigate();
 
-  // Jika sudah masuk sebelumnya, langsung arahkan ke dashboard
   useEffect(() => {
     if (isAuthenticated) {
       navigate('/dashboard', { replace: true });
     }
   }, [isAuthenticated, navigate]);
 
-  // Hitung mundur waktu penguncian jika ada terlalu banyak percobaan login yang salah
   useEffect(() => {
     if (lockoutSeconds <= 0) return;
 
@@ -75,7 +53,6 @@ export const Login = () => {
     return () => clearInterval(interval);
   }, [lockoutSeconds]);
 
-  // Pemeriksaan form di browser sebelum dikirim ke server
   const validate = () => {
     const errors = {};
     if (!nik.trim()) {
@@ -88,7 +65,6 @@ export const Login = () => {
     return Object.keys(errors).length === 0;
   };
 
-  // Proses masuk saat tombol diklik
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -160,20 +136,17 @@ export const Login = () => {
 
   const isFormDisabled = isSubmitting || lockoutSeconds > 0;
 
-  if (loading) return <LoadingSpinner label="Memeriksa status akun..." />;
+  if (loading) return <LoadingSpinner label="Memeriksa status akun" className="min-h-screen" />;
 
   return (
     <div className="relative min-h-screen w-full flex flex-col justify-between py-6 md:py-8 overflow-hidden text-slate-900 dark:text-slate-100 transition-colors duration-300">
-      {/* Gambar Latar Belakang Otomatis Berganti */}
       <BackgroundSlider />
 
-      {/* Gradien Lembut Agar Tulisan Nyaman Dibaca */}
       <div
         aria-hidden="true"
         className="absolute inset-y-0 left-0 w-full lg:w-3/5 bg-gradient-to-r from-white/95 via-white/80 to-transparent dark:from-slate-950/95 dark:via-slate-950/80 dark:to-transparent pointer-events-none transition-colors duration-300 z-0"
       />
 
-      {/* 1. BAGIAN ATAS: LOGO & TEMA */}
       <header className="relative z-20 shrink-0 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <img
@@ -200,7 +173,6 @@ export const Login = () => {
 
       </header>
 
-      {/* 2. KONTEN TENGAH: PENJELASAN & FORM LOGIN */}
       <main className="relative z-10 shrink-0 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 lg:gap-12 items-center my-auto py-8 md:py-10">
         <div className="md:col-span-7 flex flex-col items-start justify-center text-left py-3 md:py-4 space-y-4 sm:space-y-5">
           <span className="inline-block text-xs sm:text-sm font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
@@ -221,7 +193,6 @@ export const Login = () => {
           </p>
         </div>
 
-        {/* Kotak Formulir Masuk */}
         <div className="md:col-span-5 flex justify-center md:justify-end w-full">
           <div className="w-full max-w-[420px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8  transition-colors duration-300">
             <div className="mb-6 text-left">
@@ -233,7 +204,6 @@ export const Login = () => {
               </p>
             </div>
 
-            {/* Banner Peringatan Jika Form Terkunci */}
             {lockoutSeconds > 0 && (
               <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs leading-relaxed flex items-center gap-2.5 mb-4 animate-pulse">
                 <svg
@@ -264,7 +234,6 @@ export const Login = () => {
               </div>
             )}
 
-            {/* Form Masuk Akun */}
             {sessionNotice && (
               <div role="alert" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
                 {sessionNotice}
@@ -357,7 +326,6 @@ export const Login = () => {
         </div>
       </main>
 
-      {/* 3. KAKI HALAMAN (FOOTER COPYRIGHT) */}
       <Footer className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center md:text-left pt-4 text-slate-700 dark:text-slate-400 font-semibold" />
     </div>
   );

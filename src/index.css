@@ -1,5 +1,33 @@
 @import "tailwindcss";
 
+.lsv-wave {
+  display: inline-flex;
+  width: var(--lsv-size);
+  height: var(--lsv-size);
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lsv-wave-bar {
+  width: 13%;
+  height: 60%;
+  border-radius: 999px;
+  background: currentColor;
+  animation: lsv-wave-rise var(--lsv-duration) ease-in-out infinite;
+  animation-delay: calc(var(--lsv-duration) * (var(--lsv-index) - 4) / 8);
+  animation-play-state: var(--lsv-play-state);
+}
+
+@keyframes lsv-wave-rise {
+  0%, 100% { transform: scaleY(0.632); }
+  50% { transform: scaleY(1.581); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lsv-wave-bar { animation: none; }
+}
+
 @variant dark (&:where(.dark, .dark *));
 
 @theme {
@@ -8,7 +36,7 @@
 
 @layer base {
   html {
-    /* Keep the viewport width unchanged when splash scroll locking ends. */
+    /* Pertahankan lebar halaman saat penguncian gulir splash dilepas. */
     scrollbar-gutter: stable;
     @apply transition-colors duration-300;
   }
@@ -54,7 +82,6 @@
   transform-origin: top;
 }
 
-/* Micro-interactions: efek taktil & transisi halus pada setiap elemen interaktif */
 button,
 input,
 select {
@@ -67,7 +94,6 @@ button:active:not(:disabled) {
   transform: scale(0.98);
 }
 
-/* Custom clean scrollbar untuk tabel & modal */
 .custom-scrollbar::-webkit-scrollbar {
   width: 5px;
   height: 5px;
@@ -85,4 +111,30 @@ button:active:not(:disabled) {
 .custom-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+/* Samakan tinggi kontrol tanpa mengatur ulang lebar tiap halaman. */
+.filter-control,
+.toolbar-control {
+  height: 2.125rem;
+  min-height: 2.125rem;
+  max-height: 2.125rem;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.filter-border {
+  @apply border border-slate-200 dark:border-slate-800;
+}
+
+.table-header {
+  @apply border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-500;
+}
+
+.table-header th {
+  @apply py-4;
+}
+
+.filter-border:not(:disabled):is(:focus, [aria-expanded="true"], [data-filter-open="true"]) {
+  @apply border-blue-500 outline-none ring-2 ring-blue-500;
 }

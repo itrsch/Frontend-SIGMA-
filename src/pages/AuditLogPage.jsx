@@ -5,7 +5,6 @@
  */
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { AppLayout } from '../components/layout/AppLayout';
 import { CustomSelect } from '../components/ui/CustomSelect';
 import { CustomDateRangePicker } from '../components/ui/CustomDateRangePicker';
 import { ExportAuditLogModal } from '../components/audit/ExportAuditLogModal';
@@ -141,7 +140,7 @@ export const AuditLogPage = () => {
   }, [pagination.total_pages]);
 
   return (
-    <AppLayout>
+    <>
       <div className="space-y-6">
         {/* Filter Bar & Tombol Aksi */}
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
@@ -441,6 +440,6 @@ export const AuditLogPage = () => {
           />
         </>
       )}
-    </AppLayout>
+    </>
   );
 };

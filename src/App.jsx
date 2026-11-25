@@ -1,3 +1,4 @@
+import Wave from './components/ui/Wave';
 import { lazy, Suspense } from 'react';
 import { MENU_PERMISSIONS } from './constants/permissions';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
@@ -7,7 +8,9 @@ import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 
-// Route Lazy Loading untuk optimasi performa dan pemangkasan initial bundle size
+const AppLayout = lazy(() => import('./components/layout/AppLayout').then((m) => ({ default: m.AppLayout })));
+
+// Muat modul rute saat dibutuhkan untuk mengurangi ukuran bundel awal.
 const LandingPage = lazy(() => import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })));
 const Login = lazy(() => import('./pages/Login').then((m) => ({ default: m.Login })));
 const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })));
@@ -22,10 +25,7 @@ const Unauthorized = lazy(() => import('./pages/Unauthorized').then((m) => ({ de
 
 const PageFallback = () => (
   <div className="min-h-screen w-full flex items-center justify-center bg-slate-50 dark:bg-slate-950 transition-colors">
-    <div className="flex flex-col items-center gap-3">
-      <div className="w-8 h-8 border-2 border-blue-600/20 border-t-blue-600 rounded-full animate-spin" />
-      <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Memuat antarmuka...</span>
-    </div>
+    <Wave size={36} label="Memuat antarmuka" />
   </div>
 );
 
@@ -38,14 +38,11 @@ function App() {
           <AuthProvider>
             <Suspense fallback={<PageFallback />}>
               <Routes>
-                {/* Public Landing Page Route */}
                 <Route path="/" element={<LandingPage />} />
 
-                {/* Public Login Route */}
                 <Route path="/login" element={<Login />} />
 
-                {/* Protected Application Routes */}
-                <Route element={<ProtectedRoute />}>
+                <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
                   <Route path="/dashboard" element={<ProtectedRoute allowedRoles={MENU_PERMISSIONS.dashboard}><Dashboard /></ProtectedRoute>} />
                   <Route path="/alarms" element={<Navigate to="/dashboard" replace />} />
                   <Route path="/alarm" element={<Navigate to="/dashboard" replace />} />
@@ -58,10 +55,8 @@ function App() {
                   <Route path="/finger-access" element={<ProtectedRoute allowedRoles={MENU_PERMISSIONS.fingerAccess}><FingerAccessPage /></ProtectedRoute>} />
                 </Route>
 
-                {/* 403 Forbidden Route */}
                 <Route path="/unauthorized" element={<Unauthorized />} />
 
-                {/* Fallback Redirection */}
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Suspense>

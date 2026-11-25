@@ -1,9 +1,8 @@
-import { AppLayout } from '../components/layout/AppLayout';
 import { Badge } from '../components/ui/Badge';
 
 export const RestorePage = () => {
   return (
-    <AppLayout>
+    <>
       <div className="p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm text-center max-w-3xl mx-auto my-12 space-y-4">
         <div className="w-16 h-16 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 mx-auto flex items-center justify-center">
           <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -24,6 +23,6 @@ export const RestorePage = () => {
           <Badge status="IN_PROGRESS">Fitur Dalam Pengembangan</Badge>
         </div>
       </div>
-    </AppLayout>
+    </>
   );
 };
