@@ -1,23 +1,10 @@
-/**
- * @file TrendChart24h.jsx
- * @description Grafik Tren Lingkungan 24 Jam (Interval 4 Jam, 4 Seri Sensor)
- * Sistem Monitoring Ruang Server RS Citra Husada.
- *
- * Fitur:
- * 1. Pengelompokan data per 4 jam: 00:00, 04:00, 08:00, 12:00, 16:00, 20:00.
- * 2. Menampilkan 4 seri terpisah:
- *    - Suhu Ruang Server (SHU-01)
- *    - Suhu Rak Server (SHU-02)
- *    - Kelembapan Ruang Server (HUM-01)
- *    - Kelembapan Rak Server (HUM-02)
- * 3. Filter tab interaktif: Suhu (°C) | Kelembapan (%) | Gabungan.
- * 4. Menggunakan data riwayat API backend (getDashboardSensors & getSensorHistory).
- */
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
+import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 import { sensorService } from '../../services/sensorService';
-import { matchSensorItem } from '../../utils/sensorValidation';
+import { getEnvironmentSeries } from '../../utils/sensorData';
 
+const jakartaHour = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', hourCycle: 'h23' });
 const SLOTS_4H = ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'];
 
 const SERIES_CONFIG = [
@@ -78,8 +65,8 @@ const pickLatestSlotAverage = (arr) => {
   return Number(avg.toFixed(1));
 };
 
-export const TrendChart24h = () => {
-  const [activeTab, setActiveTab] = useState('both'); // 'temp' | 'rh' | 'both'
+export const TrendChart24h = ({ sensors = [], onInitialLoad }) => {
+  const [activeTab, setActiveTab] = useState('both');  
   const [hoveredIndex, setHoveredIndex] = useState(null);
   const [slotData, setSlotData] = useState(() =>
     SLOTS_4H.map((time) => ({
@@ -90,125 +77,81 @@ export const TrendChart24h = () => {
       rhRak: null,
     }))
   );
-  const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    let isMounted = true;
+  useAutoRefresh(async (signal) => {
+    try {
+      const targetMap = getEnvironmentSeries(sensors);
 
-    const loadChartData = async () => {
-      try {
-        const dashboardSensors = await sensorService.getDashboardSensors().catch(() => []);
-        const sensorList = Array.isArray(dashboardSensors) ? dashboardSensors : [];
+      const historyResults = await Promise.allSettled(
+        targetMap.map((t) => sensorService.getSensorHistory(t.code, 150, signal))
+      );
 
-        // Identifikasi keempat sensor target (Ruang & Rak untuk Suhu dan Kelembapan)
-        const sTempRuang =
-          sensorList.find((s) => matchSensorItem(s, ['SHU-01', 'TEMP-01'], ['suhu ruang'])) ||
-          { sensor_code: 'SHU-01' };
-        const sTempRak =
-          sensorList.find((s) => matchSensorItem(s, ['SHU-02', 'TEMP-02'], ['suhu rak'])) ||
-          { sensor_code: 'SHU-02' };
-        const sRhRuang =
-          sensorList.find((s) =>
-            matchSensorItem(s, ['HUM-01'], ['kelembapan ruang', 'kelembaban ruang'])
-          ) || { sensor_code: 'HUM-01' };
-        const sRhRak =
-          sensorList.find((s) =>
-            matchSensorItem(s, ['HUM-02'], ['kelembapan rak', 'kelembaban rak'])
-          ) || { sensor_code: 'HUM-02' };
+      if (signal.aborted) return;
 
-        const targetMap = [
-          { key: 'tempRuang', sensor: sTempRuang, code: sTempRuang.sensor_code || sTempRuang.id || 'SHU-01' },
-          { key: 'tempRak', sensor: sTempRak, code: sTempRak.sensor_code || sTempRak.id || 'SHU-02' },
-          { key: 'rhRuang', sensor: sRhRuang, code: sRhRuang.sensor_code || sRhRuang.id || 'HUM-01' },
-          { key: 'rhRak', sensor: sRhRak, code: sRhRak.sensor_code || sRhRak.id || 'HUM-02' },
-        ];
+      const now = new Date();
+      const currentHour = Number(jakartaHour.format(now));
+      const currentSlotHour = Math.floor(currentHour / 4) * 4;
 
-        const historyResults = await Promise.allSettled(
-          targetMap.map((t) => sensorService.getSensorHistory(t.code, 150))
-        );
+      const bucketsFallback = {};
+      SLOTS_4H.forEach((slot) => {
+        bucketsFallback[slot] = { tempRuang: [], tempRak: [], rhRuang: [], rhRak: [] };
+      });
 
-        if (!isMounted) return;
 
-        const now = new Date();
-        const todayStr = now.toDateString();
-        const currentHour = now.getHours();
-        const currentSlotHour = Math.floor(currentHour / 4) * 4;
 
-        // Kelompokkan riwayat ke dalam slot 4 jam (00:00, 04:00, ..., 20:00)
-        const bucketsToday = {};
-        const bucketsFallback = {};
-        SLOTS_4H.forEach((slot) => {
-          bucketsToday[slot] = { tempRuang: [], tempRak: [], rhRuang: [], rhRak: [] };
-          bucketsFallback[slot] = { tempRuang: [], tempRak: [], rhRuang: [], rhRak: [] };
-        });
+      historyResults.forEach((res, idx) => {
+        if (res.status !== 'fulfilled' || !Array.isArray(res.value)) return;
+        const seriesKey = targetMap[idx].key;
 
-        let hasTodayPoints = false;
+        res.value.forEach((row) => {
+          const val = parseSensorNumber(row?.sensor_value ?? row?.value ?? row?.latest_value);
+          if (val === null) return;
 
-        historyResults.forEach((res, idx) => {
-          if (res.status !== 'fulfilled' || !Array.isArray(res.value)) return;
-          const seriesKey = targetMap[idx].key;
+          const dt = parseHistoryTimestamp(row);
+          if (!dt) return;
 
-          res.value.forEach((row) => {
-            const val = parseSensorNumber(row?.sensor_value ?? row?.value ?? row?.latest_value);
-            if (val === null) return;
+          const slotHour = Math.floor(Number(jakartaHour.format(dt)) / 4) * 4;
+          const slotStr = `${String(slotHour).padStart(2, '0')}:00`;
+          if (!bucketsFallback[slotStr]) return;
 
-            const dt = parseHistoryTimestamp(row);
-            if (!dt) return;
-
-            const slotHour = Math.floor(dt.getHours() / 4) * 4;
-            const slotStr = `${String(slotHour).padStart(2, '0')}:00`;
-            if (!bucketsFallback[slotStr]) return;
-
-            // Simpan ke bucket fallback (rentang 24 jam terakhir jika data hari ini belum ada)
-            const diffMs = now.getTime() - dt.getTime();
-            if (diffMs >= 0 && diffMs <= 24 * 60 * 60 * 1000) {
-              bucketsFallback[slotStr][seriesKey].push(val);
-            }
-
-            if (dt.toDateString() === todayStr) {
-              bucketsToday[slotStr][seriesKey].push(val);
-              hasTodayPoints = true;
-            }
-          });
-        });
-
-        const activeBuckets = hasTodayPoints ? bucketsToday : bucketsFallback;
-
-        // Pastikan slot jam berjalan juga mencerminkan nilai live sensor online terbaru
-        const currentSlotStr = `${String(currentSlotHour).padStart(2, '0')}:00`;
-        targetMap.forEach(({ key, sensor }) => {
-          const isOnline = String(sensor?.status || '').toUpperCase() !== 'OFFLINE';
-          const liveVal = parseSensorNumber(sensor?.latest_value ?? sensor?.last_value ?? sensor?.value);
-          if (isOnline && liveVal !== null && activeBuckets[currentSlotStr]) {
-            if (activeBuckets[currentSlotStr][key].length === 0) {
-              activeBuckets[currentSlotStr][key].push(liveVal);
-            }
+          // Batasi sampel grafik pada 24 jam terakhir, termasuk saat melewati tengah malam.
+          const diffMs = now.getTime() - dt.getTime();
+          if (diffMs >= 0 && diffMs <= 24 * 60 * 60 * 1000) {
+            bucketsFallback[slotStr][seriesKey].push(val);
           }
+
         });
+      });
 
-        const built = SLOTS_4H.map((time) => ({
-          time,
-          tempRuang: pickLatestSlotAverage(activeBuckets[time].tempRuang),
-          tempRak: pickLatestSlotAverage(activeBuckets[time].tempRak),
-          rhRuang: pickLatestSlotAverage(activeBuckets[time].rhRuang),
-          rhRak: pickLatestSlotAverage(activeBuckets[time].rhRak),
-        }));
+      const activeBuckets = bucketsFallback;
 
-        setSlotData(built);
-      } catch (err) {
-        console.warn('Gagal memuat data Grafik Tren Lingkungan 24 Jam:', err);
-      } finally {
-        if (isMounted) setIsLoading(false);
-      }
-    };
+      // Gunakan nilai live untuk slot berjalan hanya ketika belum ada riwayat.
+      const currentSlotStr = `${String(currentSlotHour).padStart(2, '0')}:00`;
+      targetMap.forEach(({ key, sensor }) => {
+        const isOnline = sensor && !['OFFLINE', 'MAINTENANCE'].includes(sensor.status);
+        const liveVal = parseSensorNumber(sensor?.current_value);
+        if (isOnline && liveVal !== null && activeBuckets[currentSlotStr]) {
+          if (activeBuckets[currentSlotStr][key].length === 0) {
+            activeBuckets[currentSlotStr][key].push(liveVal);
+          }
+        }
+      });
 
-    loadChartData();
-    const interval = setInterval(loadChartData, 30000);
-    return () => {
-      isMounted = false;
-      clearInterval(interval);
-    };
-  }, []);
+      const built = SLOTS_4H.map((time) => ({
+        time,
+        tempRuang: pickLatestSlotAverage(activeBuckets[time].tempRuang),
+        tempRak: pickLatestSlotAverage(activeBuckets[time].tempRak),
+        rhRuang: pickLatestSlotAverage(activeBuckets[time].rhRuang),
+        rhRak: pickLatestSlotAverage(activeBuckets[time].rhRak),
+      }));
+
+      setSlotData(built);
+    } catch (err) {
+      console.warn('Gagal memuat data Grafik Tren Lingkungan 24 Jam:', err);
+    } finally {
+      if (!signal.aborted) onInitialLoad?.(false);
+    }
+  }, 30_000);
 
   const visibleSeries = useMemo(() => {
     if (activeTab === 'temp') return SERIES_CONFIG.filter((s) => s.group === 'temp');
@@ -216,7 +159,6 @@ export const TrendChart24h = () => {
     return SERIES_CONFIG;
   }, [activeTab]);
 
-  // Dimensi SVG diperbesar & diperpanjang agar proporsional di lebar penuh Dashboard
   const svgWidth = 1120;
   const svgHeight = 350;
   const pad = { top: 18, right: 28, bottom: 38, left: 46 };
@@ -274,8 +216,7 @@ export const TrendChart24h = () => {
   ];
 
   return (
-    <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col w-full">
-      {/* Header Judul & Selector Tab */}
+    <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800  flex flex-col w-full">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <div>
           <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
@@ -286,7 +227,6 @@ export const TrendChart24h = () => {
           </p>
         </div>
 
-        {/* Toggle Tab Gaya Pill */}
         <div className="inline-flex items-center p-1 rounded-xl bg-slate-100/90 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 self-start sm:self-auto">
           {tabOptions.map((tab) => {
             const isActive = activeTab === tab.id;
@@ -297,7 +237,7 @@ export const TrendChart24h = () => {
                 onClick={() => setActiveTab(tab.id)}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   isActive
-                    ? `bg-white dark:bg-slate-900 ${tab.activeText} shadow-xs`
+                    ? `bg-white dark:bg-slate-900 ${tab.activeText} `
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
@@ -308,14 +248,8 @@ export const TrendChart24h = () => {
         </div>
       </div>
 
-      {/* Area Grafik SVG */}
       <div className="relative w-full min-h-[300px] sm:min-h-[340px]">
-        {isLoading ? (
-          <div className="h-[320px] flex items-center justify-center text-xs text-slate-400 font-mono">
-            Memuat grafik tren lingkungan 24 jam...
-          </div>
-        ) : (
-          <svg
+        <svg
             viewBox={`0 0 ${svgWidth} ${svgHeight}`}
             className="w-full h-auto overflow-visible select-none"
             role="img"
@@ -340,7 +274,6 @@ export const TrendChart24h = () => {
               </linearGradient>
             </defs>
 
-            {/* Garis Grid Horizontal & Label Sumbu Y */}
             {yTicks.map((tickVal) => {
               const y = getY(tickVal);
               const isBaseline = tickVal === 0;
@@ -371,7 +304,6 @@ export const TrendChart24h = () => {
               );
             })}
 
-            {/* Garis Grid Vertikal untuk Setiap Interval 4 Jam */}
             {SLOTS_4H.map((slot, idx) => {
               const x = getX(idx);
               return (
@@ -397,7 +329,6 @@ export const TrendChart24h = () => {
               );
             })}
 
-            {/* Garis Panduan Hover Vertikal */}
             {hoveredIndex !== null && (
               <line
                 x1={getX(hoveredIndex)}
@@ -410,7 +341,6 @@ export const TrendChart24h = () => {
               />
             )}
 
-            {/* Layer Area Fill & Path Garis untuk Keempat Seri */}
             {visibleSeries.map((series) => {
               const { areaPath, linePath } = buildSeriesGeometry(series.key);
               return (
@@ -430,7 +360,6 @@ export const TrendChart24h = () => {
               );
             })}
 
-            {/* Titik Lingkaran Berisi Putih (Sesuai Referensi Figma) */}
             {visibleSeries.map((series) => {
               const { pts } = buildSeriesGeometry(series.key);
               return pts.map((p) => {
@@ -449,7 +378,7 @@ export const TrendChart24h = () => {
               });
             })}
 
-            {/* Zona Hover Tak Terlihat per Kolom Slot 4 Jam */}
+            {/* Perluas target sorot agar nilai mudah dibaca meski garis grafik tipis. */}
             {SLOTS_4H.map((slot, idx) => {
               const xCenter = getX(idx);
               const colWidth = plotW / Math.max(SLOTS_4H.length - 1, 1);
@@ -468,10 +397,8 @@ export const TrendChart24h = () => {
               );
             })}
           </svg>
-        )}
 
-        {/* Pesan Jika Belum Ada Data Telemetri 24 Jam */}
-        {!isLoading && !hasAnyData && (
+        {!hasAnyData && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
             <span className="px-3.5 py-2 rounded-lg bg-slate-50/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
               Belum ada rekaman data suhu atau kelembapan pada rentang 24 jam terakhir.
@@ -479,9 +406,8 @@ export const TrendChart24h = () => {
           </div>
         )}
 
-        {/* Tooltip Melayang Interaktif saat Hover */}
         {hoveredIndex !== null && slotData[hoveredIndex] && (
-          <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-xl bg-slate-900/95 text-white text-xs shadow-lg border border-slate-700 pointer-events-none flex flex-wrap items-center gap-x-4 gap-y-1">
+          <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-xl bg-slate-900/95 text-white text-xs  border border-slate-700 pointer-events-none flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="font-mono font-semibold text-slate-300">
               Pukul {slotData[hoveredIndex].time}
             </span>
@@ -505,7 +431,6 @@ export const TrendChart24h = () => {
         )}
       </div>
 
-      {/* Legenda Bawah Terpusat */}
       <div className="mt-4 pt-2 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
         {visibleSeries.map((series) => (
           <div key={series.key} className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 font-medium">

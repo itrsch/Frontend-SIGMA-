@@ -1,16 +1,6 @@
-/**
- * @file AlarmLogTable.jsx
- * @description Panel Tabel Riwayat Alarm Terakhir di Dashboard (5 Catatan Terbaru)
- * Sistem Monitoring Ruang Server RS Citra Husada.
- *
- * Fitur:
- * 1. Menampilkan maksimal 5 catatan peristiwa alarm/tiket insiden terbaru dari endpoint helpdesk.
- * 2. Kolom sesuai acuan Figma: NO, SENSOR, SENSOR ID, NOMOR TIKET, WAKTU TIKET DIBUAT, STATUS TIKET, KETERANGAN.
- * 3. Tombol "Lihat Selengkapnya >" di kanan atas mengarahkan ke halaman /helpdesk.
- * 4. Pembaruan otomatis setiap 10 detik.
- */
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 import { useNavigate } from 'react-router-dom';
 import { helpdeskService } from '../../services/helpdeskService';
 import { getSensorIcon } from '../../utils/sensorIcon';
@@ -60,43 +50,29 @@ const getTicketStatusMeta = (rawStatus) => {
   };
 };
 
-export const AlarmLogTable = ({ limit = 5 }) => {
+export const AlarmLogTable = ({ limit = 5, onInitialLoad }) => {
   const navigate = useNavigate();
   const [tickets, setTickets] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    let isMounted = true;
-
-    const loadRecentTickets = async () => {
-      try {
-        const res = await helpdeskService.getTickets({ limit });
-        if (!isMounted) return;
-        const rows = Array.isArray(res?.data) ? res.data : [];
-        setTickets(rows.slice(0, limit));
-      } catch (error) {
-        if (!isMounted) return;
-        console.warn('Server belum dapat memberikan riwayat alarm terakhir.', error);
-        setTickets([]);
-      } finally {
-        if (isMounted) setIsLoading(false);
-      }
-    };
-
-    loadRecentTickets();
-    const timer = setInterval(loadRecentTickets, 10000);
-
-    return () => {
-      isMounted = false;
-      clearInterval(timer);
-    };
-  }, [limit]);
+  useAutoRefresh(async (signal) => {
+    try {
+      const res = await helpdeskService.getTickets({ limit }, signal);
+      if (signal.aborted) return;
+      const rows = Array.isArray(res?.data) ? res.data : [];
+      setTickets(rows.slice(0, limit));
+    } catch (error) {
+      if (signal.aborted) return;
+      console.warn('Server belum dapat memberikan riwayat alarm terakhir.', error);
+      setTickets([]);
+    } finally {
+      if (!signal.aborted) onInitialLoad?.(false);
+    }
+  }, 10_000);
 
   const displayedTickets = limit ? tickets.slice(0, limit) : tickets;
 
   return (
-    <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col">
-      {/* Header Panel */}
+    <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800  flex flex-col">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
         <div>
           <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
@@ -119,28 +95,21 @@ export const AlarmLogTable = ({ limit = 5 }) => {
         </button>
       </div>
 
-      {/* Tabel Riwayat Alarm & Tiket Terbaru */}
       <div className="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
         <table className="w-full text-left text-xs border-collapse">
-          <thead>
-            <tr className="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-[11px]">
-              <th className="py-3.5 px-4 text-center whitespace-nowrap w-14">NO</th>
-              <th className="py-3.5 px-4 whitespace-nowrap min-w-[200px]">SENSOR</th>
-              <th className="py-3.5 px-4 whitespace-nowrap">SENSOR ID</th>
-              <th className="py-3.5 px-4 whitespace-nowrap">NOMOR TIKET</th>
-              <th className="py-3.5 px-4 whitespace-nowrap">WAKTU TIKET DIBUAT</th>
-              <th className="py-3.5 px-4 text-center whitespace-nowrap">STATUS TIKET</th>
-              <th className="py-3.5 px-4 min-w-[240px]">KETERANGAN</th>
+          <thead className="table-header">
+            <tr>
+              <th scope="col" className="px-4 text-center whitespace-nowrap w-14">NO</th>
+              <th scope="col" className="px-4 whitespace-nowrap min-w-[200px]">SENSOR</th>
+              <th scope="col" className="px-4 whitespace-nowrap">SENSOR ID</th>
+              <th scope="col" className="px-4 whitespace-nowrap">NOMOR TIKET</th>
+              <th scope="col" className="px-4 whitespace-nowrap">WAKTU TIKET DIBUAT</th>
+              <th scope="col" className="px-4 text-center whitespace-nowrap">STATUS TIKET</th>
+              <th scope="col" className="px-4 min-w-[240px]">KETERANGAN</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
-            {isLoading ? (
-              <tr>
-                <td colSpan="7" className="py-10 text-center text-slate-400 dark:text-slate-500 font-mono text-xs">
-                  Memuat catatan alarm terakhir...
-                </td>
-              </tr>
-            ) : displayedTickets.length === 0 ? (
+            {displayedTickets.length === 0 ? (
               <tr>
                 <td colSpan="7" className="py-10 text-center text-slate-500 dark:text-slate-400 font-medium text-xs">
                   Belum ada catatan peristiwa alarm terbaru. Semua kondisi ruang server dalam keadaan normal.
@@ -156,12 +125,10 @@ export const AlarmLogTable = ({ limit = 5 }) => {
                     key={ticket.id || ticket.ticket_number || idx}
                     className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors align-middle"
                   >
-                    {/* NO */}
                     <td className="py-3.5 px-4 text-center text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap">
                       {idx + 1}
                     </td>
 
-                    {/* SENSOR */}
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-100/80 dark:border-blue-900/40">
@@ -173,17 +140,14 @@ export const AlarmLogTable = ({ limit = 5 }) => {
                       </div>
                     </td>
 
-                    {/* SENSOR ID */}
                     <td className="py-3.5 px-4 whitespace-nowrap font-medium text-slate-600 dark:text-slate-300">
                       {ticket.sensor_code || '-'}
                     </td>
 
-                    {/* NOMOR TIKET */}
                     <td className="py-3.5 px-4 whitespace-nowrap font-medium text-slate-600 dark:text-slate-300">
                       {ticket.ticket_number || '-'}
                     </td>
 
-                    {/* WAKTU TIKET DIBUAT */}
                     <td className="py-3.5 px-4 whitespace-nowrap leading-snug text-xs text-slate-600 dark:text-slate-300">
                       <span className="block">{wt.date}</span>
                       {wt.time && (
@@ -193,7 +157,6 @@ export const AlarmLogTable = ({ limit = 5 }) => {
                       )}
                     </td>
 
-                    {/* STATUS TIKET */}
                     <td className="py-3.5 px-4 text-center whitespace-nowrap">
                       <span
                         className={`px-3.5 py-1 rounded-full text-[11px] font-semibold inline-block border ${statusMeta.className}`}
@@ -202,7 +165,6 @@ export const AlarmLogTable = ({ limit = 5 }) => {
                       </span>
                     </td>
 
-                    {/* KETERANGAN */}
                     <td className="py-3.5 px-4 text-xs text-slate-600 dark:text-slate-300 max-w-sm">
                       <span className="line-clamp-2" title={ticket.description || '-'}>
                         {ticket.description || '-'}

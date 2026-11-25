@@ -1,30 +1,7 @@
-/**
- * @file SensorCard.jsx
- * @description Komponen Kartu Sensor Serbaguna (Sensor Card)
- * Sistem Monitoring Ruang Server RS Citra Husada.
- * 
- * PANDUAN PEMELIHARAAN:
- * Kartu ini menampilkan kondisi satu sensor: nama sensor, angka/status bacaan,
- * batas aman yang diperbolehkan, serta waktu pembaruan terakhir.
- * Ukuran teks bacaan akan mengecil secara otomatis jika angkanya panjang,
- * sehingga tampilannya selalu rapi di layar monitor maupun ponsel.
- */
 
 import { Badge } from './Badge';
+import { normalizeSeverity } from '../../utils/alarmState';
 
-/**
- * Komponen Kartu Sensor
- * 
- * @param {Object} props
- * @param {string} props.title - Nama sensor (contoh: "Suhu Ruang Server")
- * @param {string|number} props.value - Nilai atau bacaan sensor saat ini (contoh: "21.5" atau "Pintu Tertutup")
- * @param {string} [props.unit] - Satuan sensor (contoh: "°C", "%", dll.)
- * @param {('NORMAL'|'WARNING'|'CRITICAL'|'OFFLINE')} [props.status='NORMAL'] - Status kondisi sensor
- * @param {string} [props.threshold] - Batas nilai yang dianggap aman (contoh: "0 - 26 °C")
- * @param {string} [props.lastUpdated] - Waktu saat data sensor terakhir diterima
- * @param {React.ReactNode} [props.icon] - Ikon penanda jenis sensor (misal: termometer untuk suhu)
- * @param {string} [props.className=''] - Tambahan kelas CSS jika diperlukan
- */
 export const SensorCard = ({
   title,
   value,
@@ -35,7 +12,8 @@ export const SensorCard = ({
   icon,
   className = '',
 }) => {
-  // Atur ukuran tulisan secara otomatis agar angka atau kata panjang tidak keluar garis kartu
+  const isCritical = normalizeSeverity(status) === 'CRITICAL';
+  const isMaintenance = status.toUpperCase() === 'MAINTENANCE';
   const valueLength = String(value ?? '').length;
   const valueFontSize =
     valueLength > 12
@@ -48,21 +26,25 @@ export const SensorCard = ({
 
   return (
     <div
-      className={`p-2.5 sm:p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-all flex flex-col justify-between min-w-0 overflow-hidden ${className}`}
+      className={`p-2.5 sm:p-3 rounded-xl border transition-all flex flex-col justify-between min-w-0 overflow-hidden ${
+        isCritical ? 'bg-red-50 border-red-300 dark:bg-red-950/35 dark:border-red-800' : 'bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800'
+      } ${className}`}
     >
-      {/* Bagian Atas: Ikon Sensor & Label Status (Normal / Waspada / Bahaya / Terputus) */}
       <div className="flex items-center justify-between gap-1 mb-1.5 min-w-0">
         {icon ? (
-          <div className="w-6.5 h-6.5 sm:w-7 sm:h-7 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center flex-shrink-0">
+          <div className={`w-6.5 h-6.5 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center flex-shrink-0 ${
+            isCritical ? 'border border-red-300 bg-red-100/60 text-red-600 dark:border-red-800 dark:bg-red-900/35 dark:text-red-300' : 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
+          }`}>
             {icon}
           </div>
         ) : (
           <div />
         )}
-        <Badge status={status} className="flex-shrink-0 text-[9px] sm:text-[9.5px] px-1.5 py-0.5 min-w-[50px] sm:min-w-[56px]" />
+        <Badge status={status} className="flex-shrink-0 text-[9px] sm:text-[9.5px] px-1.5 py-0.5 min-w-[50px] sm:min-w-[56px]">
+          {isMaintenance ? 'Maintenance' : isCritical ? 'Kritis' : status}
+        </Badge>
       </div>
 
-      {/* Bagian Tengah: Nama Sensor & Batas Aman */}
       <div className="mb-1 min-w-0">
         <h3 className="text-[10.5px] sm:text-xs font-bold text-slate-800 dark:text-slate-200 truncate leading-snug" title={title}>
           {title}
@@ -74,7 +56,6 @@ export const SensorCard = ({
         )}
       </div>
 
-      {/* Bagian Nilai: Menampilkan angka bacaan atau teks kondisi */}
       <div className="my-0.5 pb-0.5 min-w-0">
         <div className="flex items-baseline gap-1 truncate">
           <span className={`${valueFontSize} font-extrabold text-slate-900 dark:text-slate-100 tracking-tight leading-tight truncate`}>
@@ -88,7 +69,6 @@ export const SensorCard = ({
         </div>
       </div>
 
-      {/* Bagian Kaki: Waktu pembaruan terakhir data */}
       {lastUpdated && (
         <div className="mt-1.5 pt-1 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[8.5px] sm:text-[9px] text-slate-400 dark:text-slate-500">
           <span>Diperbarui</span>
