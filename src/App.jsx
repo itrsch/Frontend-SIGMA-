@@ -20,7 +20,7 @@ const ReportsPage = lazy(() => import('./pages/ReportsPage').then((m) => ({ defa
 const HelpdeskPage = lazy(() => import('./pages/HelpdeskPage').then((m) => ({ default: m.HelpdeskPage })));
 const AuditLogPage = lazy(() => import('./pages/AuditLogPage').then((m) => ({ default: m.AuditLogPage })));
 const RestorePage = lazy(() => import('./pages/RestorePage').then((m) => ({ default: m.RestorePage })));
-const FingerAccessPage = lazy(() => import('./pages/FingerAccessPage').then((m) => ({ default: m.FingerAccessPage })));
+const ServerAccessPage = lazy(() => import('./pages/ServerAccessPage').then((m) => ({ default: m.ServerAccessPage })));
 const Unauthorized = lazy(() => import('./pages/Unauthorized').then((m) => ({ default: m.Unauthorized })));
 
 const PageFallback = () => (
@@ -52,7 +52,8 @@ function App() {
                   <Route path="/helpdesk" element={<ProtectedRoute allowedRoles={MENU_PERMISSIONS.helpdesk}><HelpdeskPage /></ProtectedRoute>} />
                   <Route path="/audit-log" element={<ProtectedRoute allowedRoles={MENU_PERMISSIONS.auditLog}><AuditLogPage /></ProtectedRoute>} />
                   <Route path="/restore" element={<ProtectedRoute allowedRoles={MENU_PERMISSIONS.restore}><RestorePage /></ProtectedRoute>} />
-                  <Route path="/finger-access" element={<ProtectedRoute allowedRoles={MENU_PERMISSIONS.fingerAccess}><FingerAccessPage /></ProtectedRoute>} />
+                  <Route path="/finger-access" element={<Navigate to="/server-access" replace />} />
+                  <Route path="/server-access" element={<ProtectedRoute allowedRoles={MENU_PERMISSIONS.serverAccess}><ServerAccessPage /></ProtectedRoute>} />
                 </Route>
 
                 <Route path="/unauthorized" element={<Unauthorized />} />

@@ -1,10 +1,3 @@
-/**
- * @file navigation.jsx
- * @description Konfigurasi Tunggal Item Navigasi Sidebar (Single Source of Truth)
- * Sistem Monitoring Ruang Server RS Citra Husada.
- * 
- * Dipisahkan di bawah folder `src/config/` untuk memisahkan konfigurasi UI dari konstanta logika bisnis.
- */
 
 export const NAVIGATION_ITEMS = [
   {
@@ -12,7 +5,6 @@ export const NAVIGATION_ITEMS = [
     permission: 'dashboard',
     label: 'Dashboard',
     path: '/dashboard',
-    // Logo Nomor 1: Outline House dengan pintu melengkung (Arched Doorway)
     icon: (
       <svg className="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path
@@ -35,7 +27,6 @@ export const NAVIGATION_ITEMS = [
     permission: 'sensors',
     label: 'Manajemen Sensor',
     path: '/sensors',
-    // Logo Nomor 2: IoT Chip / Microprocessor dengan Gear Pengaturan
     icon: (
       <svg className="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 17V6a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v2" />
@@ -52,7 +43,6 @@ export const NAVIGATION_ITEMS = [
     permission: 'users',
     label: 'Manajemen User',
     path: '/users',
-    // Logo Nomor 3: Folder dengan Siluet User
     icon: (
       <svg className="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path
@@ -75,7 +65,6 @@ export const NAVIGATION_ITEMS = [
     permission: 'reports',
     label: 'Report',
     path: '/reports',
-    // Logo Nomor 4: Dokumen Berkas dengan Bar Chart 3 Kolom
     icon: (
       <svg className="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path
@@ -99,7 +88,6 @@ export const NAVIGATION_ITEMS = [
     permission: 'helpdesk',
     label: 'Helpdesk',
     path: '/helpdesk',
-    // Logo Nomor 5: Headset Customer Service / Operator dengan Mikrofon
     icon: (
       <svg className="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path
@@ -136,7 +124,6 @@ export const NAVIGATION_ITEMS = [
     permission: 'restore',
     label: 'Restore',
     path: '/restore',
-    // Logo Nomor 7: Tabung Database dengan Panah Pemulihan Melingkar di Kanan Bawah
     icon: (
       <svg className="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <ellipse cx="10.5" cy="5.5" rx="6.5" ry="2.5" />
@@ -150,11 +137,10 @@ export const NAVIGATION_ITEMS = [
     ),
   },
   {
-    key: 'fingerAccess',
-    permission: 'fingerAccess',
-    label: 'Finger Access',
-    path: '/finger-access',
-    // Logo Nomor 8: Jendela Aplikasi 3 Titik dengan Sidik Jari di Kanan Bawah
+    key: 'serverAccess',
+    permission: 'serverAccess',
+    label: 'Server Access',
+    path: '/server-access',
     icon: (
       <svg className="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M10.5 18.5H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v4" />
