@@ -1,37 +1,15 @@
-/**
- * @file AuditLogPage.jsx
- * @description Halaman Riwayat Audit Log Sesi Aktivitas Masuk (Login) & Keluar (Logout)
- * Sesuai Desain UI/UX Figma Sistem Monitoring Server RS Citra Husada Jember.
- */
+import { PageLoading } from '../components/ui/LoadingSpinner';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+
 import { CustomSelect } from '../components/ui/CustomSelect';
 import { CustomDateRangePicker } from '../components/ui/CustomDateRangePicker';
-import { ExportAuditLogModal } from '../components/audit/ExportAuditLogModal';
-import { ImportAuditLogModal } from '../components/audit/ImportAuditLogModal';
 import { auditLogService } from '../services/auditLogService';
 import { formatDateTimeWIB } from '../utils/dateTimeWIB';
 import { usePageResume } from '../hooks/usePageResume';
-import { useAuth } from '../hooks/useAuth';
-import { getRoleStyle } from '../utils/roleColor';
+import { getRoleStyle, getInitials } from '../utils/roleColor';
 
 const formatAuditDateTime = (value) => formatDateTimeWIB(value, 'short');
-
-const getAuditInitials = (name = '') => {
-  if (!name) return 'U';
-  const clean = name.replace(/,\s*[A-Za-z.\s]+$/, '').trim();
-  const parts = clean.split(/\s+/).filter(Boolean);
-  if (parts.length >= 3) {
-    return (parts[0][0] + parts[1][0] + parts[2][0]).toUpperCase();
-  }
-  if (parts.length === 2) {
-    return (parts[0][0] + parts[1][0]).toUpperCase();
-  }
-  if (parts.length === 1) {
-    return parts[0].slice(0, 2).toUpperCase();
-  }
-  return 'U';
-};
 
 const ROLE_FILTER_OPTIONS = [
   { value: '', label: 'Semua Role' },
@@ -40,14 +18,11 @@ const ROLE_FILTER_OPTIONS = [
   { value: 'Engineering', label: 'Engineering' },
   { value: 'Manajemen', label: 'Manajemen' },
   { value: 'Security', label: 'Security' },
+  { value: 'Guest', label: 'Guest' },
 ];
 
 export const AuditLogPage = () => {
-  const { user } = useAuth();
-  const isSuperAdmin =
-    String(user?.role || '').toLowerCase().trim() === 'super admin';
 
-  // State Filter & Pencarian
   const [search, setSearch] = useState('');
   const [selectedRole, setSelectedRole] = useState('');
   const [startDate, setStartDate] = useState('');
@@ -55,7 +30,6 @@ export const AuditLogPage = () => {
   const [page, setPage] = useState(1);
   const limit = 8; 
 
-  // State Data Audit Log
   const [logs, setLogs] = useState([]);
   const [pagination, setPagination] = useState({
     current_page: 1,
@@ -66,12 +40,12 @@ export const AuditLogPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // State Modal Pop-up
-  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
-  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
-  // Fetch Data dari API Backend Go
+  const auditRequest = useRef(null);
   const fetchAuditLogs = useCallback(async () => {
+    auditRequest.current?.abort();
+    const controller = new AbortController();
+    auditRequest.current = controller;
     try {
       setIsLoading(true);
       setError(null);
@@ -82,8 +56,9 @@ export const AuditLogPage = () => {
         end_date: endDate,
         page,
         limit,
-      });
+      }, controller.signal);
 
+      if (controller.signal.aborted) return;
       setLogs(res.data || []);
       setPagination(
         res.pagination || {
@@ -94,20 +69,22 @@ export const AuditLogPage = () => {
         }
       );
     } catch (err) {
+      if (controller.signal.aborted) return;
       setError(err.message || 'Gagal memuat data audit log aktivitas.');
       setLogs([]);
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) setIsLoading(false);
     }
   }, [search, selectedRole, startDate, endDate, page, limit]);
 
   useEffect(() => {
     fetchAuditLogs();
+    return () => auditRequest.current?.abort();
   }, [fetchAuditLogs]);
 
   usePageResume(fetchAuditLogs);
 
-  // Reset page saat filter berubah
+  // Mulai dari halaman pertama karena filter baru dapat memperpendek daftar hasil.
   const handleSearchChange = (e) => {
     setSearch(e.target.value);
     setPage(1);
@@ -124,12 +101,10 @@ export const AuditLogPage = () => {
     setPage(1);
   };
 
-  // Rentang baris yang sedang ditampilkan (misal: "Menampilkan 1 – 8 dari 12 aktivitas")
   const startRow =
     pagination.total_records === 0 ? 0 : (page - 1) * limit + 1;
   const endRow = Math.min(page * limit, pagination.total_records);
 
-  // Daftar nomor halaman yang dapat diklik
   const pageNumbers = useMemo(() => {
     const total = pagination.total_pages || 1;
     const pages = [];
@@ -141,13 +116,11 @@ export const AuditLogPage = () => {
 
   return (
     <>
+      {isLoading && <PageLoading label="Memuat audit log" />}
       <div className="space-y-6">
-        {/* Filter Bar & Tombol Aksi */}
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-          {/* Sisi Kiri: Filter Pencarian, Role, dan Rentang Waktu */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 max-w-3xl">
-            {/* Input Pencarian Nama */}
-            <div className="relative flex-1 min-w-[200px]">
+            <div className="relative flex-1 min-w-[200px] max-w-sm">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -157,24 +130,21 @@ export const AuditLogPage = () => {
                 type="text"
                 value={search}
                 onChange={handleSearchChange}
-                placeholder="Cari nama pengguna..."
-                className="w-full pl-9 pr-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all"
+                placeholder="Cari nama pengguna"
+                className="filter-control filter-border w-full pl-9 pr-3.5 py-2 text-xs rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 transition-all"
               />
             </div>
 
-            {/* Dropdown Role Pengguna */}
             <div className="w-full sm:w-48 shrink-0">
               <CustomSelect
                 value={selectedRole}
+                placeholder="Pilih role pengguna"
+                placeholderValues={['']}
                 onChange={handleRoleChange}
                 options={ROLE_FILTER_OPTIONS}
-                placeholder="Pilih role pengguna"
-                searchable={true}
-                searchPlaceholder="Pilih role pengguna"
               />
             </div>
 
-            {/* Dropdown Rentang Waktu */}
             <div className="w-full sm:w-60 shrink-0">
               <CustomDateRangePicker
                 startDate={startDate}
@@ -185,84 +155,24 @@ export const AuditLogPage = () => {
             </div>
           </div>
 
-          {/* Sisi Kanan: Tombol Import & Export (Khusus Super Admin) */}
-          {isSuperAdmin && (
-            <div className="flex items-center gap-2.5 shrink-0">
-              {/* Tombol Import Riwayat */}
-              <button
-                type="button"
-                onClick={() => setIsImportModalOpen(true)}
-                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-blue-600 dark:text-blue-400 text-xs font-semibold flex items-center gap-2 transition-colors shadow-2xs cursor-pointer"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                </svg>
-                <span>Import Riwayat</span>
-              </button>
-
-              {/* Tombol Export Riwayat */}
-              <button
-                type="button"
-                onClick={() => setIsExportModalOpen(true)}
-                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xs font-semibold flex items-center gap-2 transition-colors shadow-2xs cursor-pointer"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                </svg>
-                <span>Export Riwayat</span>
-              </button>
-            </div>
-          )}
         </div>
 
-        {/* Tabel Data Audit Log */}
-        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
+        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800  overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                  <th className="py-3.5 px-4 text-center w-14">NO</th>
-                  <th className="py-3.5 px-4">NAMA</th>
-                  <th className="py-3.5 px-4">NIK</th>
-                  <th className="py-3.5 px-4">IP ADDRESS</th>
-                  <th className="py-3.5 px-4">ROLE</th>
-                  <th className="py-3.5 px-4">WAKTU LOGIN</th>
-                  <th className="py-3.5 px-4">WAKTU LOGOUT</th>
+              <thead className="table-header">
+                <tr>
+                  <th scope="col" className="px-4 text-center w-14">NO</th>
+                  <th scope="col" className="px-4">NAMA</th>
+                  <th scope="col" className="px-4">NIK</th>
+                  <th scope="col" className="px-4">IP ADDRESS</th>
+                  <th scope="col" className="px-4">ROLE</th>
+                  <th scope="col" className="px-4">WAKTU LOGIN</th>
+                  <th scope="col" className="px-4">WAKTU LOGOUT</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                {isLoading ? (
-                  // Skeleton Loading State
-                  Array.from({ length: 8 }).map((_, idx) => (
-                    <tr key={`skeleton-${idx}`} className="animate-pulse">
-                      <td className="py-3.5 px-4 text-center">
-                        <div className="h-4 w-5 bg-slate-200 dark:bg-slate-800 rounded mx-auto" />
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-800" />
-                          <div className="h-4 w-36 bg-slate-200 dark:bg-slate-800 rounded" />
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div className="h-4 w-20 bg-slate-200 dark:bg-slate-800 rounded" />
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div className="h-4 w-24 bg-slate-200 dark:bg-slate-800 rounded" />
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div className="h-4 w-20 bg-slate-200 dark:bg-slate-800 rounded" />
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div className="h-4 w-32 bg-slate-200 dark:bg-slate-800 rounded" />
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div className="h-4 w-32 bg-slate-200 dark:bg-slate-800 rounded" />
-                      </td>
-                    </tr>
-                  ))
-                ) : error ? (
-                  // Error State
+                {isLoading ? null : error ? (
                   <tr>
                     <td colSpan={7} className="py-12 text-center text-xs text-red-500">
                       <div className="flex flex-col items-center gap-2">
@@ -281,7 +191,6 @@ export const AuditLogPage = () => {
                     </td>
                   </tr>
                 ) : logs.length === 0 ? (
-                  // Empty State
                   <tr>
                     <td colSpan={7} className="py-12 text-center text-xs text-slate-400">
                       <div className="flex flex-col items-center gap-2">
@@ -293,23 +202,20 @@ export const AuditLogPage = () => {
                     </td>
                   </tr>
                 ) : (
-                  // Data Rows
                   logs.map((item, index) => {
                     const rowNumber = (page - 1) * limit + (index + 1);
                     const roleStyle = getRoleStyle(item.role);
-                    const initials = getAuditInitials(item.name);
+                    const initials = getInitials(item.name);
 
                     return (
                       <tr
                         key={item.id || `log-${index}`}
                         className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
                       >
-                        {/* 1. NO */}
                         <td className="py-3.5 px-4 text-center text-xs text-slate-600 dark:text-slate-400">
                           {rowNumber}
                         </td>
 
-                        {/* 2. NAMA (Avatar Inisial Bulat + Nama Lengkap) */}
                         <td className="py-3.5 px-4">
                           <div className="flex items-center gap-3">
                             <div
@@ -323,27 +229,22 @@ export const AuditLogPage = () => {
                           </div>
                         </td>
 
-                        {/* 3. NIK */}
                         <td className="py-3.5 px-4 text-xs text-slate-600 dark:text-slate-400">
                           {item.nik || '-'}
                         </td>
 
-                        {/* 4. IP ADDRESS */}
                         <td className="py-3.5 px-4 text-xs text-slate-600 dark:text-slate-400">
                           {item.ip_address}
                         </td>
 
-                        {/* 5. ROLE */}
                         <td className="py-3.5 px-4 text-xs font-semibold text-slate-800 dark:text-slate-200">
                           {item.role}
                         </td>
 
-                        {/* 6. WAKTU LOGIN */}
                         <td className="py-3.5 px-4 text-xs text-slate-600 dark:text-slate-400">
                           {formatAuditDateTime(item.login_at)}
                         </td>
 
-                        {/* 7. WAKTU LOGOUT */}
                         <td className="py-3.5 px-4 text-xs text-slate-600 dark:text-slate-400">
                           {formatAuditDateTime(item.logout_at)}
                         </td>
@@ -355,9 +256,7 @@ export const AuditLogPage = () => {
             </table>
           </div>
 
-          {/* Baris Paginasi */}
           <div className="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            {/* Info Range */}
             <div>
               {pagination.total_records > 0 ? (
                 <span>
@@ -376,9 +275,7 @@ export const AuditLogPage = () => {
               )}
             </div>
 
-            {/* Navigasi Paginasi */}
             <div className="flex items-center gap-1.5">
-              {/* Tombol Sebelumnya (<) */}
               <button
                 type="button"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
@@ -391,7 +288,6 @@ export const AuditLogPage = () => {
                 </svg>
               </button>
 
-              {/* Nomor Halaman */}
               {pageNumbers.map((pNum) => (
                 <button
                   key={`page-${pNum}`}
@@ -399,7 +295,7 @@ export const AuditLogPage = () => {
                   onClick={() => setPage(pNum)}
                   className={`w-7 h-7 rounded-lg text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
                     pNum === page
-                      ? 'bg-blue-600 text-white shadow-xs'
+                      ? 'bg-blue-600 text-white '
                       : 'border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
@@ -407,7 +303,6 @@ export const AuditLogPage = () => {
                 </button>
               ))}
 
-              {/* Tombol Selanjutnya (>) */}
               <button
                 type="button"
                 onClick={() =>
@@ -426,20 +321,6 @@ export const AuditLogPage = () => {
         </div>
       </div>
 
-      {/* Modal Ekspor & Impor */}
-      {isSuperAdmin && (
-        <>
-          <ExportAuditLogModal
-            isOpen={isExportModalOpen}
-            onClose={() => setIsExportModalOpen(false)}
-          />
-          <ImportAuditLogModal
-            isOpen={isImportModalOpen}
-            onClose={() => setIsImportModalOpen(false)}
-            onSuccess={fetchAuditLogs}
-          />
-        </>
-      )}
     </>
   );
 };
