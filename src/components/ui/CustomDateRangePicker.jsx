@@ -1,13 +1,5 @@
-/**
- * @file CustomDateRangePicker.jsx
- * @description Komponen Popover Kalender Rentang Tanggal Ganda (Dual Calendar)
- * Konsisten 100% dengan Desain UI/UX RS Citra Husada Jember di Reports & SensorHistoryModal.
- * Mendukung pemilihan Tanggal Awal & Tanggal Akhir secara visual berdampingan,
- * navigasi cepat bulan & tahun menggunakan CustomSelect yang rounded,
- * serta tombol Batal, Terapkan, dan Bersihkan.
- */
 
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import { CustomSelect } from './CustomSelect';
 
 const SHORT_MONTH_NAMES_ID = [
@@ -83,10 +75,31 @@ export function CustomDateRangePicker({
   error = false,
   className = '',
   align = 'left',
+  inline = false,
   allowClear = true,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
+  const popoverRef = useRef(null);
+
+  useLayoutEffect(() => {
+    if (!isOpen || inline || align !== 'auto') return;
+    const container = containerRef.current;
+    const popover = popoverRef.current;
+    if (!container || !popover) return;
+
+    function positionPopover() {
+      const bounds = container.getBoundingClientRect();
+      const gutter = 8;
+      const viewportWidth = document.documentElement.clientWidth;
+      const left = Math.max(gutter, Math.min(bounds.right - popover.offsetWidth, viewportWidth - popover.offsetWidth - gutter));
+      popover.style.left = `${left - bounds.left}px`;
+    }
+
+    positionPopover();
+    window.addEventListener('resize', positionPopover);
+    return () => window.removeEventListener('resize', positionPopover);
+  }, [isOpen, inline, align]);
 
   const today = useMemo(() => new Date(), []);
   const todayYear = today.getFullYear();
@@ -127,7 +140,6 @@ export function CustomDateRangePicker({
     return (todayMonth + 1) % 12;
   });
 
-  // Sinkronisasi saat dropdown dibuka atau value luar berubah
   useEffect(() => {
     setTempStartDate(startDate);
     setTempEndDate(endDate);
@@ -147,7 +159,6 @@ export function CustomDateRangePicker({
     }
   }, [startDate, endDate, isOpen]);
 
-  // Tutup dropdown jika klik di luar
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (containerRef.current && !containerRef.current.contains(e.target)) {
@@ -160,7 +171,6 @@ export function CustomDateRangePicker({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isOpen]);
 
-  // Navigasi kalender kiri (Tanggal Awal)
   const handlePrevLeftMonth = () => {
     if (leftMonth === 0) {
       setLeftMonth(11);
@@ -179,7 +189,6 @@ export function CustomDateRangePicker({
     }
   };
 
-  // Navigasi kalender kanan (Tanggal Akhir)
   const handlePrevRightMonth = () => {
     if (rightMonth === 0) {
       setRightMonth(11);
@@ -201,7 +210,7 @@ export function CustomDateRangePicker({
   const handleLeftCalendarClick = (dKey) => {
     if (!dKey) return;
     setTempStartDate(dKey);
-    // Jika tanggal akhir lebih kecil dari tanggal awal yang baru dipilih, samakan
+    // Geser batas akhir saat tanggal awal melewatinya agar rentang tetap valid.
     if (tempEndDate && dKey > tempEndDate) {
       setTempEndDate(dKey);
     }
@@ -210,7 +219,7 @@ export function CustomDateRangePicker({
   const handleRightCalendarClick = (dKey) => {
     if (!dKey) return;
     setTempEndDate(dKey);
-    // Jika tanggal awal lebih besar dari tanggal akhir, samakan tanggal awal
+    // Geser batas awal saat tanggal akhir mendahuluinya agar rentang tetap valid.
     if (tempStartDate && dKey < tempStartDate) {
       setTempStartDate(dKey);
     }
@@ -255,18 +264,23 @@ export function CustomDateRangePicker({
     : placeholder;
 
   return (
-    <div className={`relative w-full ${className}`} ref={containerRef}>
-      {/* Trigger Button */}
+    <div className={`relative w-full ${className}`} ref={containerRef} onKeyDown={(event) => {
+      if (isOpen && event.key === 'Escape') {
+        event.preventDefault();
+        handleCancel();
+        containerRef.current?.querySelector('button')?.focus();
+      }
+    }}>
       <button
         type="button"
+        aria-expanded={isOpen}
+        aria-label={displayText}
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full flex items-center justify-between text-left transition-all outline-none cursor-pointer select-none rounded-xl border py-2 px-3.5 text-xs ${
+        className={`filter-control w-full flex items-center justify-between text-left transition-all outline-none cursor-pointer select-none rounded-xl border py-2 px-3.5 text-xs ${
           error
             ? 'border-red-500 ring-2 ring-red-500/10'
-            : isOpen
-            ? 'border-blue-500 ring-4 ring-blue-500/10 bg-white dark:bg-slate-900'
-            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700'
+            : 'filter-border bg-white dark:bg-slate-900'
         } ${
           disabled
             ? 'opacity-60 cursor-not-allowed bg-slate-50 dark:bg-slate-800/40'
@@ -274,7 +288,6 @@ export function CustomDateRangePicker({
         }`}
       >
         <div className="flex items-center gap-2 truncate mr-1.5 min-w-0 flex-1">
-          {/* Calendar Icon */}
           <svg
             className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0"
             fill="none"
@@ -319,7 +332,6 @@ export function CustomDateRangePicker({
             </span>
           )}
 
-          {/* Chevron Icon */}
           <svg
             className={`w-4 h-4 text-slate-400 dark:text-slate-500 transition-transform duration-200 ${
               isOpen ? 'rotate-180 text-blue-600 dark:text-blue-400' : ''
@@ -334,14 +346,15 @@ export function CustomDateRangePicker({
         </div>
       </button>
 
-      {/* Popover Kalender Ganda Mandiri */}
       {isOpen && (
         <div
-          className={`absolute mt-2 z-50 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 p-5 shadow-2xl shadow-slate-900/15 dark:shadow-black/50 w-[540px] sm:w-[580px] max-w-[92vw] animate-dropdown-smooth ${
-            align === 'right' ? 'right-0' : 'left-0'
+          ref={popoverRef}
+          className={`mt-2 z-50 rounded-3xl border border-slate-200/90 bg-white p-3 animate-dropdown-smooth dark:border-slate-800 dark:bg-slate-900 sm:p-5 ${
+            inline ? 'relative min-w-0 w-full max-w-full' : `absolute w-[540px] max-w-[92vw] sm:w-[580px] ${
+              align === 'center' ? 'left-1/2 -translate-x-1/2' : align === 'right' ? 'right-0' : 'left-0'
+            }`
           }`}
         >
-          {/* Kotak Display Tanggal Awal & Tanggal Akhir */}
           <div className="grid grid-cols-2 gap-3 mb-4">
             <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-2.5 border border-slate-200/80 dark:border-slate-700/80">
               <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
@@ -367,9 +380,7 @@ export function CustomDateRangePicker({
             </div>
           </div>
 
-          {/* Dua Kalender Berdampingan */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-3 border-b border-slate-100 dark:border-slate-800">
-            {/* KALENDER KIRI: TANGGAL AWAL */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between pb-1">
                 <button
@@ -414,7 +425,6 @@ export function CustomDateRangePicker({
                 </button>
               </div>
 
-              {/* Header Nama Hari */}
               <div className="grid grid-cols-7 gap-1 text-center">
                 {DAY_NAMES_ID.map((d) => (
                   <span key={d} className="text-[10px] font-bold text-slate-400 uppercase">
@@ -423,7 +433,6 @@ export function CustomDateRangePicker({
                 ))}
               </div>
 
-              {/* Matriks Tanggal (Kiri) */}
               <div className="grid grid-cols-7 gap-1">
                 {leftDays.map((item, idx) => {
                   if (item.monthType !== 'current') {
@@ -448,7 +457,7 @@ export function CustomDateRangePicker({
                       onClick={() => handleLeftCalendarClick(item.dateKey)}
                       className={`h-7 rounded-lg text-xs font-semibold flex items-center justify-center transition-all cursor-pointer ${
                         isStart
-                          ? 'bg-blue-600 text-white shadow-sm'
+                          ? 'bg-blue-600 text-white '
                           : isInRange
                           ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 font-bold'
                           : 'text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-slate-800'
@@ -461,7 +470,6 @@ export function CustomDateRangePicker({
               </div>
             </div>
 
-            {/* KALENDER KANAN: TANGGAL AKHIR */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between pb-1">
                 <button
@@ -506,7 +514,6 @@ export function CustomDateRangePicker({
                 </button>
               </div>
 
-              {/* Header Nama Hari */}
               <div className="grid grid-cols-7 gap-1 text-center">
                 {DAY_NAMES_ID.map((d) => (
                   <span key={d} className="text-[10px] font-bold text-slate-400 uppercase">
@@ -515,7 +522,6 @@ export function CustomDateRangePicker({
                 ))}
               </div>
 
-              {/* Matriks Tanggal (Kanan) */}
               <div className="grid grid-cols-7 gap-1">
                 {rightDays.map((item, idx) => {
                   if (item.monthType !== 'current') {
@@ -540,7 +546,7 @@ export function CustomDateRangePicker({
                       onClick={() => handleRightCalendarClick(item.dateKey)}
                       className={`h-7 rounded-lg text-xs font-semibold flex items-center justify-center transition-all cursor-pointer ${
                         isEnd
-                          ? 'bg-blue-600 text-white shadow-sm'
+                          ? 'bg-blue-600 text-white '
                           : isInRange
                           ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 font-bold'
                           : 'text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-slate-800'
@@ -554,8 +560,7 @@ export function CustomDateRangePicker({
             </div>
           </div>
 
-          {/* Footer Popover */}
-          <div className="flex items-center justify-between pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
             <span className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[240px]">
               {tempStartDate && tempEndDate
                 ? `${formatDisplayDateID(tempStartDate)} – ${formatDisplayDateID(tempEndDate)}`
@@ -574,7 +579,7 @@ export function CustomDateRangePicker({
               <button
                 type="button"
                 onClick={handleApply}
-                className="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                className="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold  transition-colors cursor-pointer"
               >
                 Terapkan
               </button>

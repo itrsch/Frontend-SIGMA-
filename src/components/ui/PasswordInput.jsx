@@ -1,26 +1,6 @@
-/**
- * @file PasswordInput.jsx
- * @description Komponen UI Kit Input Password Reusable
- * Sistem Monitoring Ruang Server RS Citra Husada.
- * 
- * Mendukung tombol toggle ikon mata untuk menampilkan/menyembunyikan teks password secara interaktif.
- */
 
 import { forwardRef, useState } from 'react';
 
-/**
- * Komponen Reusable Input Password.
- * 
- * @param {Object} props - React props
- * @param {string} [props.id] - ID elemen input
- * @param {string} [props.name] - Nama input
- * @param {string} props.value - Nilai state password
- * @param {Function} props.onChange - Handler perubahan nilai password
- * @param {string} [props.placeholder='Masukkan password'] - Teks placeholder
- * @param {boolean} [props.disabled] - State nonaktifkan input
- * @param {string|boolean} [props.error] - Pesan kesalahan
- * @param {React.ReactNode} [props.icon] - Ikon SVG di dalam input
- */
 export const PasswordInput = forwardRef(
   ({ id, name, value, onChange, placeholder = 'Masukkan password', disabled, error, icon, ...props }, ref) => {
     const [showPassword, setShowPassword] = useState(false);
@@ -65,10 +45,11 @@ export const PasswordInput = forwardRef(
           onClick={toggleVisibility}
           disabled={disabled}
           aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+          aria-pressed={showPassword}
+          aria-controls={id}
           title={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
         >
-          {showPassword ? (
-            /* Eye Off Icon SVG */
+          {!showPassword ? (
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="20"
@@ -87,7 +68,6 @@ export const PasswordInput = forwardRef(
               <line x1="2" x2="22" y1="2" y2="22" />
             </svg>
           ) : (
-            /* Eye Icon SVG */
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width="20"
