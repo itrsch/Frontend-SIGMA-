@@ -94,6 +94,13 @@ export function ServerAccessPurposeForm({ onSubmitted }) {
       <span aria-hidden="true" className="grid size-4 shrink-0 place-items-center rounded-full border border-current text-xs text-blue-600 dark:text-blue-400">i</span>
       Data identitas pengguna dan waktu akses diisi otomatis oleh sistem. Anda hanya perlu memasukkan tujuan kunjungan.
     </p>
+    {/* Sesi aktif dari server menentukan kapan keterangan maintenance ditampilkan. */}
+    {access?.id && !accessError && (
+      <p className="rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-900 dark:border-violet-900 dark:bg-violet-950/40 dark:text-violet-200">
+        Sensor getaran dan gerakan otomatis masuk mode Maintenance selama ada sesi akses aktif.
+        Sistem menutup setiap sesi secara otomatis setelah 8 jam sejak waktu masuk.
+      </p>
+    )}
     {(error || accessError || optionsError) && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error || accessError || optionsError}</p>}
     <div className="flex flex-wrap justify-end gap-2">
       <button type="submit" className={primary} disabled={!canSubmit}><LoadingButtonContent busy={saving} label="Mengirim tujuan kunjungan">Kirim</LoadingButtonContent></button></div>

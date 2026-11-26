@@ -231,6 +231,7 @@ export const HelpdeskPage = () => {
       if (res && res.data) {
         setTickets(res.data);
         if (res.summary) {
+          // Ringkasan mengikuti cakupan pengguna, sedangkan filter tanggal berlaku untuk daftar tiket.
           setSummary(res.summary);
         }
         if (res.pagination) {
@@ -385,6 +386,7 @@ export const HelpdeskPage = () => {
           <div className="w-full sm:w-64">
             <CustomDateRangePicker
               {...dateRange}
+              placeholder="Pilih rentang waktu"
               align="auto"
               onChange={(range) => {
                 setDateRange(range);
@@ -590,7 +592,6 @@ export const HelpdeskPage = () => {
         )}
         {exportOpen && (
           <HelpdeskExportModal
-            initialRange={dateRange}
             initialSensor={selectedSensor}
             sensorOptions={sensorOptions.slice(1)}
             status={selectedStatus}
