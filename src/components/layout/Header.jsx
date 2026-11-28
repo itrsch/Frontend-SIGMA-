@@ -4,16 +4,13 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useTheme } from '../../hooks/useTheme';
 import { getRoleStyle, getInitials } from '../../utils/roleColor';
-import { NotificationDrawer } from './NotificationDrawer';
+import { NotificationCenter } from './NotificationCenter';
 import { CriticalAlarmModal } from './CriticalAlarmModal';
 import TicketDetailModal from '../helpdesk/TicketDetailModal';
 import { helpdeskService } from '../../services/helpdeskService';
 import { alarmService } from '../../services/alarmService';
-import { hasMenuPermission } from '../../constants/permissions';
-import { normalizeSeverity, isFinishedAlarm, alarmPresentationKeys, readAlarmIds, rememberAlarmId } from '../../utils/alarmState';
-import { formatAlarmMessage } from '../../utils/alarmMessage';
+import { alarmPresentationKeys, readAlarmIds, rememberAlarmId } from '../../utils/alarmState';
 import { alarmHelpdeskPath } from '../../utils/alarmNavigation';
-import { resolveSensorCode } from '../../utils/sensorIdentity';
 import {
   requestNotificationPermission,
   playIndustrialAlarmSiren,
@@ -53,33 +50,6 @@ const ROUTE_INFO = {
   },
 };
 
-/* Hilangkan emoji dari pesan sistem sebelum ditampilkan di panel notifikasi. */
-const stripEmojis = (str) => {
-  if (!str || typeof str !== 'string') return '';
-  return str
-    .replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}\u2600-\u27BF\uD83C-\uDBFF\uDC00-\uDFFF]/gu, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-};
-
-const formatWaktuRelatif = (isoString) => {
-  if (!isoString) return 'Baru saja';
-  try {
-    const diffMs = Date.now() - new Date(isoString).getTime();
-    if (isNaN(diffMs) || diffMs < 0) return 'Baru saja';
-    const diffSec = Math.floor(diffMs / 1000);
-    if (diffSec < 60) return 'Baru saja';
-    const diffMin = Math.floor(diffSec / 60);
-    if (diffMin < 60) return `${diffMin} menit lalu`;
-    const diffHour = Math.floor(diffMin / 60);
-    if (diffHour < 24) return `${diffHour} jam lalu`;
-    const diffDay = Math.floor(diffHour / 24);
-    return `${diffDay} hari lalu`;
-  } catch {
-    return 'Baru saja';
-  }
-};
-
 export const Header = ({ onToggleMobileSidebar }) => {
   const { user, role, isGuest } = useAuth();
   const { theme, toggleTheme } = useTheme();
@@ -94,13 +64,9 @@ export const Header = ({ onToggleMobileSidebar }) => {
   const [picPendingTicketId, setPicPendingTicketId] = useState(null);
   const dismissedPicTicketsRef = useRef(new Set());
 
-  const userScope = String(user?.id || user?.nik || 'anonymous');
-  const readKey = `sigma_read_notif_ids:${userScope}`;
   const { dismissKey, alertedKey } = alarmPresentationKeys(user);
 
-  const [showNotifications, setShowNotifications] = useState(false);
 
-  const [notifications, setNotifications] = useState([]);
   const alertedIdsRef = useRef(new Set());
   const alarmRequestRef = useRef(false);
   const mountedRef = useRef(true);
@@ -188,25 +154,11 @@ export const Header = ({ onToggleMobileSidebar }) => {
     }
   }, [isGuest]);
 
-  const [readIds, setReadIds] = useState(() => {
-    try {
-      const ids = JSON.parse(localStorage.getItem(readKey) || '[]');
-      return Array.isArray(ids) ? ids.map(String) : [];
-    } catch {
-      return [];
-    }
-  });
-
   const fetchRealtimeAlarms = useCallback(async () => {
     if (!user || alarmRequestRef.current) return;
     alarmRequestRef.current = true;
     try {
-      const criticalRequest = alarmService.getActiveCritical().catch(() => null);
-      const notificationRequests = Promise.allSettled([
-        isGuest ? Promise.resolve([]) : alarmService.getAlarms({ limit: 50 }),
-        canAssignPIC ? helpdeskService.getMyTicketFeedback() : Promise.resolve(null),
-      ]);
-      const activeAlarms = await criticalRequest;
+      const activeAlarms = await alarmService.getActiveCritical();
       if (!mountedRef.current) return;
       if (activeAlarms) {
         const alarms = activeAlarms.filter(({ id }) => !isAlarmAcknowledged(id));
@@ -232,66 +184,12 @@ export const Header = ({ onToggleMobileSidebar }) => {
           setEmergencyAlarm(null);
         }
       }
-      const [listResult, feedbackResult] = await notificationRequests;
-      if (!mountedRef.current) return;
-      const data = listResult.status === 'fulfilled' ? listResult.value : null;
-      if (Array.isArray(data)) {
-        const mappedList = data.map((alm) => {
-          const rawSensorName = alm.sensor?.sensor_name || alm.sensor_name || 'Sensor Ruang Server';
-          const sensorName = stripEmojis(rawSensorName);
-          const rawSensorCode = resolveSensorCode(rawSensorName, alm.sensor?.sensor_code || alm.sensor_code, rawSensorName);
-          const rawLevel = String(alm.alarm_level || alm.severity || 'WARNING').toUpperCase();
-
-          const type = normalizeSeverity(rawLevel);
-
-          const formattedMessage = formatAlarmMessage(alm);
-          const cleanDesc = stripEmojis(alm.message || formattedMessage);
-          const notifId = alm.id ? String(alm.id) : `alm-${Date.now()}`;
-          const isResolved = isFinishedAlarm(alm);
-          const isRead = readIds.includes(notifId) || isResolved;
-
-          return {
-            id: notifId,
-            sensorId: alm.sensor_id || alm.sensor?.id,
-            sensorCode: rawSensorCode,
-            sensorName: sensorName,
-            title: stripEmojis(
-              type === 'CRITICAL'
-                ? `Bahaya Kritis ${sensorName}`
-                : type === 'WARNING'
-                ? `Peringatan ${sensorName}`
-                : `Aktivitas ${sensorName}`
-            ),
-            desc: cleanDesc || `Status pembacaan sensor ${sensorName} terpantau mengalami anomali.`,
-            time: formatWaktuRelatif(alm.triggered_at || alm.created_at),
-            rawTime: alm.triggered_at || alm.created_at,
-            type,
-            unread: !isRead,
-            targetUrl: hasMenuPermission(role, 'sensors')
-              ? `/sensors?sensor=${encodeURIComponent(rawSensorCode || sensorName)}`
-              : '/helpdesk',
-          };
-        });
-
-        const feedback = feedbackResult.status === 'fulfilled' ? feedbackResult.value?.data || [] : [];
-        const feedbackNotifications = feedback.map((item) => ({
-          id: String(item.id),
-          title: 'Umpan balik penugasan',
-          desc: item.description,
-          rawTime: item.created_at,
-          time: formatWaktuRelatif(item.created_at),
-          type: 'INFO',
-          unread: !readIds.includes(String(item.id)),
-          targetUrl: alarmHelpdeskPath({ ticket_id: item.ticket_id }),
-        }));
-        setNotifications([...feedbackNotifications, ...mappedList]);
-      }
     } catch {
-      // Pertahankan daftar notifikasi terakhir ketika permintaan gagal sementara.
+      // Pertahankan alarm aktif terakhir saat permintaan gagal sementara.
     } finally {
       alarmRequestRef.current = false;
     }
-  }, [readIds, dismissedAlarmIds, emergencyAlarm, handleDismissSiren, isGuest, role, canAssignPIC, alertedKey, dismissKey, location.pathname, location.search, user]);
+  }, [dismissedAlarmIds, emergencyAlarm, handleDismissSiren, canAssignPIC, alertedKey, dismissKey, location.pathname, location.search, user]);
 
   useEffect(() => {
     const refresh = () => { void fetchRealtimeAlarms(); };
@@ -310,41 +208,6 @@ export const Header = ({ onToggleMobileSidebar }) => {
 
     return () => clearInterval(interval);
   }, [fetchRealtimeAlarms, checkPICPendingAssignment]);
-
-  const handleMarkAsRead = (id) => {
-    setReadIds((prev) => {
-      const updated = prev.includes(id) ? prev : [...prev, id];
-      try {
-        localStorage.setItem(readKey, JSON.stringify(updated));
-      } catch {
-        // Status baca masih berlaku di tab ini meski tidak dapat disimpan.
-      }
-      return updated;
-    });
-
-    setNotifications((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, unread: false } : item))
-    );
-  };
-
-  const handleMarkAllAsRead = () => {
-    const allIds = notifications.map((n) => n.id);
-    setReadIds((prev) => {
-      const updated = Array.from(new Set([...prev, ...allIds]));
-      try {
-        localStorage.setItem(readKey, JSON.stringify(updated));
-      } catch {
-        // Status baca masih berlaku di tab ini meski tidak dapat disimpan.
-      }
-      return updated;
-    });
-
-    setNotifications((prev) =>
-      prev.map((item) => ({ ...item, unread: false }))
-    );
-  };
-
-  const unreadCount = notifications.filter((n) => n.unread).length;
 
   const currentRoute = ROUTE_INFO[location.pathname] || {
     title: 'Sistem Pemantauan Ruang Server',
@@ -383,38 +246,14 @@ export const Header = ({ onToggleMobileSidebar }) => {
         {pendingCriticalAlarm && !emergencyAlarm && (
           <button type="button" onClick={() => setEmergencyAlarm(pendingCriticalAlarm)} className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 dark:border-red-900 dark:bg-red-950/50 dark:text-red-400">Alarm kritis</button>
         )}
-        {!isGuest && (
-          <div>
-            <button
-              type="button"
-              onClick={() => setShowNotifications(true)}
-              className="h-8.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 flex items-center gap-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-all  cursor-pointer select-none focus:outline-none"
-              aria-label="Notifikasi Sistem"
-              title="Buka Pemberitahuan Sistem"
-            >
-              <svg
-                className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400 shrink-0"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth="1.8"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
-                />
-              </svg>
-              <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
-                Notifikasi
-              </span>
-              {unreadCount > 0 && (
-                <span className="min-w-4 h-4 px-1 rounded-full bg-[#f43f5e] text-white text-[10px] font-bold flex items-center justify-center leading-none ">
-                  {unreadCount}
-                </span>
-              )}
-            </button>
-          </div>
+        {!isGuest && user && (
+          <NotificationCenter
+            key={user.id || user.nik}
+            userId={user.id || user.nik}
+            role={role}
+            blocked={Boolean(emergencyAlarm || picPendingTicketId)}
+            criticalAlarmActive={Boolean(pendingCriticalAlarm || emergencyAlarm)}
+          />
         )}
 
         <button
@@ -487,14 +326,6 @@ export const Header = ({ onToggleMobileSidebar }) => {
           </div>
         </div>
       </div>
-
-      <NotificationDrawer
-        isOpen={showNotifications}
-        onClose={() => setShowNotifications(false)}
-        notifications={notifications}
-        onMarkAsRead={handleMarkAsRead}
-        onMarkAllAsRead={handleMarkAllAsRead}
-      />
 
       <CriticalAlarmModal
         isOpen={Boolean(emergencyAlarm)}

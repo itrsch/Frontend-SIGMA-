@@ -5,7 +5,6 @@ import { alarmService } from './alarmService';
 import { helpdeskTicketQuery } from '../utils/helpdeskFilters';
 
 export const helpdeskService = {
-  getMyTicketFeedback: () => apiClient('/api/secure/helpdesk/my-ticket-feedback', { signal: AbortSignal.timeout(10_000) }),
   // Tautan lama memakai ID alarm. Ambil ID tiket dari daftar alarm kritis aktif.
   getTicketForAlarm: async (alarmId) => {
     const alarms = await alarmService.getActiveCritical();

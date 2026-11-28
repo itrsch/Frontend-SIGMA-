@@ -6,7 +6,7 @@ import { normalizeSeverity } from '../utils/alarmState';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { usePageResume } from '../hooks/usePageResume';
 import { useSearchParams } from 'react-router-dom';
-import { hasFeaturePermission } from '../constants/permissions';
+import { hasFeaturePermission, hasMenuPermission } from '../constants/permissions';
 
 import { useAuth } from '../hooks/useAuth';
 import { helpdeskService } from '../services/helpdeskService';
@@ -178,10 +178,12 @@ export const HelpdeskPage = () => {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
 
   const canAssign = hasFeaturePermission(role, 'ticketAssign');
+  const canViewTicket = hasMenuPermission(role, 'helpdesk');
+  const canOpenLinkedTicket = alarmId ? canAssign : Boolean(routeTicketId && canViewTicket);
   const isPIC = hasFeaturePermission(role, 'ticketWork');
 
   useEffect(() => {
-    if (!canAssign || (!alarmId && !routeTicketId)) return;
+    if (!canOpenLinkedTicket) return;
     let active = true;
     const open = async () => {
       try {
@@ -191,11 +193,11 @@ export const HelpdeskPage = () => {
           setIsDetailOpen(true);
           setAssignmentError('');
         }
-      } catch (err) { if (active) setAssignmentError(err.message || 'Gagal membuka penugasan PIC.'); }
+      } catch (err) { if (active) setAssignmentError(err.message || 'Gagal membuka detail tiket.'); }
     };
     void open();
     return () => { active = false; };
-  }, [alarmId, routeTicketId, canAssign, assignmentRetry]);
+  }, [alarmId, routeTicketId, canOpenLinkedTicket, assignmentRetry]);
 
   const closeDetail = () => {
     setIsDetailOpen(false);
@@ -260,7 +262,7 @@ export const HelpdeskPage = () => {
     setIsDetailOpen(true);
   };
 
-  const showAssignmentDialog = canAssign && (alarmId || routeTicketId) && !isDetailOpen;
+  const showAssignmentDialog = canOpenLinkedTicket && !isDetailOpen;
 
   return (
     <>
@@ -580,9 +582,9 @@ export const HelpdeskPage = () => {
         </div>
 
         {showAssignmentDialog && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" role="dialog" aria-modal="true" aria-label="Penugasan PIC">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" role="dialog" aria-modal="true" aria-label="Detail tiket Helpdesk">
             <div className="max-w-md rounded-2xl bg-white p-6  dark:bg-slate-900">
-              {assignmentError ? <p role="alert">{assignmentError}</p> : <div className="grid min-h-16 place-items-center"><Wave size={32} label="Memuat penugasan PIC" /></div>}
+              {assignmentError ? <p role="alert">{assignmentError}</p> : <div className="grid min-h-16 place-items-center"><Wave size={32} label="Memuat detail tiket" /></div>}
               <div className="mt-4 flex justify-end gap-3">
                 <button type="button" onClick={closeDetail}>Tutup</button>
                 {assignmentError && <button type="button" onClick={() => { setAssignmentError(''); setAssignmentRetry((value) => value + 1); }}>Coba lagi</button>}

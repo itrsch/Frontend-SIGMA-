@@ -127,14 +127,17 @@ export function showDesktopAlarmNotification({ title, message, sensorName, value
   if (Notification.permission !== 'granted') return;
 
   try {
-    const notifTitle = `🚨 ALARM KRITIS: ${sensorName || title || 'Sensor Ruang Server'}`;
+    const notifTitle = sensorName || title || 'Sensor Ruang Server';
+    const details = message || (value != null
+      ? `Nilai sensor mencapai ${value}${unit ? ` ${unit}` : ''}.`
+      : 'Ambang batas kritis terlampaui.');
     const bodyText = [
-      value !== undefined ? `Nilai: ${value} ${unit || ''}` : null,
-      message || 'Ambang batas kritis terlampaui! Segera periksa.',
-      ticketNumber ? `Tiket: #${ticketNumber}` : null,
+      'Status: Kritis',
+      details,
+      ticketNumber ? `Tiket Helpdesk ${ticketNumber}` : null,
     ]
       .filter(Boolean)
-      .join(' | ');
+      .join('\n');
 
     const notification = new Notification(notifTitle, {
       body: bodyText,
