@@ -148,9 +148,9 @@ export const ReportsPage = () => {
   const sensorDropdownRef = useRef(null);
 
   // Gunakan tanggal yang sudah diterapkan untuk permintaan statistik.
-  const [startDate, setStartDate] = useState(() => `${jakartaDate().slice(0, 7)}-01`);
-  const [endDate, setEndDate] = useState(() => jakartaDate());
-  const [hasChosenDateRange, setHasChosenDateRange] = useState(false);
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const hasChosenDateRange = Boolean(startDate && endDate);
 
   const [isDateRangeOpen, setIsDateRangeOpen] = useState(false);
   const [tempStartDate, setTempStartDate] = useState(startDate);
@@ -268,7 +268,6 @@ export const ReportsPage = () => {
     if (tempStartDate && tempEndDate) {
       setStartDate(tempStartDate);
       setEndDate(tempEndDate);
-      setHasChosenDateRange(true);
     }
     setIsDateRangeOpen(false);
   };
@@ -466,7 +465,9 @@ export const ReportsPage = () => {
                 }}
                 data-filter-open={isDateRangeOpen}
                 className="filter-control filter-border w-full px-1.5 lg:px-3.5 rounded-xl bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center justify-between transition-colors  cursor-pointer max-lg:text-ui-body"
-                title={`Periode aktif: ${formatDisplayDateID(startDate)} - ${formatDisplayDateID(endDate)}`}
+                title={hasChosenDateRange
+                  ? `${formatDisplayDateID(startDate)} - ${formatDisplayDateID(endDate)}`
+                  : 'Pilih rentang waktu'}
               >
                 <div className="flex min-w-0 items-center gap-1 truncate lg:gap-2">
                   <svg className="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
@@ -704,6 +705,19 @@ export const ReportsPage = () => {
                     </div>
 
                     <div className="flex items-center gap-2">
+                      {hasChosenDateRange && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setStartDate('');
+                            setEndDate('');
+                            setIsDateRangeOpen(false);
+                          }}
+                          className="px-2 py-2 text-xs font-semibold text-blue-600 dark:text-blue-400 cursor-pointer"
+                        >
+                          Hapus filter
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={handleCancelDateRange}
@@ -714,7 +728,8 @@ export const ReportsPage = () => {
                       <button
                         type="button"
                         onClick={handleApplyDateRange}
-                        className="px-5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white   transition-all cursor-pointer max-lg:text-ui-body"
+                        disabled={!tempStartDate || !tempEndDate}
+                        className="px-5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 max-lg:text-ui-body"
                       >
                         Terapkan
                       </button>

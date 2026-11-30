@@ -151,10 +151,10 @@ export const DonutChart = ({
       </svg>
 
       <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
-        <span className="text-base font-black sm:text-2xl text-slate-800 dark:text-white tracking-tight">
+        <span className="text-xs font-black leading-none text-slate-800 dark:text-white tracking-tight lg:text-2xl">
           {centerValue !== undefined ? centerValue : total}
         </span>
-        <span className="text-[7px] font-medium sm:text-[11px] text-slate-400 dark:text-slate-500 uppercase tracking-wider mt-0.5">
+        <span className="mt-0.5 max-w-[42%] text-[6px] font-medium leading-tight text-slate-400 dark:text-slate-500 uppercase lg:max-w-none lg:text-[11px] lg:tracking-wider">
           {totalLabel || 'Total'}
         </span>
       </div>
