@@ -200,6 +200,37 @@ button:active:not(:disabled) {
   @apply py-4;
 }
 
+.data-table > tbody,
+.table-record {
+  @apply font-sans text-slate-900 dark:text-slate-100;
+}
+
+@media (width >= 64rem) {
+  .data-table {
+    @apply border-collapse text-xs;
+  }
+
+  .data-table > tbody > tr + tr {
+    @apply border-t border-slate-100 dark:border-slate-800;
+  }
+
+  .data-table > thead > tr > th {
+    @apply px-4 py-4 align-middle;
+  }
+
+  .data-table > tbody > tr > td:not([colspan]) {
+    @apply px-4 py-3.5 align-middle text-xs;
+  }
+}
+
+@layer components {
+  @media (width < 64rem) {
+    .table-record {
+      @apply rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-800 dark:bg-slate-900;
+    }
+  }
+}
+
 .filter-border:not(:disabled):is(:focus, [aria-expanded="true"], [data-filter-open="true"]) {
   @apply border-blue-500 outline-none ring-2 ring-blue-500;
 }

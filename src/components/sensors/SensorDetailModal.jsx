@@ -1,43 +1,15 @@
+import { TablePagination } from '../ui/TablePagination';
 import Wave from '../ui/Wave';
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { formatDateTimePartsWIB, formatDateTimeWIB } from '../../utils/dateTimeWIB';
 import { resolveSensorCode } from '../../utils/sensorIdentity';
 import { sensorService } from '../../services/sensorService';
 import { CustomDatePicker } from '../ui/CustomDatePicker';
 import { Badge } from '../ui/Badge';
 
-const formatWIBDateTime = (dateVal) => {
-  if (!dateVal) return '-';
-  const d = new Date(dateVal);
-  if (isNaN(d.getTime())) return String(dateVal);
-
-  const MONTHS = [
-    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-  ];
-
-  const day = d.getDate();
-  const month = MONTHS[d.getMonth()];
-  const year = d.getFullYear();
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  const ss = String(d.getSeconds()).padStart(2, '0');
-
-  return `${day} ${month} ${year} ${hh}:${mm}:${ss}`;
-};
-
-const formatShortDate = (dateVal) => {
-  if (!dateVal) return '';
-  const d = new Date(dateVal);
-  if (isNaN(d.getTime())) return String(dateVal);
-
-  const MONTHS = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
-  ];
-  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-};
+const formatShortDate = (value) => formatDateTimePartsWIB(value, 'short').date;
 
 const formatSensorValue = (val, sensorItem) => {
   if (val === null || val === undefined) return '—';
@@ -160,6 +132,7 @@ export const SensorDetailModal = ({
   onOpenExport,
 }) => {
   const [historyRows, setHistoryRows] = useState([]);
+  const [historyError, setHistoryError] = useState('');
   const [totalRows, setTotalRows] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -178,22 +151,26 @@ export const SensorDetailModal = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
+  const sensorID = sensor?.id || sensor?.sensor_id;
   const sensorCode = resolveSensorCode(sensor?.sensor_name, sensor?.sensor_code, sensor?.sensor_id || '-');
 
   // Hapus filter tanggal dan nomor halaman dari sensor sebelumnya.
   useEffect(() => {
     if (isOpen) {
+      setHistoryRows([]);
+      setHistoryError('');
       setCurrentPage(1);
       setStartDate('');
       setEndDate('');
       setShowDatePicker(false);
       hasLoadedRef.current = false;
     }
-  }, [isOpen, sensorCode]);
+  }, [isOpen, sensorID, sensorCode]);
 
   const historyRequest = useRef(0);
   const fetchHistory = useCallback(async () => {
-    if (!isOpen || !sensor) return;
+    if (!isOpen || (!sensorID && sensorCode === '-')) return;
+    setHistoryError('');
     const requestId = ++historyRequest.current;
     if (!hasLoadedRef.current) {
       setLoading(true);
@@ -202,7 +179,7 @@ export const SensorDetailModal = ({
     }
     try {
       const res = await sensorService.listHistory({
-        sensor_code: sensorCode,
+        ...(sensorID ? { sensor_id: sensorID } : { sensor_code: sensorCode }),
         start_date: startDate || undefined,
         end_date: endDate || undefined,
         page: currentPage,
@@ -210,23 +187,21 @@ export const SensorDetailModal = ({
       });
 
       if (requestId !== historyRequest.current) return;
-      if (res && Array.isArray(res.data)) {
-        setHistoryRows(res.data);
-        const total = Number(res.pagination?.total_records ?? res.data.length);
-        setTotalRows(total);
-        const pages = Number(res.pagination?.total_pages ?? Math.max(1, Math.ceil(total / 8)));
-        setTotalPages(pages);
-      } else {
-        setHistoryRows([]);
-        setTotalRows(0);
-        setTotalPages(1);
-      }
+      const matchesSensor = sensorID
+        ? res.sensor?.id?.toLowerCase() === sensorID.toLowerCase()
+        : res.sensor?.sensor_code?.toUpperCase() === sensorCode.toUpperCase();
+      if (!matchesSensor) throw new Error('Identitas sensor pada respons riwayat tidak sesuai.');
+
+      setHistoryRows(res.data);
+      const total = Number(res.pagination?.total_records ?? res.data.length);
+      setTotalRows(total);
+      setTotalPages(Math.max(1, Number(res.pagination?.total_pages ?? Math.ceil(total / 8))));
       hasLoadedRef.current = true;
     } catch (err) {
       if (requestId !== historyRequest.current) return;
       setTotalRows(0);
       setTotalPages(1);
-      console.warn('Gagal memuat riwayat sensor dari server:', err);
+      setHistoryError(err.message || 'Gagal memuat riwayat sensor.');
       setHistoryRows([]);
     } finally {
       if (requestId === historyRequest.current) {
@@ -234,7 +209,7 @@ export const SensorDetailModal = ({
         setIsPageChanging(false);
       }
     }
-  }, [isOpen, sensor, sensorCode, currentPage, startDate, endDate]);
+  }, [isOpen, sensorID, sensorCode, currentPage, startDate, endDate]);
 
   useEffect(() => {
     fetchHistory();
@@ -314,7 +289,7 @@ export const SensorDetailModal = ({
               <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight break-words max-lg:text-ui-body">
                 {sensor.sensor_name}
               </h3>
-              <p className="text-xs sm:text-sm font-medium text-slate-400 dark:text-slate-500 mt-0.5 break-words font-mono max-lg:text-ui-body">
+              <p className="text-xs sm:text-sm font-medium text-slate-400 dark:text-slate-500 mt-0.5 break-words tabular-nums max-lg:text-ui-body">
                 {sensorCode}
               </p>
             </div>
@@ -421,8 +396,8 @@ export const SensorDetailModal = ({
         </div>
 
         <div className="rounded-2xl border border-slate-100 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900  relative shrink-0">
-          <div className="lg:overflow-x-auto">
-            <table aria-label="Riwayat data sensor" className="block w-full text-left text-xs lg:table lg:text-sm max-lg:text-ui-body">
+          <div className="max-lg:p-2.5 lg:overflow-x-auto">
+            <table aria-label="Riwayat data sensor" className="data-table block w-full text-left text-xs lg:table lg:text-sm max-lg:text-ui-body">
               <thead className="table-header sticky top-0 z-10 hidden lg:table-header-group">
                 <tr>
                   <th scope="col" className="px-4 lg:px-5">Waktu</th>
@@ -434,7 +409,7 @@ export const SensorDetailModal = ({
               </thead>
               <tbody
                 key={currentPage}
-                className={`block lg:table-row-group divide-y divide-slate-100 dark:divide-slate-800/80 animate-page-smooth transition-opacity duration-200 ${
+                className={`block space-y-2.5 lg:table-row-group lg:space-y-0 animate-page-smooth transition-opacity duration-200 ${
                   isPageChanging ? 'opacity-40 pointer-events-none' : 'opacity-100'
                 }`}
               >
@@ -442,7 +417,7 @@ export const SensorDetailModal = ({
                   historyRows.map((row, idx) => {
                     const rowStatus = String(row.status || 'Online');
                     const isRowOffline = rowStatus.toLowerCase() === 'offline';
-                    const rowKondisi = String(row.kondisi || (isRowOffline ? '-' : 'Normal'));
+                    const rowKondisi = String(row.condition ?? '—');
                     const isNormal = rowKondisi.toLowerCase() === 'normal';
                     const isWarning = rowKondisi.toLowerCase() === 'peringatan' || rowKondisi.toLowerCase() === 'warning';
                     const isCritical = rowKondisi.toLowerCase() === 'kritis' || rowKondisi.toLowerCase() === 'critical';
@@ -450,21 +425,21 @@ export const SensorDetailModal = ({
                     const valDisplay = formatSensorValue(row.sensor_value, sensor);
 
                     return (
-                      <tr key={row.id || `${currentPage}-${idx}`} className="grid grid-cols-2 gap-x-3 gap-y-2 p-3 lg:table-row lg:p-0 hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
-                        <td className="min-w-0 break-words text-slate-600 dark:text-slate-300 font-normal lg:px-5 lg:py-2.5 lg:whitespace-nowrap">
+                      <tr key={row.id || `${currentPage}-${idx}`} className="grid table-record grid-cols-2 gap-x-3 gap-y-2 lg:table-row hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
+                        <td className="min-w-0 break-words font-normal lg:px-5 lg:py-2.5 lg:whitespace-nowrap">
                           <span className="block text-ui-meta font-semibold lg:hidden">Waktu</span>
-                          {formatWIBDateTime(row.recorded_at)}
+                          <span className="tabular-nums">{formatDateTimeWIB(row.recorded_at, 'long', true)}</span>
                         </td>
 
-                        <td className="min-w-0 break-words font-bold text-slate-900 dark:text-white max-lg:text-right lg:px-5 lg:py-2.5 lg:whitespace-nowrap">
+                        <td className="min-w-0 break-words font-bold max-lg:text-right lg:px-5 lg:py-2.5 lg:whitespace-nowrap">
                           <span className="block text-ui-meta font-semibold text-slate-600 dark:text-slate-400 lg:hidden">Nilai</span>
-                          {valDisplay}
+                          <span className="tabular-nums">{valDisplay}</span>
                         </td>
 
                         <td className="min-w-0 lg:px-5 lg:py-2.5 lg:whitespace-nowrap">
                           <span className="block text-ui-meta font-semibold lg:hidden">Status</span>
                           {isRowOffline ? (
-                            <div className="flex items-center gap-1.5 font-medium text-slate-500 dark:text-slate-400">
+                            <div className="flex items-center gap-1.5 font-medium">
                               <span className="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0 border border-slate-300 dark:border-slate-600" />
                               <span>Offline</span>
                             </div>
@@ -479,7 +454,7 @@ export const SensorDetailModal = ({
                         <td className="min-w-0 break-words max-lg:text-right lg:px-5 lg:py-2.5 lg:whitespace-nowrap">
                           <span className="block text-ui-meta font-semibold lg:hidden">Kondisi</span>
                           <div className={`flex items-center gap-1.5 font-medium max-lg:justify-end ${
-                            isRowOffline || rowKondisi === '-'
+                            isRowOffline || rowKondisi === '—'
                               ? 'text-slate-400'
                               : isNormal
                               ? 'text-emerald-600 dark:text-emerald-400'
@@ -490,7 +465,7 @@ export const SensorDetailModal = ({
                               : 'text-slate-500'
                           }`}>
                             <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                              isRowOffline || rowKondisi === '-'
+                              isRowOffline || rowKondisi === '—'
                                 ? 'bg-slate-400 border border-slate-300 dark:border-slate-600'
                                 : isNormal
                                 ? 'bg-emerald-500'
@@ -500,11 +475,11 @@ export const SensorDetailModal = ({
                                 ? 'bg-rose-500'
                                 : 'bg-slate-400'
                             }`} />
-                            <span>{isRowOffline ? '-' : rowKondisi}</span>
+                            <span>{isRowOffline ? '—' : rowKondisi}</span>
                           </div>
                         </td>
 
-                        <td className="col-span-2 min-w-0 break-words text-slate-600 dark:text-slate-400 font-normal lg:px-5 lg:py-2.5">
+                        <td className="col-span-2 min-w-0 break-words font-normal lg:px-5 lg:py-2.5">
                           <span className="block text-ui-meta font-semibold lg:hidden">Keterangan</span>
                           {row.description || row.keterangan || (isRowOffline ? 'Perangkat sensor dalam keadaan offline' : '-')}
                         </td>
@@ -514,7 +489,7 @@ export const SensorDetailModal = ({
                 ) : (
                   <tr className="block lg:table-row">
                     <td colSpan="5" className="block lg:table-cell px-5 py-12 text-center text-slate-400">
-                      Tidak ada catatan riwayat data sensor untuk periode ini.
+                      {historyError || 'Belum ada data pada periode ini.'}
                     </td>
                   </tr>
                 )}
@@ -530,50 +505,7 @@ export const SensorDetailModal = ({
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => handlePageChange(currentPage - 1)}
-              disabled={currentPage <= 1 || loading || isPageChanging}
-              className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-200 active:scale-95 cursor-pointer"
-              title="Halaman Sebelumnya"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-              </svg>
-            </button>
-
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((pg) => {
-              const isActive = pg === currentPage;
-              return (
-                <button
-                  key={pg}
-                  type="button"
-                  onClick={() => handlePageChange(pg)}
-                  disabled={loading || isPageChanging}
-                  className={`w-8 h-8 rounded-lg text-xs font-semibold flex items-center justify-center transition-all duration-200 active:scale-95 cursor-pointer ${
-                    isActive
-                      ? 'bg-blue-600 text-white  font-bold'
-                      : 'border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600'
-                  }`}
-                >
-                  {pg}
-                </button>
-              );
-            })}
-
-            <button
-              type="button"
-              onClick={() => handlePageChange(currentPage + 1)}
-              disabled={currentPage >= totalPages || loading || isPageChanging}
-              className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-200 active:scale-95 cursor-pointer"
-              title="Halaman Selanjutnya"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-              </svg>
-            </button>
-          </div>
+          <TablePagination page={currentPage} totalPages={totalPages} onPageChange={handlePageChange} disabled={loading || isPageChanging} />
         </div>
 
         {onOpenExport && (
