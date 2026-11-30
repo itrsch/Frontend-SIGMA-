@@ -99,6 +99,7 @@ export const SensorEditModal = ({
   const isTemp = !isHum && !isSmoke && !isDoor && !isVib && !isLeak && !isMotion;
 
   const isStaticBinary = isSmoke || isLeak || isMotion;
+  const readOnly = sensor?.is_editable === false || isStaticBinary;
 
   const [humCritLow, setHumCritLow] = useState('29');
   const [humWarnLow, setHumWarnLow] = useState('30');
@@ -309,7 +310,7 @@ export const SensorEditModal = ({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (isSaving || isStaticBinary || validationError) return;
+    if (isSaving || readOnly || validationError) return;
     setIsSaving(true);
 
     try {
@@ -449,7 +450,9 @@ export const SensorEditModal = ({
           </span>
         </div>
 
-        <form onSubmit={handleSubmit} className="min-w-0 space-y-3 [&>div]:min-w-0">
+        <form onSubmit={handleSubmit} className="min-w-0 space-y-3">
+          {readOnly && <p className="text-xs font-medium text-slate-600 dark:text-slate-300">Threshold tetap · Hanya baca</p>}
+          <fieldset disabled={readOnly} aria-label="Batas threshold" className="min-w-0 space-y-3 [&>div]:min-w-0">
           {isHum && (
             <>
               <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
@@ -933,7 +936,9 @@ export const SensorEditModal = ({
             </>
           )}
 
-          {validationError && (
+          </fieldset>
+
+          {!readOnly && validationError && (
             <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-2.5 animate-fade-in  max-lg:text-ui-body">
               <svg className="w-4 h-4 shrink-0 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
@@ -942,7 +947,13 @@ export const SensorEditModal = ({
             </div>
           )}
 
-          {!isStaticBinary && (
+          {readOnly ? (
+            <div className="modal-actions flex justify-end pt-3">
+              <button type="button" onClick={onClose} className="cursor-pointer rounded-xl border border-slate-200 px-5 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
+                Tutup
+              </button>
+            </div>
+          ) : (
             <div className="modal-actions flex flex-wrap items-center justify-end gap-2 pt-3 sm:gap-3 sm:pt-4">
               <button
                 type="button"

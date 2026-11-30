@@ -601,7 +601,7 @@ export const SensorsPage = () => {
 
               <div className="lg:overflow-x-auto">
 
-                <table aria-label="Daftar sensor" className="block w-full text-left text-xs lg:table max-lg:text-ui-body">
+                <table aria-label="Daftar sensor" className="data-table block w-full text-left text-xs lg:table max-lg:text-ui-body">
 
                   <thead className="table-header hidden whitespace-nowrap lg:table-header-group">
 
@@ -625,7 +625,7 @@ export const SensorsPage = () => {
 
                   </thead>
 
-                  <tbody className="block space-y-2.5 lg:table-row-group lg:space-y-0 lg:divide-y lg:divide-slate-100 dark:lg:divide-slate-800/80">
+                  <tbody className="block space-y-2.5 lg:table-row-group lg:space-y-0">
 
                     {isLoadingSensors ? null : filteredSensors.length > 0 ? (
 
@@ -783,7 +783,7 @@ export const SensorsPage = () => {
                             key={item.id || item.sensor_code}
 
                             data-critical={isCritical || undefined}
-                            className={`group grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] grid-rows-[auto_1fr] gap-x-1.5 rounded-2xl border border-slate-200 p-2.5 transition-all max-lg:bg-white duration-300 min-[380px]:gap-x-2.5 min-[380px]:p-3 dark:border-slate-800 dark:max-lg:bg-slate-900 lg:table-row lg:rounded-none lg:border-0 lg:p-0 ${
+                            className={`group grid table-record grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] grid-rows-[auto_1fr] gap-x-1.5 lg:table-row transition-all duration-300 min-[380px]:gap-x-2.5 ${
                               isCritical
                                 ? 'lg:bg-red-50 lg:hover:bg-red-100/70 lg:outline -outline-offset-1 outline-red-300 dark:lg:bg-red-950/30 dark:lg:hover:bg-red-950/50 dark:outline-red-800'
                                 : isHighlighted
@@ -794,7 +794,7 @@ export const SensorsPage = () => {
                           >
 
 
-                            <td className="hidden whitespace-nowrap px-5 py-4 text-center font-medium text-slate-400 lg:table-cell">
+                            <td className="hidden whitespace-nowrap px-5 py-4 text-center font-medium lg:table-cell">
 
                               {idx + 1}
 
@@ -811,10 +811,10 @@ export const SensorsPage = () => {
                                 </div>
 
                                 <div className="min-w-0">
-                                  <span className="block break-words text-xs font-bold leading-tight text-slate-900 dark:text-white lg:group-data-[critical=true]:text-red-700 dark:lg:group-data-[critical=true]:text-red-300 max-lg:text-ui-body">
+                                  <span className="block break-words text-xs font-bold leading-tight max-lg:text-ui-body">
                                     {item.sensor_name}
                                   </span>
-                                  <div className="mt-0.5 break-words text-ui-meta leading-tight text-slate-500 dark:text-slate-400 lg:hidden">{item.sensor_code}</div>
+                                  <div className="mt-0.5 break-words text-ui-meta leading-tight lg:hidden">{item.sensor_code}</div>
                                   <div className="mt-1.5 flex flex-wrap gap-1 lg:hidden">
                                     <Badge status={isMaintenance ? 'MAINTENANCE' : isOffline ? 'OFFLINE' : 'NORMAL'} className="min-w-0 rounded-full px-1.5 py-0 text-ui-label">
                                       {isMaintenance ? 'Maintenance' : isOffline ? 'Offline' : 'Aktif'}
@@ -832,7 +832,7 @@ export const SensorsPage = () => {
 
 
 
-                            <td className="hidden whitespace-nowrap px-5 py-4 font-normal text-slate-500 dark:text-slate-400 lg:table-cell">
+                            <td className="hidden whitespace-nowrap px-5 py-4 font-normal lg:table-cell">
 
                               {item.sensor_code}
 
@@ -857,7 +857,7 @@ export const SensorsPage = () => {
 
                               ) : (
 
-                                <span className="inline-block px-3 py-1 rounded-full text-ui-body font-semibold bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                                <span className="inline-block px-3 py-1 rounded-full text-ui-body font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
 
                                   Offline
 
@@ -870,10 +870,10 @@ export const SensorsPage = () => {
 
 
 
-                            <td className="col-start-2 row-start-1 min-w-0 border-l border-slate-100 pl-2 dark:border-slate-800 lg:border-0 lg:px-5 lg:py-4 lg:text-center lg:whitespace-nowrap">
+                            <td className="col-start-2 row-start-1 min-w-0 pl-2 lg:px-5 lg:py-4 lg:text-center lg:whitespace-nowrap">
                               <div className="flex flex-col lg:items-center">
 
-                                <span className="break-words text-xs font-bold leading-tight text-slate-900 dark:text-white lg:group-data-[critical=true]:text-red-700 dark:lg:group-data-[critical=true]:text-red-300 max-lg:text-ui-body">
+                                <span className="break-words text-xs font-bold leading-tight max-lg:text-ui-body">
 
                                   {kondisiText}
 
@@ -896,7 +896,7 @@ export const SensorsPage = () => {
 
 
 
-                            <td className="col-start-2 row-start-2 min-w-0 border-l border-slate-100 pl-2 pt-1 dark:border-slate-800 lg:border-0 lg:px-5 lg:py-4 lg:whitespace-nowrap">
+                            <td className="col-start-2 row-start-2 min-w-0 pl-2 pt-1 lg:px-5 lg:py-4 lg:whitespace-nowrap">
                               <div className="space-y-1 text-ui-label leading-tight lg:text-[11px]">
 
                                 {item.threshold_info && item.threshold_info.length > 0 ? (
@@ -927,7 +927,7 @@ export const SensorsPage = () => {
 
                                       />
 
-                                      <span className="text-slate-600 dark:text-slate-400 font-medium">
+                                      <span className="font-medium">
 
                                         {t.label}
 
@@ -939,7 +939,7 @@ export const SensorsPage = () => {
 
                                 ) : (
 
-                                  <span className="text-slate-400 italic">Standar Sistem Aktif</span>
+                                  <span className="italic">Standar Sistem Aktif</span>
 
                                 )}
 
@@ -979,13 +979,13 @@ export const SensorsPage = () => {
 
 
 
-                                {canEditThreshold && item.is_editable !== false && (
+                                {canEditThreshold && (
                                   <button
                                     type="button"
                                     onClick={() => handleOpenEdit(item)}
                                     className="size-6 rounded-lg border border-blue-200 lg:size-7 dark:border-blue-900 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 flex items-center justify-center transition-colors cursor-pointer"
-                                    aria-label="Ubah Konfigurasi Sensor"
-                                    title="Ubah Konfigurasi Sensor"
+                                    aria-label={item.is_editable === false ? 'Lihat Threshold Sensor' : 'Ubah Konfigurasi Sensor'}
+                                    title={item.is_editable === false ? 'Lihat Threshold Sensor' : 'Ubah Konfigurasi Sensor'}
                                   >
                                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
