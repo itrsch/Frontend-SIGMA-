@@ -14,6 +14,39 @@ import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import mobileBackground from '../assets/images/patung-rs.png';
 import logoImg from '../assets/images/media_1789701912967.png';
 
+const lockoutStorageKey = 'sigma.login.lockoutUntil';
+
+const remainingLockout = (until) => Math.max(0, Math.ceil((until - Date.now()) / 1000));
+
+const parseLockout = (value) => {
+  const until = Number(value);
+  return Number.isFinite(until) && remainingLockout(until) > 0 ? until : 0;
+};
+
+const readStoredLockout = (storage) => {
+  try {
+    return parseLockout(window[storage].getItem(lockoutStorageKey));
+  } catch {
+    return 0;
+  }
+};
+
+const readLockout = () => readStoredLockout('localStorage') || readStoredLockout('sessionStorage');
+
+const writeLockout = (storage, until) => {
+  try {
+    if (until) window[storage].setItem(lockoutStorageKey, String(until));
+    else window[storage].removeItem(lockoutStorageKey);
+  } catch {
+    // Gunakan penyimpanan lain jika browser membatasi akses.
+  }
+};
+
+const saveLockout = (until) => {
+  writeLockout('localStorage', until);
+  writeLockout('sessionStorage', until);
+};
+
 const formatTime = (totalSeconds) => {
   if (totalSeconds <= 0) return '00:00';
   const minutes = Math.floor(totalSeconds / 60);
@@ -27,7 +60,8 @@ export const Login = () => {
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [lockoutSeconds, setLockoutSeconds] = useState(0);
+  const [lockoutUntil, setLockoutUntil] = useState(readLockout);
+  const [lockoutSeconds, setLockoutSeconds] = useState(() => remainingLockout(lockoutUntil));
 
   const { login, isAuthenticated, loading, sessionNotice } = useAuth();
   const navigate = useNavigate();
@@ -39,20 +73,27 @@ export const Login = () => {
   }, [isAuthenticated, navigate]);
 
   useEffect(() => {
-    if (lockoutSeconds <= 0) return;
+    if (!lockoutUntil) return;
 
     const interval = setInterval(() => {
-      setLockoutSeconds((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          return 0;
-        }
-        return prev - 1;
-      });
+      const seconds = remainingLockout(lockoutUntil);
+      setLockoutSeconds(seconds);
+      if (seconds === 0) setLockoutUntil(0);
     }, 1000);
-
     return () => clearInterval(interval);
-  }, [lockoutSeconds]);
+  }, [lockoutUntil]);
+
+  useEffect(() => {
+    const syncLockout = (event) => {
+      if (event.key !== lockoutStorageKey || event.storageArea !== window.localStorage) return;
+      const until = parseLockout(event.newValue);
+      writeLockout('sessionStorage', until);
+      setLockoutUntil(until);
+      setLockoutSeconds(remainingLockout(until));
+    };
+    window.addEventListener('storage', syncLockout);
+    return () => window.removeEventListener('storage', syncLockout);
+  }, []);
 
   const validate = () => {
     const errors = {};
@@ -69,9 +110,10 @@ export const Login = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (lockoutSeconds > 0) {
+    const seconds = remainingLockout(lockoutUntil);
+    if (seconds > 0) {
       showErrorToast(
-        `Akses masuk sedang dikunci sementara. Silakan tunggu ${formatTime(lockoutSeconds)} sebelum mencoba lagi.`,
+        `Akses masuk sedang dikunci sementara. Silakan tunggu ${formatTime(seconds)} sebelum mencoba lagi.`,
         'Batas Percobaan Terlampaui'
       );
       return;
@@ -85,6 +127,7 @@ export const Login = () => {
 
     try {
       await login(nik.trim(), password);
+      saveLockout(0);
       showSuccessToast('Selamat datang kembali di sistem SIGMA!', 'Berhasil Masuk');
       navigate('/dashboard', { replace: true });
     } catch (err) {
@@ -106,13 +149,15 @@ export const Login = () => {
           errorMessage = 'Akun Anda belum memiliki izin untuk mengakses sistem ini.';
           errorTitle = 'Akses Dibatasi';
         } else if (err.status === 429) {
-          const retrySeconds = err.data?.retry_after_seconds || 300;
-          setLockoutSeconds(retrySeconds);
-
-          const formattedTime = formatTime(retrySeconds);
-          const minutesNum = Math.ceil(retrySeconds / 60);
-
-          errorMessage = `Terlalu banyak percobaan masuk yang salah. Demi keamanan, form dikunci sementara selama ${formattedTime} (${minutesNum} menit).`;
+          const retrySeconds = Number(err.data?.retry_after_seconds);
+          errorMessage = err.message || 'Terlalu banyak percobaan masuk. Silakan coba lagi nanti.';
+          if (Number.isInteger(retrySeconds) && retrySeconds > 0) {
+            const until = Date.now() + retrySeconds * 1000;
+            saveLockout(until);
+            setLockoutUntil(until);
+            setLockoutSeconds(retrySeconds);
+            errorMessage = `Terlalu banyak percobaan masuk yang salah. Silakan coba lagi dalam ${formatTime(retrySeconds)}.`;
+          }
           errorTitle = 'Percobaan Terlalu Banyak';
         } else if (err.status >= 500) {
           errorMessage =

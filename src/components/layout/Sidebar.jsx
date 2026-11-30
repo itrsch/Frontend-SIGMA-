@@ -152,11 +152,6 @@ export const Sidebar = ({
                   >
                     {menu.label}
                   </span>
-                  {compactMobile && menu.key !== 'dashboard' && (
-                    <svg className="ml-auto size-3 shrink-0 text-slate-400 lg:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                      <path d="m9 5 7 7-7 7" />
-                    </svg>
-                  )}
                 </NavLink>
               ))}
             </div>
@@ -174,7 +169,7 @@ export const Sidebar = ({
               <button
                 type="button"
                 onClick={handleLogout}
-                title={isCollapsed ? (isGuest ? 'Keluar Mode Tamu' : 'Keluar Akun') : undefined}
+                title={isCollapsed ? 'Keluar' : undefined}
                 className={`w-full relative flex items-center gap-3 py-2.5 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer bg-red-600 hover:bg-red-700 text-white border border-red-600  ${
                   !isCollapsed ? 'px-3.5 justify-start' : 'lg:px-3 lg:justify-start px-3.5'
                 }`}
@@ -192,7 +187,7 @@ export const Sidebar = ({
                       : 'lg:max-w-0 lg:opacity-0 lg:pointer-events-none lg:-translate-x-2'
                   }`}
                 >
-                  {isGuest ? 'Keluar Mode Tamu' : 'Keluar Akun'}
+                  Keluar
                 </span>
               </button>
             </div>

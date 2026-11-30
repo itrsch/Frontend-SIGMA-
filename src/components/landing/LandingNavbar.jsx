@@ -212,12 +212,9 @@ export const LandingNavbar = () => {
                 setMobileMenuOpen(false);
                 navigate('/login');
               }}
-              className="w-full py-2.5 px-4 text-xs font-bold rounded-xl bg-[#2563eb] text-white hover:bg-[#1d4ed8] active:scale-95 transition-all  flex items-center justify-center gap-2"
+              className="w-full py-2.5 px-4 text-xs font-bold rounded-xl bg-[#2563eb] text-white hover:bg-[#1d4ed8] active:scale-95 transition-all flex items-center justify-center"
             >
               <span>Masuk ke Sistem</span>
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-              </svg>
             </button>
           </div>
         </div>

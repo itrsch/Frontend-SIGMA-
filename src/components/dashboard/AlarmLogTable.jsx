@@ -50,20 +50,24 @@ const getTicketStatusMeta = (rawStatus) => {
   };
 };
 
-export const AlarmLogTable = ({ limit = 5, onInitialLoad }) => {
+export const AlarmLogTable = ({ limit = 5, assignedOnly = false, onInitialLoad }) => {
   const navigate = useNavigate();
   const [tickets, setTickets] = useState([]);
+  const [loadError, setLoadError] = useState(false);
 
   useAutoRefresh(async (signal) => {
     try {
-      const res = await helpdeskService.getTickets({ limit }, signal);
+      const params = assignedOnly ? { limit, assigned_to: 'me' } : { limit };
+      const res = await helpdeskService.getTickets(params, signal);
       if (signal.aborted) return;
       const rows = Array.isArray(res?.data) ? res.data : [];
       setTickets(rows.slice(0, limit));
+      setLoadError(false);
     } catch (error) {
       if (signal.aborted) return;
       console.warn('Server belum dapat memberikan riwayat alarm terakhir.', error);
       setTickets([]);
+      setLoadError(true);
     } finally {
       if (!signal.aborted) onInitialLoad?.(false);
     }
@@ -76,7 +80,11 @@ export const AlarmLogTable = ({ limit = 5, onInitialLoad }) => {
     timestamp: formatWIB(ticket.created_at || ticket.triggered_at || ticket.timestamp),
     status: getTicketStatusMeta(ticket.status),
   }));
-  const emptyMessage = 'Belum ada catatan peristiwa alarm terbaru. Semua kondisi ruang server dalam keadaan normal.';
+  const emptyMessage = loadError
+    ? 'Riwayat alarm belum dapat dimuat.'
+    : assignedOnly
+      ? 'Belum ada riwayat alarm yang ditugaskan kepada Anda.'
+      : 'Belum ada catatan peristiwa alarm terbaru.';
 
   return (
     <div className="p-4 lg:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800  flex flex-col">
@@ -95,7 +103,9 @@ export const AlarmLogTable = ({ limit = 5, onInitialLoad }) => {
           </svg>
         </button>
         <p className="col-span-2 mt-0.5 text-ui-body text-slate-500 dark:text-slate-400 lg:col-span-1 lg:text-xs max-lg:text-ui-body">
-          Dibatasi {limit} catatan peristiwa alarm terbaru di ruang server.
+          {assignedOnly
+            ? `Menampilkan hingga ${limit} alarm terbaru yang ditugaskan kepada Anda.`
+            : `Dibatasi ${limit} catatan peristiwa alarm terbaru di ruang server.`}
         </p>
       </div>
 

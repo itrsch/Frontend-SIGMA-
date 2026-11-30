@@ -139,10 +139,13 @@ export function NotificationDrawer({
       const top = Math.max(8, trigger.closest('header')?.getBoundingClientRect().bottom ?? anchor.bottom);
       const viewport = document.documentElement.clientWidth;
       const width = Math.min(448, viewport - 16);
+      const mobile = window.matchMedia('(width < 64rem)').matches;
       const left = Math.min(Math.max(8, anchor.left + (anchor.width - width) / 2), viewport - width - 8);
       Object.assign(dialog.style, {
-        width: `${width}px`,
-        left: `${left}px`,
+        width: mobile ? 'min(448px, calc(100% - 24px))' : `${width}px`,
+        left: mobile ? '0' : `${left}px`,
+        right: mobile ? '0' : 'auto',
+        marginInline: mobile ? 'auto' : '0',
         top: `${top}px`,
         maxHeight: `calc(100dvh - ${top + 8}px)`,
       });

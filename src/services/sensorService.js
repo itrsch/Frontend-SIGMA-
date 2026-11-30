@@ -178,36 +178,11 @@ export const sensorService = {
 
 
 
-  getSensorHistory: async (sensorId = '', limit = 100, signal) => {
-
-    const query = new URLSearchParams();
-
-    if (sensorId) {
-
-      query.append('sensor_id', sensorId);
-
-
-    }
-
-    if (limit) query.append('limit', limit);
-
-
-
-    const queryString = query.toString() ? `?${query.toString()}` : '';
-
-    const data = await apiClient(`/api/secure/sensor/history${queryString}`, {
-
-      method: 'GET',
-      signal,
-
-    });
-
-
-
-    return data?.data || [];
-
+  getDashboardTrend: async (sensorCode, signal) => {
+    const query = new URLSearchParams({ sensor_code: sensorCode });
+    const data = await apiClient(`/api/secure/dashboard/trend?${query}`, { signal });
+    return data?.data ?? [];
   },
-
 
   /* Ubah konfigurasi batas dari API menjadi label yang bisa ditampilkan di tabel. */
   mapThresholdsToInfo: (rawThresholds, sensorIdentifier = '', unit = '') => {

@@ -9,7 +9,7 @@ import { sensorService } from '../services/sensorService';
 import { normalizeSensorReading } from '../utils/sensorIdentity';
 import { PageLoading } from '../components/ui/LoadingSpinner';
 import { useAuth } from '../hooks/useAuth';
-import { hasMenuPermission } from '../constants/permissions';
+import { hasFeaturePermission, hasMenuPermission } from '../constants/permissions';
 
 const getSensorIcon = (code = '', name = '') => {
   const codeUpper = (code || '').toUpperCase();
@@ -117,15 +117,15 @@ const MOBILE_SENSOR_ORDER = {
 };
 
 export const Dashboard = () => {
-  const { role } = useAuth();
+  const { role, user } = useAuth();
   const [sensorsList, setSensorsList] = useState([]);
   const [sensorError, setSensorError] = useState(false);
   const [isLoadingSensors, setIsLoadingSensors] = useState(true);
   const [isLoadingTrend, setIsLoadingTrend] = useState(true);
   const [isLoadingTickets, setIsLoadingTickets] = useState(true);
-  const showTrend = hasMenuPermission(role, 'sensors');
   const showTickets = hasMenuPermission(role, 'helpdesk');
-  const loading = isLoadingSensors || (showTrend && isLoadingTrend) || (showTickets && isLoadingTickets);
+  const assignedTicketsOnly = hasFeaturePermission(role, 'ticketWork');
+  const loading = isLoadingSensors || isLoadingTrend || (showTickets && isLoadingTickets);
 
   useAutoRefresh(async (signal) => {
     try {
@@ -192,8 +192,14 @@ export const Dashboard = () => {
           </div>
         </div>
 
-        {showTrend && <TrendChart24h sensors={sensorsList} onInitialLoad={setIsLoadingTrend} />}
-        {showTickets && <AlarmLogTable onInitialLoad={setIsLoadingTickets} />}
+        <TrendChart24h sensors={sensorsList} onInitialLoad={setIsLoadingTrend} />
+        {showTickets && (
+          <AlarmLogTable
+            key={`${role}:${user?.id ?? user?.nik ?? ''}`}
+            assignedOnly={assignedTicketsOnly}
+            onInitialLoad={setIsLoadingTickets}
+          />
+        )}
       </div>
     </>
   );

@@ -11,7 +11,7 @@ export function getEnvironmentSeries(readings) {
   const byCode = new Map(readings.map((sensor) => [sensor.sensor_code, sensor]));
   return environmentSeries.map(([key, code]) => {
     const sensor = byCode.get(code);
-    return { key, sensor, code: sensor?.sensor_id || code };
+    return { key, sensor, code };
   });
 }
 

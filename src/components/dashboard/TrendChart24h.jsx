@@ -92,7 +92,7 @@ export const TrendChart24h = ({ sensors = [], onInitialLoad }) => {
       const targetMap = getEnvironmentSeries(sensors);
 
       const historyResults = await Promise.allSettled(
-        targetMap.map((t) => sensorService.getSensorHistory(t.code, 150, signal))
+        targetMap.map(({ code }) => sensorService.getDashboardTrend(code, signal))
       );
 
       if (signal.aborted) return;
