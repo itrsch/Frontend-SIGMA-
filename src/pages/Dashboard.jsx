@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useAutoRefresh } from '../hooks/useAutoRefresh';
 
 import { SensorCard } from '../components/ui/SensorCard';
-import { TrendChart24h } from '../components/dashboard/TrendChart24h';
+import { EnvironmentTrendChart } from '../components/dashboard/EnvironmentTrendChart';
 import { AlarmLogTable } from '../components/dashboard/AlarmLogTable';
 import { sensorService } from '../services/sensorService';
 import { normalizeSensorReading } from '../utils/sensorIdentity';
@@ -192,7 +192,7 @@ export const Dashboard = () => {
           </div>
         </div>
 
-        <TrendChart24h sensors={sensorsList} onInitialLoad={setIsLoadingTrend} />
+        <EnvironmentTrendChart onInitialLoad={setIsLoadingTrend} />
         {showTickets && (
           <AlarmLogTable
             key={`${role}:${user?.id ?? user?.nik ?? ''}`}

@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent } from 'react';
 import { subscribePageResume } from '../utils/pageResume';
 
-export function useAutoRefresh(callback, interval, enabled = true) {
+export function useAutoRefresh(callback, interval, enabled = true, refreshKey) {
   const refresh = useEffectEvent(callback);
 
   useEffect(() => {
@@ -29,5 +29,5 @@ export function useAutoRefresh(callback, interval, enabled = true) {
       clearTimeout(timer);
       unsubscribe();
     };
-  }, [enabled, interval]);
+  }, [enabled, interval, refreshKey]);
 }

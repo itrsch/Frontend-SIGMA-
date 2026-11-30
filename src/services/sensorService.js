@@ -79,7 +79,7 @@ export const sensorService = {
 
 
 
-    if (!Array.isArray(result?.data)) {
+    if (!Array.isArray(result?.data) && result?.data !== null) {
 
       throw new Error('Respons riwayat sensor tidak valid. Silakan coba lagi.');
 
@@ -87,10 +87,10 @@ export const sensorService = {
 
 
 
+    const rows = result.data ?? [];
     const reportedTotal = result.pagination?.total_records;
     const hasTotal = reportedTotal != null && Number.isFinite(Number(reportedTotal)) && Number(reportedTotal) >= 0;
-    const totalCount = hasTotal ? Number(reportedTotal) : result.data.length;
-    const rows = result.data;
+    const totalCount = hasTotal ? Number(reportedTotal) : rows.length;
 
 
 
@@ -178,10 +178,10 @@ export const sensorService = {
 
 
 
-  getDashboardTrend: async (sensorCode, signal) => {
-    const query = new URLSearchParams({ sensor_code: sensorCode });
-    const data = await apiClient(`/api/secure/dashboard/trend?${query}`, { signal });
-    return data?.data ?? [];
+  getDashboardTrends: async (range, signal) => {
+    const query = new URLSearchParams({ range });
+    const response = await apiClient(`/api/secure/dashboard/trends?${query}`, { signal });
+    return response.data;
   },
 
   /* Ubah konfigurasi batas dari API menjadi label yang bisa ditampilkan di tabel. */
