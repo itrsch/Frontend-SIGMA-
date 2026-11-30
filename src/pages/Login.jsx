@@ -276,7 +276,7 @@ export const Login = () => {
                   </div>
                   <div>
                     Silakan tunggu{' '}
-                    <span className="font-mono font-bold text-amber-800 dark:text-amber-200">
+                    <span className="font-sans font-bold tabular-nums text-amber-800 dark:text-amber-200">
                       {formatTime(lockoutSeconds)}
                     </span>{' '}
                     sebelum mencoba kembali.

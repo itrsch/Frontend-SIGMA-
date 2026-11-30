@@ -51,14 +51,14 @@ export const SensorCard = ({
         </h3>
         {threshold && (
           <p className="text-[9.5px] sm:text-[10px] text-slate-400 dark:text-slate-500 truncate leading-none mt-0.5" title={`Batas Nilai Aman: ${threshold}`}>
-            Batas Aman: <span className="font-mono text-slate-500 dark:text-slate-400">{threshold}</span>
+            Batas Aman: <span className="font-sans tabular-nums text-slate-500 dark:text-slate-400">{threshold}</span>
           </p>
         )}
       </div>
 
       <div className="my-0.5 pb-0.5 min-w-0">
         <div className="flex items-baseline gap-0.5 lg:gap-1">
-          <span className={`${valueFontSize} font-extrabold text-slate-900 dark:text-slate-100 tracking-tight leading-tight break-words min-w-0 lg:truncate`}>
+          <span className={`${valueFontSize} font-extrabold tabular-nums text-slate-900 dark:text-slate-100 tracking-tight leading-tight break-words min-w-0 lg:truncate`}>
             {value}
           </span>
           {unit && (
@@ -72,7 +72,7 @@ export const SensorCard = ({
       {lastUpdated && (
         <div className="mt-1.5 pt-1 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[8.5px] sm:text-[9px] text-slate-400 dark:text-slate-500">
           <span>Diperbarui</span>
-          <span className="font-mono">{lastUpdated}</span>
+          <span className="font-sans tabular-nums">{lastUpdated}</span>
         </div>
       )}
     </div>

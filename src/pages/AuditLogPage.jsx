@@ -1,6 +1,7 @@
+import { TablePagination } from '../components/ui/TablePagination';
 import { PageLoading } from '../components/ui/LoadingSpinner';
 
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 
 import { CustomSelect } from '../components/ui/CustomSelect';
 import { CustomDateRangePicker } from '../components/ui/CustomDateRangePicker';
@@ -105,15 +106,6 @@ export const AuditLogPage = () => {
     pagination.total_records === 0 ? 0 : (page - 1) * limit + 1;
   const endRow = Math.min(page * limit, pagination.total_records);
 
-  const pageNumbers = useMemo(() => {
-    const total = pagination.total_pages || 1;
-    const pages = [];
-    for (let i = 1; i <= total; i++) {
-      pages.push(i);
-    }
-    return pages;
-  }, [pagination.total_pages]);
-
   return (
     <>
       {isLoading && <PageLoading label="Memuat audit log" />}
@@ -164,7 +156,7 @@ export const AuditLogPage = () => {
 
         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800  overflow-hidden">
           <div className="p-3 lg:overflow-x-auto lg:p-0">
-            <table aria-label="Audit Log" className="block lg:table w-full text-left border-collapse">
+            <table aria-label="Audit Log" className="data-table block lg:table w-full text-left border-collapse">
               <thead className="table-header sr-only lg:not-sr-only">
                 <tr>
                   <th scope="col" className="px-4 text-center w-14">NO</th>
@@ -176,7 +168,7 @@ export const AuditLogPage = () => {
                   <th scope="col" className="px-4">WAKTU LOGOUT</th>
                 </tr>
               </thead>
-              <tbody className="block space-y-2.5 lg:table-row-group lg:space-y-0 lg:divide-y divide-slate-100 dark:divide-slate-800/80">
+              <tbody className="block space-y-2.5 lg:table-row-group lg:space-y-0">
                 {isLoading ? null : error ? (
                   <tr className="block lg:table-row">
                     <td colSpan={7} className="block lg:table-cell py-12 text-center text-xs text-red-500 max-lg:text-ui-body">
@@ -217,9 +209,9 @@ export const AuditLogPage = () => {
                     return (
                       <tr
                         key={item.id || `log-${index}`}
-                        className="grid grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.25fr)] gap-x-2 gap-y-1.5 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 lg:table-row lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none dark:lg:bg-transparent hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                        className="grid table-record grid-cols-[2.25rem_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.25fr)] gap-x-2 gap-y-1.5 overflow-hidden lg:table-row hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
                       >
-                        <td className="hidden px-4 py-3.5 text-center text-xs text-slate-600 dark:text-slate-400 lg:table-cell max-lg:text-ui-body">
+                        <td className="hidden px-4 py-3.5 text-center text-xs lg:table-cell max-lg:text-ui-body">
                           {rowNumber}
                         </td>
 
@@ -230,37 +222,37 @@ export const AuditLogPage = () => {
                             >
                               {initials}
                             </div>
-                            <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 max-lg:text-ui-subtitle">
+                            <span className="text-xs font-semibold max-lg:text-ui-subtitle">
                               {item.name}
                             </span>
                           </div>
                         </td>
 
-                        <td className="min-w-0 wrap-anywhere col-start-2 row-start-2 lg:py-3.5 lg:px-4 text-xs text-slate-600 dark:text-slate-400 max-lg:text-ui-body">
+                        <td className="min-w-0 wrap-anywhere col-start-2 row-start-2 lg:py-3.5 lg:px-4 text-xs max-lg:text-ui-body">
                           <span className="block text-ui-label font-medium leading-tight text-slate-500 dark:text-slate-400 lg:hidden">NIK</span>
                           {item.nik || '-'}
                         </td>
 
-                        <td className="min-w-0 wrap-anywhere col-start-3 row-start-2 border-l border-slate-100 pl-1.5 dark:border-slate-800 lg:py-3.5 lg:px-4 text-xs text-slate-600 dark:text-slate-400 max-lg:text-ui-body">
+                        <td className="min-w-0 wrap-anywhere col-start-3 row-start-2 pl-1.5 lg:py-3.5 lg:px-4 text-xs max-lg:text-ui-body">
                           <span className="block text-ui-label font-medium leading-tight text-slate-500 dark:text-slate-400 lg:hidden">IP Address</span>
                           {item.ip_address}
                         </td>
 
-                        <td className="col-start-4 row-start-2 min-w-0 border-l border-slate-100 pl-1.5 text-ui-meta font-semibold text-slate-800 min-[380px]:text-ui-body dark:border-slate-800 dark:text-slate-200 lg:px-4 lg:py-3.5 lg:text-xs">
+                        <td className="col-start-4 row-start-2 min-w-0 pl-1.5 text-ui-meta font-semibold min-[380px]:text-ui-body dark:border-slate-800 lg:px-4 lg:py-3.5 lg:text-xs">
                           <span className="block text-ui-label font-medium leading-tight text-slate-500 dark:text-slate-400 lg:hidden">Role</span>
                           <span className="block max-lg:whitespace-nowrap" title={item.role}>{item.role}</span>
                         </td>
 
-                        <td className="hidden px-4 py-3.5 text-xs text-slate-600 dark:text-slate-400 lg:table-cell">
+                        <td className="hidden px-4 py-3.5 text-xs lg:table-cell">
                           {loginTime}
                         </td>
 
-                        <td className="hidden px-4 py-3.5 text-xs text-slate-600 dark:text-slate-400 lg:table-cell">
+                        <td className="hidden px-4 py-3.5 text-xs lg:table-cell">
                           {logoutTime}
                         </td>
 
-                        <td colSpan={2} className="col-span-4 col-start-1 row-start-3 -mx-3 -mb-3 mt-2 min-w-0 border-t border-slate-100 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-800/60 lg:hidden">
-                          <div className="grid grid-cols-2 divide-x divide-slate-200 text-ui-meta text-slate-600 dark:divide-slate-700 dark:text-slate-400">
+                        <td colSpan={2} className="col-span-4 col-start-1 row-start-3 mt-2 min-w-0 lg:hidden">
+                          <div className="grid grid-cols-2 text-ui-meta">
                             <div className="min-w-0 wrap-anywhere pr-2">
                               <span className="font-medium text-slate-500 dark:text-slate-400">Login: </span>
                               <span className="font-semibold">{loginTime}</span>
@@ -298,48 +290,7 @@ export const AuditLogPage = () => {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page <= 1}
-                className="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                title="Halaman sebelumnya"
-              >
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-                </svg>
-              </button>
-
-              {pageNumbers.map((pNum) => (
-                <button
-                  key={`page-${pNum}`}
-                  type="button"
-                  onClick={() => setPage(pNum)}
-                  className={`w-7 h-7 rounded-lg text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
-                    pNum === page
-                      ? 'bg-blue-600 text-white '
-                      : 'border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  {pNum}
-                </button>
-              ))}
-
-              <button
-                type="button"
-                onClick={() =>
-                  setPage((p) => Math.min(pagination.total_pages || 1, p + 1))
-                }
-                disabled={page >= (pagination.total_pages || 1)}
-                className="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                title="Halaman berikutnya"
-              >
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
-            </div>
+            <TablePagination page={page} totalPages={pagination.total_pages || 1} onPageChange={setPage} />
           </div>
         </div>
       </div>

@@ -99,7 +99,7 @@ function NotificationRow({ item, onClick, canOpen, isSaving }) {
           <span className="flex flex-wrap items-start justify-between gap-x-2 gap-y-0.5 lg:flex-nowrap">
             <span className="break-words text-xs font-semibold text-slate-900 dark:text-slate-100 max-lg:text-ui-body">{item.title}</span>
             <span className="flex shrink-0 items-center gap-1.5 text-ui-meta text-slate-500 dark:text-slate-400">
-              {time && <time dateTime={item.created_at}>{time}</time>}
+              {time && <time className="tabular-nums" dateTime={item.created_at}>{time}</time>}
               {!item.is_read && (
                 <>
                   <span aria-hidden="true" className="size-1.5 rounded-full bg-blue-600 dark:bg-blue-400" />

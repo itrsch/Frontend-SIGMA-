@@ -1,3 +1,4 @@
+import { TablePagination } from '../components/ui/TablePagination';
 import { PageLoading } from '../components/ui/LoadingSpinner';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -331,7 +332,7 @@ export const UsersPage = () => {
 
 
           <div className="p-3 lg:overflow-x-auto lg:p-0">
-            <table aria-label="Manajemen User" className="block lg:table w-full text-left text-xs max-lg:text-ui-body">
+            <table aria-label="Manajemen User" className="data-table block lg:table w-full text-left text-xs max-lg:text-ui-body">
               <thead className="table-header sr-only lg:not-sr-only">
                 <tr>
                   <th scope="col" className="px-4 text-center w-12 whitespace-nowrap">NO</th>
@@ -345,7 +346,7 @@ export const UsersPage = () => {
               </thead>
 
               <tbody
-                className={`block space-y-2.5 lg:table-row-group lg:space-y-0 lg:divide-y divide-slate-100 dark:divide-slate-800/60 bg-white dark:bg-slate-900 transition-opacity duration-200 ${
+                className={`block space-y-2.5 lg:table-row-group lg:space-y-0 bg-white dark:bg-slate-900 transition-opacity duration-200 ${
                   isPageChanging ? 'opacity-40 pointer-events-none' : 'opacity-100'
                 }`}
               >
@@ -376,9 +377,9 @@ export const UsersPage = () => {
                     return (
                       <tr
                         key={item.id || item.nik}
-                        className="grid group grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] gap-x-2 gap-y-0.5 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-800/35 lg:table-row lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 dark:lg:bg-transparent hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors"
+                        className="grid table-record group grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] gap-x-2 gap-y-0.5 lg:table-row hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors"
                       >
-                        <td className="hidden px-4 py-3.5 text-center font-medium whitespace-nowrap text-slate-400 lg:table-cell">
+                        <td className="hidden px-4 py-3.5 text-center font-medium whitespace-nowrap lg:table-cell">
                           {rowNumber}
                         </td>
 
@@ -390,18 +391,18 @@ export const UsersPage = () => {
                             >
                               {getInitials(name)}
                             </div>
-                            <span className="min-w-0 text-ui-body font-semibold leading-tight text-slate-800 dark:text-slate-100 lg:text-xs" title={name}>
+                            <span className="min-w-0 text-ui-body font-semibold leading-tight lg:text-xs" title={name}>
                               {name}
                             </span>
                           </div>
                         </td>
 
-                        <td className="col-start-1 row-start-3 min-w-0 pl-8 font-mono text-ui-meta text-slate-600 max-lg:truncate dark:text-slate-300 lg:px-4 lg:py-3.5 lg:text-xs lg:whitespace-nowrap" title={item.nik}>
+                        <td className="col-start-1 row-start-3 min-w-0 pl-8 tabular-nums text-ui-meta max-lg:truncate lg:px-4 lg:py-3.5 lg:text-xs lg:whitespace-nowrap" title={item.nik}>
                           <span className="mr-1 font-sans text-ui-label font-medium text-slate-500 dark:text-slate-400 lg:hidden">NIK</span>
                           {item.nik}
                         </td>
 
-                        <td className="min-w-0 wrap-anywhere col-start-1 row-start-2 pl-8 text-ui-meta font-semibold leading-tight text-slate-600 dark:text-slate-300 lg:px-4 lg:py-3.5 lg:text-xs lg:whitespace-nowrap">
+                        <td className="min-w-0 wrap-anywhere col-start-1 row-start-2 pl-8 text-ui-meta font-semibold leading-tight lg:px-4 lg:py-3.5 lg:text-xs lg:whitespace-nowrap">
                           {item.role || 'Guest'}
                         </td>
 
@@ -417,8 +418,8 @@ export const UsersPage = () => {
                           </span>
                         </td>
 
-                        <td className="min-w-0 wrap-anywhere col-start-2 row-span-4 row-start-1 border-l border-slate-100 pl-2 text-ui-meta leading-tight text-slate-500 dark:border-slate-800 dark:text-slate-400 lg:px-4 lg:py-3.5 lg:text-xs lg:whitespace-nowrap">
-                          <span className="block text-ui-label font-medium leading-tight text-slate-500 dark:text-slate-400 lg:hidden">Terakhir Kali Masuk</span>
+                        <td className="min-w-0 wrap-anywhere col-start-2 row-span-4 row-start-1 pl-2 text-ui-meta leading-tight lg:px-4 lg:py-3.5 lg:text-xs lg:whitespace-nowrap">
+                          <span className="block text-ui-label font-medium leading-tight lg:hidden">Terakhir Kali Masuk</span>
                           {lastLogin}
                         </td>
 
@@ -482,52 +483,7 @@ export const UsersPage = () => {
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => handlePageChange(currentPage - 1)}
-                disabled={currentPage <= 1 || isPageChanging}
-                className="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex items-center justify-center text-slate-500 dark:text-slate-400 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-95 transition-all duration-200 cursor-pointer"
-                title="Halaman Sebelumnya"
-              >
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
-                </svg>
-              </button>
-
-              {Array.from({ length: Math.max(1, paginationMeta.total_pages || 1) }, (_, i) => i + 1).map(
-                (p) => {
-                  const isActive = p === currentPage;
-                  return (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => handlePageChange(p)}
-                      disabled={isPageChanging}
-                      className={`w-7 h-7 rounded-lg text-xs font-semibold flex items-center justify-center active:scale-95 transition-all duration-200 cursor-pointer ${
-                        isActive
-                          ? 'bg-blue-600 text-white  font-bold'
-                          : 'border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      {p}
-                    </button>
-                  );
-                }
-              )}
-
-              <button
-                type="button"
-                onClick={() => handlePageChange(currentPage + 1)}
-                disabled={currentPage >= (paginationMeta.total_pages || 1) || isPageChanging}
-                className="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex items-center justify-center text-slate-500 dark:text-slate-400 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-50 dark:hover:bg-slate-800 active:scale-95 transition-all duration-200 cursor-pointer"
-                title="Halaman Selanjutnya"
-              >
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
-            </div>
+            <TablePagination page={currentPage} totalPages={paginationMeta.total_pages || 1} onPageChange={handlePageChange} disabled={isPageChanging} />
           </div>
         </div>
 

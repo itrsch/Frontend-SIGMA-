@@ -33,7 +33,7 @@ function App() {
   return (
     <ErrorBoundary>
       <ThemeProvider>
-        <Toaster richColors position="top-right" closeButton />
+        <Toaster richColors position="top-right" closeButton style={{ fontFamily: "var(--font-sans)" }} />
         <BrowserRouter>
           <AuthProvider>
             <Suspense fallback={<PageFallback />}>

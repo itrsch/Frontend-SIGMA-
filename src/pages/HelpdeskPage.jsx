@@ -1,3 +1,5 @@
+import { TablePagination } from '../components/ui/TablePagination';
+import { formatDateTimePartsWIB } from '../utils/dateTimeWIB';
 import { PageLoading } from '../components/ui/LoadingSpinner';
 import Wave from '../components/ui/Wave';
 import { normalizePagination } from '../utils/pagination';
@@ -103,27 +105,6 @@ const getSensorIcon = (name = '', code = '') => {
       <path strokeLinecap="round" strokeLinejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
     </svg>
   );
-};
-
-const formatWIB = (dateStr) => {
-  if (!dateStr) return { date: '-', time: '' };
-  try {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return { date: dateStr, time: '' };
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-    const day = d.getDate();
-    const month = months[d.getMonth()];
-    const year = d.getFullYear();
-    const hh = String(d.getHours()).padStart(2, '0');
-    const mm = String(d.getMinutes()).padStart(2, '0');
-    const ss = String(d.getSeconds()).padStart(2, '0');
-    return {
-      date: `${day} ${month} ${year},`,
-      time: `${hh}:${mm}:${ss} WIB`,
-    };
-  } catch {
-    return { date: dateStr, time: '' };
-  }
 };
 
 export const HelpdeskPage = () => {
@@ -421,7 +402,7 @@ export const HelpdeskPage = () => {
 
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden ">
           <div className="p-3 lg:overflow-x-auto lg:p-0" role="region" aria-label="Daftar tiket Helpdesk" tabIndex={0}>
-            <table aria-label="Helpdesk" className="block lg:table w-full lg:min-w-[920px] table-fixed text-left text-xs max-lg:text-ui-body">
+            <table aria-label="Helpdesk" className="data-table block lg:table w-full lg:min-w-[920px] table-fixed text-left text-xs max-lg:text-ui-body">
               <thead className="table-header sr-only lg:not-sr-only">
                 <tr>
                   <th scope="col" className="px-2 w-[4%] text-center whitespace-nowrap">NO</th>
@@ -434,7 +415,7 @@ export const HelpdeskPage = () => {
                   <th scope="col" className="px-2 w-[9%] text-center whitespace-nowrap">TINDAKAN</th>
                 </tr>
               </thead>
-              <tbody className="block space-y-2.5 lg:table-row-group lg:space-y-0 lg:divide-y divide-slate-100 dark:divide-slate-800/80">
+              <tbody className="block space-y-2.5 lg:table-row-group lg:space-y-0">
                 {loading ? null : tickets.length > 0 ? (
                   tickets.map((t, idx) => {
                     const statusStr = String(t.status || 'Aktif').toLowerCase();
@@ -446,13 +427,13 @@ export const HelpdeskPage = () => {
                       <tr
                         key={t.id || t.ticket_number || idx}
                         data-critical={isCritical || undefined}
-                        className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.45fr)_auto] gap-x-2 gap-y-1 rounded-xl border border-slate-200 max-lg:bg-slate-50/70 p-2.5 dark:border-slate-800 dark:max-lg:bg-slate-800/35 lg:table-row lg:rounded-none lg:border-0 lg:p-0 group transition-colors ${
+                        className={`grid table-record grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.45fr)_auto] gap-x-2 gap-y-1 lg:table-row group transition-colors ${
                           isCritical
                             ? 'bg-red-50 hover:bg-red-100/70 outline -outline-offset-1 outline-red-300 dark:bg-red-950/30 dark:hover:bg-red-950/50 dark:outline-red-800'
                             : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40'
                         }`}
                       >
-                        <td className="hidden px-2 py-3 text-center font-medium whitespace-nowrap text-slate-500 lg:table-cell">
+                        <td className="hidden px-2 py-3 text-center font-medium whitespace-nowrap lg:table-cell">
                           {(currentPage - 1) * 8 + idx + 1}
                         </td>
 
@@ -465,30 +446,30 @@ export const HelpdeskPage = () => {
                             }`}>
                               {getSensorIcon(t.sensor_name, t.sensor_code)}
                             </div>
-                            <span className="min-w-0 wrap-anywhere font-bold leading-relaxed max-lg:text-ui-body text-slate-900 dark:text-white group-data-[critical=true]:text-red-700 dark:group-data-[critical=true]:text-red-300">
+                            <span className="min-w-0 wrap-anywhere font-bold leading-relaxed max-lg:text-ui-body">
                               {t.sensor_name || 'Sensor Monitoring'}
                             </span>
                           </div>
                         </td>
 
-                        <td className="min-w-0 wrap-anywhere col-start-1 row-start-2 text-ui-meta wrap-anywhere lg:px-2.5 lg:py-3 font-mono font-medium text-slate-600 dark:text-slate-300">
-                          <span className="block text-ui-label font-medium leading-tight text-slate-500 dark:text-slate-400 lg:hidden">Sensor ID</span>
+                        <td className="min-w-0 wrap-anywhere col-start-1 row-start-2 text-ui-meta wrap-anywhere lg:px-2.5 lg:py-3 tabular-nums font-medium">
+                          <span className="block text-ui-label font-medium leading-tight lg:hidden">Sensor ID</span>
                           {t.sensor_code || '-'}
                         </td>
 
-                        <td className="min-w-0 wrap-anywhere col-start-2 row-start-2 text-ui-meta wrap-anywhere lg:px-2.5 lg:py-3 font-mono font-bold text-slate-800 dark:text-slate-200">
-                          <span className="block text-ui-label font-medium leading-tight text-slate-500 dark:text-slate-400 lg:hidden">Nomor Tiket</span>
+                        <td className="min-w-0 wrap-anywhere col-start-2 row-start-2 text-ui-meta wrap-anywhere lg:px-2.5 lg:py-3 tabular-nums font-bold">
+                          <span className="block text-ui-label font-medium leading-tight lg:hidden">Nomor Tiket</span>
                           {t.ticket_number || '-'}
                         </td>
 
                         <td className="min-w-0 wrap-anywhere col-span-2 col-start-1 row-start-3 lg:px-2.5 lg:py-3 lg:whitespace-nowrap leading-tight text-ui-body">
-                          <span className="block text-ui-label font-medium leading-tight text-slate-500 dark:text-slate-400 lg:hidden">Waktu Tiket Dibuat</span>
+                          <span className="block text-ui-label font-medium leading-tight lg:hidden">Waktu Tiket Dibuat</span>
                           {(() => {
-                            const wt = formatWIB(t.created_at);
+                            const wt = formatDateTimePartsWIB(t.created_at, 'short', true);
                             return (
                               <>
-                                <span className="block text-slate-800 dark:text-slate-200 font-medium">{wt.date}</span>
-                                {wt.time && <span className="block text-ui-meta text-slate-400 font-mono mt-0.5">{wt.time}</span>}
+                                <span className="block font-medium">{wt.date}</span>
+                                {wt.time && <span className="block text-ui-meta font-sans tabular-nums mt-0.5">{wt.time}</span>}
                               </>
                             );
                           })()}
@@ -508,7 +489,7 @@ export const HelpdeskPage = () => {
                           </span>
                         </td>
 
-                        <td className="min-w-0 wrap-anywhere col-start-3 row-span-2 row-start-2 text-right text-ui-body whitespace-pre-line wrap-anywhere lg:px-2.5 lg:py-3 leading-relaxed text-slate-600 dark:text-slate-400">
+                        <td className="min-w-0 wrap-anywhere col-start-3 row-span-2 row-start-2 text-right text-ui-body whitespace-pre-line wrap-anywhere lg:px-2.5 lg:py-3 leading-relaxed">
                           {t.description || '-'}
                         </td>
 
@@ -545,46 +526,7 @@ export const HelpdeskPage = () => {
               {paginationMeta.totalRecords} tiket
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 self-end sm:self-auto">
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage <= 1}
-                className="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-                title="Halaman Sebelumnya"
-              >
-                &lt;
-              </button>
-
-              {Array.from({ length: paginationMeta.totalPages }, (_, i) => i + 1).map((pg) => (
-                <button
-                  key={pg}
-                  type="button"
-                  onClick={() => setCurrentPage(pg)}
-                  className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    currentPage === pg
-                      ? 'bg-blue-600 text-white '
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  {pg}
-                </button>
-              ))}
-
-              <button
-                type="button"
-                onClick={() =>
-                  setCurrentPage((p) =>
-                    Math.min(paginationMeta.totalPages, p + 1)
-                  )
-                }
-                disabled={currentPage >= (paginationMeta.totalPages)}
-                className="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-                title="Halaman Selanjutnya"
-              >
-                &gt;
-              </button>
-            </div>
+            <TablePagination page={currentPage} totalPages={paginationMeta.totalPages} onPageChange={setCurrentPage} className="self-end sm:self-auto" />
           </div>
         </div>
 

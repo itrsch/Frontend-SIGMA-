@@ -259,7 +259,7 @@ export const TicketDetailModal = ({
               return (
                 <>
                   <span className="block">{dPart},</span>
-                  <span className="block font-mono text-ui-body font-semibold">{tPart}</span>
+                  <span className="block font-sans text-ui-body font-semibold tabular-nums">{tPart}</span>
                 </>
               );
             }

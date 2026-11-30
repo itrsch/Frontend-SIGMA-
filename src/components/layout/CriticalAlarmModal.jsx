@@ -160,7 +160,7 @@ export const CriticalAlarmModal = ({
             </div>
             <span className="hidden text-slate-400 lg:inline">:</span>
             <span className="text-slate-800 dark:text-slate-200 font-medium">
-              {formattedTime}
+              <span className="tabular-nums">{formattedTime}</span>
             </span>
 
             <div className="flex items-start gap-1.5 text-slate-500 dark:text-slate-400 max-lg:text-ui-meta lg:items-center lg:gap-2">
