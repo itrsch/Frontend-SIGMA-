@@ -6,6 +6,8 @@ import { useState, useMemo, useEffect, useRef } from 'react';
 import { ReportExportModal } from '../components/reports/ReportExportModal';
 import { usePageResume } from '../hooks/usePageResume';
 import { reportService } from '../services/reportService';
+import { sensorService } from '../services/sensorService';
+import { normalizeSensorReading } from '../utils/sensorIdentity';
 import { useAuth } from '../hooks/useAuth';
 import { hasFeaturePermission } from '../constants/permissions';
 import { CustomSelect } from '../components/ui/CustomSelect';
@@ -22,17 +24,17 @@ const SensorNavIcon = ({ className = 'w-5 h-5' }) => (
   </svg>
 );
 
-const SENSOR_LIST = [
-  { id: 'SHU-01', code: 'SHU-01', name: 'Suhu Ruang Server', color: '#3B82F6' },
-  { id: 'SHU-02', code: 'SHU-02', name: 'Suhu Rak Server', color: '#22C55E' },
-  { id: 'HUM-01', code: 'HUM-01', name: 'Kelembapan Ruang Server', color: '#EAB308' },
-  { id: 'HUM-02', code: 'HUM-02', name: 'Kelembapan Rak Server', color: '#A855F7' },
-  { id: 'SMK-01', code: 'SMK-01', name: 'Asap', fullName: 'Deteksi Asap', color: '#F43F5E' },
-  { id: 'DOOR-01', code: 'DOOR-01', name: 'Pintu', fullName: 'Pintu Ruang Server', color: '#06B6D4' },
-  { id: 'MOV-01', code: 'MOV-01', name: 'Gerakan', fullName: 'Deteksi Gerakan', color: '#34D399' },
-  { id: 'VBR-01', code: 'VBR-01', name: 'Getaran', fullName: 'Deteksi Getaran', color: '#F97316' },
-  { id: 'LEAK-01', code: 'LEAK-01', name: 'Kebocoran', fullName: 'Deteksi Kebocoran Air', color: '#C084FC' },
-];
+const SENSOR_COLORS = {
+  'SHU-01': '#3B82F6',
+  'SHU-02': '#22C55E',
+  'HUM-01': '#EAB308',
+  'HUM-02': '#A855F7',
+  'SMK-01': '#F43F5E',
+  'DOOR-01': '#06B6D4',
+  'MOV-01': '#34D399',
+  'VBR-01': '#F97316',
+  'LEAK-01': '#C084FC',
+};
 
 const SHORT_MONTH_NAMES_ID = [
   'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
@@ -122,6 +124,23 @@ export const ReportsPage = () => {
   const role = user?.role || 'Karyawan';
 
   const [exportOpen, setExportOpen] = useState(false);
+  const [sensorOptions, setSensorOptions] = useState([]);
+  const [sensorOptionsError, setSensorOptionsError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    sensorService.getDashboardSensors()
+      .then((data) => {
+        if (!active) return;
+        setSensorOptions(data.map((item) => normalizeSensorReading(item))
+          .filter((item) => item.sensor_code)
+          .map((item) => ({ code: item.sensor_code, name: item.sensor_name || item.sensor_code })));
+      })
+      .catch(() => {
+        if (active) setSensorOptionsError('Daftar filter sensor gagal dimuat.');
+      });
+    return () => { active = false; };
+  }, []);
 
   const [selectedSensorIds, setSelectedSensorIds] = useState([]);
   const [isAllSensorsSelected, setIsAllSensorsSelected] = useState(true);
@@ -186,7 +205,7 @@ export const ReportsPage = () => {
     setSelectedSensorIds((prev) => {
       const exists = prev.includes(code);
       const updated = exists ? prev.filter((id) => id !== code) : [...prev, code];
-      if (updated.length === 0 || updated.length === SENSOR_LIST.length) {
+      if (updated.length === 0 || updated.length === sensorOptions.length) {
         setIsAllSensorsSelected(true);
         return [];
       }
@@ -275,7 +294,7 @@ export const ReportsPage = () => {
         if (controller.signal.aborted) return;
         setIncidentData([...incidents.values()].map((item) => ({
           sensorCode: item.sensor_code, sensorName: item.sensor_name, count: item.count,
-          color: SENSOR_LIST.find((sensor) => sensor.code === item.sensor_code)?.color || '#64748B',
+          color: SENSOR_COLORS[item.sensor_code] || '#64748B',
         })));
         const colors = { Normal: '#10B981', Peringatan: '#F59E0B', Kritis: '#F43F5E', Offline: '#64748B' };
         setConditionData([...conditions].map(([condition, count]) => ({ condition, count, color: colors[condition] || '#64748B' })));
@@ -313,34 +332,39 @@ export const ReportsPage = () => {
 
   return (
     <>
-      <div className="space-y-6 pb-12 animate-fade-in">
+      <div className="space-y-4 pb-12 animate-fade-in lg:space-y-6">
+        <div className="lg:hidden">
+          <h1 className="text-sm font-bold max-lg:text-ui-title">Report</h1>
+          <p className="text-ui-body text-slate-500 dark:text-slate-400">Sistem Monitoring Ruang Server - RS Citra Husada</p>
+        </div>
         {reportLoading && !exportOpen && <PageLoading label="Memuat laporan" />}
+        {sensorOptionsError && <p role="alert" className="text-red-600">{sensorOptionsError}</p>}
         {reportError && <p role="alert" className="text-red-600">{reportError}</p>}
         <div className="flex flex-col lg:flex-row items-stretch lg:items-end justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="w-64 sm:w-72 shrink-0 relative" ref={sensorDropdownRef}>
-              <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5 block">
+          <div className="relative grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] items-start gap-2 lg:flex lg:flex-wrap lg:items-center lg:gap-3">
+            <div className="relative min-w-0 lg:w-72 lg:shrink-0" ref={sensorDropdownRef}>
+              <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5 block max-lg:text-ui-body">
                 Sensor <span className="text-rose-500">*</span>
               </label>
               <div
                 onClick={() => setIsSensorOpen(!isSensorOpen)}
                 data-filter-open={isSensorOpen}
-                className="filter-control filter-border w-full px-3.5 rounded-2xl bg-white dark:bg-slate-900 flex items-center justify-between transition-colors cursor-pointer select-none"
+                className="filter-control filter-border w-full px-3.5 rounded-2xl bg-white dark:bg-slate-900 flex items-center justify-between transition-colors cursor-pointer select-none max-lg:h-auto! max-lg:max-h-none!"
               >
-                <div className="flex items-center gap-1.5 flex-1 pr-2 min-w-0 overflow-hidden">
+                <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-1 pr-2 lg:overflow-hidden">
                   {isAllSensorsSelected ? (
-                    <span className="text-xs text-slate-400" title="Semua sensor ditampilkan secara default">Pilih sensor</span>
+                    <span className="whitespace-nowrap text-slate-500 dark:text-slate-400 lg:text-xs" title="Semua sensor ditampilkan secara default">Pilih sensor</span>
                   ) : selectedSensorIds.length === 0 ? (
-                    <span className="text-xs text-slate-400">Pilih sensor</span>
+                    <span className="whitespace-nowrap text-slate-500 dark:text-slate-400 lg:text-xs">Pilih sensor</span>
                   ) : (
                     selectedSensorIds.map((id) => {
-                      const s = SENSOR_LIST.find((item) => item.code === id || item.id === id);
+                      const s = sensorOptions.find((item) => item.code === id);
                       return (
                         <span
                           key={id}
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold bg-[#F0F6FE] dark:bg-blue-950/60 text-[#2563EB] dark:text-blue-400 border border-[#BFDBFE] dark:border-blue-800/80"
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl px-2 py-1 text-ui-body lg:px-3 lg:text-xs font-semibold bg-[#F0F6FE] dark:bg-blue-950/60 text-[#2563EB] dark:text-blue-400 border border-[#BFDBFE] dark:border-blue-800/80"
                         >
-                          <span>{s ? s.name : id}</span>
+                          <span className="whitespace-nowrap">{s ? s.name : id}</span>
                           <button
                             type="button"
                             onClick={(e) => {
@@ -374,7 +398,7 @@ export const ReportsPage = () => {
               </div>
 
               {isSensorOpen && (
-                <div className="absolute left-0 right-0 w-full mt-2 z-30 bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800  overflow-hidden p-2 space-y-1 animate-in fade-in zoom-in-95 duration-100 max-h-72 overflow-y-auto custom-scrollbar">
+                <div className="absolute left-0 z-30 mt-2 max-h-72 w-[min(16rem,calc(100vw-2rem))] space-y-1 overflow-y-auto rounded-2xl border border-slate-100 bg-white p-2 custom-scrollbar animate-in fade-in zoom-in-95 duration-100 dark:border-slate-800 dark:bg-slate-900 lg:w-full">
                   <div
                     onClick={() => handleToggleAllSensors(!isAllSensorsSelected)}
                     className={`flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl cursor-pointer transition-colors ${
@@ -392,10 +416,10 @@ export const ReportsPage = () => {
                     ) : (
                       <div className="w-5 h-5 rounded-md border-2 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shrink-0 transition-colors" />
                     )}
-                    <span className="text-sm font-semibold">Semua Sensor</span>
+                    <span className="text-ui-body font-semibold leading-snug lg:text-sm">Semua Sensor</span>
                   </div>
 
-                  {SENSOR_LIST.map((sensor) => {
+                  {sensorOptions.map((sensor) => {
                     const sId = sensor.code;
                     const sName = sensor.name;
                     const isChecked = !isAllSensorsSelected && selectedSensorIds.includes(sId);
@@ -419,7 +443,7 @@ export const ReportsPage = () => {
                         ) : (
                           <div className="w-5 h-5 rounded-md border-2 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shrink-0 transition-colors" />
                         )}
-                        <span className="text-sm font-semibold">{sName}</span>
+                        <span className="min-w-0 wrap-anywhere text-ui-body font-semibold leading-snug lg:text-sm">{sName}</span>
                       </div>
                     );
                   })}
@@ -427,8 +451,8 @@ export const ReportsPage = () => {
               )}
             </div>
 
-            <div className="w-64 shrink-0 relative" ref={dateRangeRef}>
-              <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5 block">
+            <div className="min-w-0 lg:relative lg:w-64 lg:shrink-0" ref={dateRangeRef}>
+              <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5 block max-lg:text-ui-body">
                 Rentang Waktu Tiket
               </label>
               <button
@@ -441,14 +465,14 @@ export const ReportsPage = () => {
                   setIsDateRangeOpen(!isDateRangeOpen);
                 }}
                 data-filter-open={isDateRangeOpen}
-                className="filter-control filter-border w-full px-3.5 rounded-xl bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center justify-between transition-colors  cursor-pointer"
+                className="filter-control filter-border w-full px-1.5 lg:px-3.5 rounded-xl bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center justify-between transition-colors  cursor-pointer max-lg:text-ui-body"
                 title={`Periode aktif: ${formatDisplayDateID(startDate)} - ${formatDisplayDateID(endDate)}`}
               >
-                <div className="flex items-center gap-2 truncate min-w-0">
+                <div className="flex min-w-0 items-center gap-1 truncate lg:gap-2">
                   <svg className="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                   </svg>
-                  <span className={`truncate ${hasChosenDateRange ? '' : 'text-slate-400'}`}>
+                  <span className={`truncate ${hasChosenDateRange ? '' : 'text-slate-500 dark:text-slate-400'}`}>
                     {hasChosenDateRange
                       ? `${formatDisplayDateID(startDate)} - ${formatDisplayDateID(endDate)}`
                       : 'Pilih rentang waktu'}
@@ -468,13 +492,13 @@ export const ReportsPage = () => {
               </button>
 
               {isDateRangeOpen && (
-                <div className="absolute left-0 mt-2 z-40 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 p-5    w-[540px] sm:w-[580px] max-w-[92vw] animate-in fade-in zoom-in-95 duration-150">
+                <div className="absolute inset-x-0 mt-2 z-40 lg:left-auto bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/90 dark:border-slate-800 w-full max-w-[36rem] p-3 sm:p-5 lg:w-[580px] animate-in fade-in zoom-in-95 duration-150">
                   <div className="grid grid-cols-2 gap-3 mb-4">
                     <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-2.5 border border-slate-200/80 dark:border-slate-700/80">
-                      <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
+                      <span className="text-ui-body font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
                         Tanggal Awal
                       </span>
-                      <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+                      <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100 max-lg:text-ui-body">
                         <svg className="w-3.5 h-3.5 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                         </svg>
@@ -482,10 +506,10 @@ export const ReportsPage = () => {
                       </div>
                     </div>
                     <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-2.5 border border-slate-200/80 dark:border-slate-700/80">
-                      <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
+                      <span className="text-ui-body font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
                         Tanggal Akhir
                       </span>
-                      <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
+                      <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100 max-lg:text-ui-body">
                         <svg className="w-3.5 h-3.5 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                         </svg>
@@ -541,7 +565,7 @@ export const ReportsPage = () => {
 
                       <div className="grid grid-cols-7 gap-1 text-center">
                         {DAY_NAMES_ID.map((d) => (
-                          <span key={d} className="text-[10px] font-bold text-slate-400 uppercase">
+                          <span key={d} className="text-ui-meta font-bold text-slate-400 uppercase">
                             {d}
                           </span>
                         ))}
@@ -553,7 +577,7 @@ export const ReportsPage = () => {
                             return (
                               <div
                                 key={`left-pad-${idx}`}
-                                className="h-7 flex items-center justify-center text-[11px] text-slate-300 dark:text-slate-600 select-none"
+                                className="h-7 flex items-center justify-center text-ui-body text-slate-300 dark:text-slate-600 select-none"
                               >
                                 {item.dayNumber}
                               </div>
@@ -626,7 +650,7 @@ export const ReportsPage = () => {
 
                       <div className="grid grid-cols-7 gap-1 text-center">
                         {DAY_NAMES_ID.map((d) => (
-                          <span key={d} className="text-[10px] font-bold text-slate-400 uppercase">
+                          <span key={d} className="text-ui-meta font-bold text-slate-400 uppercase">
                             {d}
                           </span>
                         ))}
@@ -638,7 +662,7 @@ export const ReportsPage = () => {
                             return (
                               <div
                                 key={`right-pad-${idx}`}
-                                className="h-7 flex items-center justify-center text-[11px] text-slate-300 dark:text-slate-600 select-none"
+                                className="h-7 flex items-center justify-center text-ui-body text-slate-300 dark:text-slate-600 select-none"
                               >
                                 {item.dayNumber}
                               </div>
@@ -667,7 +691,7 @@ export const ReportsPage = () => {
                   </div>
 
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4">
-                    <div className="text-xs text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+                    <div className="text-xs text-slate-600 dark:text-slate-400 flex items-center gap-1.5 max-lg:text-ui-body">
                       <svg className="w-4 h-4 text-blue-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                       </svg>
@@ -683,14 +707,14 @@ export const ReportsPage = () => {
                       <button
                         type="button"
                         onClick={handleCancelDateRange}
-                        className="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                        className="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer max-lg:text-ui-body"
                       >
                         Batal
                       </button>
                       <button
                         type="button"
                         onClick={handleApplyDateRange}
-                        className="px-5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white   transition-all cursor-pointer"
+                        className="px-5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white   transition-all cursor-pointer max-lg:text-ui-body"
                       >
                         Terapkan
                       </button>
@@ -706,7 +730,7 @@ export const ReportsPage = () => {
               <button
                 type="button"
                 onClick={() => setExportOpen(true)}
-                className="toolbar-control px-4 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors inline-flex items-center gap-2 cursor-pointer  "
+                className="toolbar-control px-4 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors inline-flex w-full items-center justify-center gap-2 cursor-pointer lg:w-auto   max-lg:text-ui-body"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
@@ -718,23 +742,23 @@ export const ReportsPage = () => {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8  space-y-6">
+        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-3.5 space-y-4 sm:p-6 lg:space-y-6 lg:p-8">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-100 dark:border-blue-900/40">
               <SensorNavIcon className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white max-lg:text-ui-title">
                 Distribusi Tiket Insiden per Sensor
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 max-lg:text-ui-body">
                 Persentase dan jumlah tiket insiden berdasarkan rentang waktu yang dipilih.
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center pt-2">
-            <div className="md:col-span-5 flex items-center justify-center py-2">
+          <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-2 pt-2 md:grid-cols-12 md:gap-8">
+            <div className="min-w-0 md:col-span-5 flex items-center justify-center py-2">
               <DonutChart
                 data={displayedIncidents}
                 totalLabel="Total Insiden"
@@ -747,7 +771,7 @@ export const ReportsPage = () => {
               />
             </div>
 
-            <div className="md:col-span-7 space-y-1.5">
+            <div className="min-w-0 md:col-span-7 space-y-1.5">
               {displayedIncidents.map((item) => {
                 const percent = totalIncidents > 0 ? Math.round((item.count / totalIncidents) * 100) : 0;
                 const isHovered = hoveredIncident === item.sensorCode;
@@ -757,26 +781,26 @@ export const ReportsPage = () => {
                     key={item.sensorCode}
                     onMouseEnter={() => setHoveredIncident(item.sensorCode)}
                     onMouseLeave={() => setHoveredIncident(null)}
-                    className={`flex items-center justify-between py-1.5 px-3 rounded-xl transition-all cursor-pointer ${
+                    className={`flex items-center justify-between gap-1 px-0.5 py-0.5 rounded-xl sm:px-3 sm:py-1.5 transition-all cursor-pointer ${
                       isHovered
                         ? 'bg-slate-100 dark:bg-slate-800/80 '
                         : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
                     }`}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex min-w-0 items-center gap-1 sm:gap-3">
                       <span
-                        className="w-3 h-3 rounded-full shrink-0 transition-transform duration-150"
+                        className="size-2 rounded-full sm:size-3 shrink-0 transition-transform duration-150"
                         style={{
                           backgroundColor: item.color,
                           transform: isHovered ? 'scale(1.3)' : 'scale(1)',
                         }}
                       />
-                      <span className="text-xs font-medium text-slate-700 dark:text-slate-300 truncate">
+                      <span className="wrap-anywhere text-ui-meta font-medium text-slate-700 dark:text-slate-300 sm:text-xs">
                         {item.sensorName}
                       </span>
                     </div>
 
-                    <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 shrink-0 ml-4">
+                    <span className="shrink-0 text-ui-meta font-semibold text-slate-900 dark:text-slate-100 sm:ml-4 sm:text-xs">
                       {item.count} ({percent}%)
                     </span>
                   </div>
@@ -786,23 +810,23 @@ export const ReportsPage = () => {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-7  space-y-6">
+        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-3.5 space-y-4 sm:p-6 lg:space-y-6 lg:p-7">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-100 dark:border-blue-900/40">
               <SensorNavIcon className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white max-lg:text-ui-title">
                 Distribusi Kondisi Sensor
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 max-lg:text-ui-body">
                 Persentase dan jumlah kondisi sensor berdasarkan rentang waktu yang dipilih.
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center pt-2">
-            <div className="md:col-span-5 flex items-center justify-center py-2">
+          <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-2 pt-2 md:grid-cols-12 md:gap-8">
+            <div className="min-w-0 md:col-span-5 flex items-center justify-center py-2">
               <DonutChart
                 data={displayedConditions}
                 totalLabel="Total Kondisi"
@@ -815,7 +839,7 @@ export const ReportsPage = () => {
               />
             </div>
 
-            <div className="md:col-span-7 space-y-3">
+            <div className="min-w-0 md:col-span-7 space-y-3">
               {displayedConditions.map((item) => {
                 const percent = totalConditions > 0 ? Math.round((item.count / totalConditions) * 100) : 0;
                 const isHovered = hoveredCondition === item.condition;
@@ -825,26 +849,26 @@ export const ReportsPage = () => {
                     key={item.condition}
                     onMouseEnter={() => setHoveredCondition(item.condition)}
                     onMouseLeave={() => setHoveredCondition(null)}
-                    className={`flex items-center justify-between py-1.5 px-3 rounded-xl transition-all cursor-pointer ${
+                    className={`flex items-center justify-between gap-1 px-0.5 py-0.5 rounded-xl sm:px-3 sm:py-1.5 transition-all cursor-pointer ${
                       isHovered
                         ? 'bg-slate-100 dark:bg-slate-800/80 '
                         : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
                     }`}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex min-w-0 items-center gap-1 sm:gap-3">
                       <span
-                        className="w-3 h-3 rounded-full shrink-0 transition-transform duration-150"
+                        className="size-2 rounded-full sm:size-3 shrink-0 transition-transform duration-150"
                         style={{
                           backgroundColor: item.color,
                           transform: isHovered ? 'scale(1.3)' : 'scale(1)',
                         }}
                       />
-                      <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                      <span className="wrap-anywhere text-ui-meta font-medium text-slate-700 dark:text-slate-300 sm:text-xs">
                         {item.condition}
                       </span>
                     </div>
 
-                    <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 shrink-0 ml-4">
+                    <span className="shrink-0 text-ui-meta font-semibold text-slate-900 dark:text-slate-100 sm:ml-4 sm:text-xs">
                       {item.count} ({percent}%)
                     </span>
                   </div>

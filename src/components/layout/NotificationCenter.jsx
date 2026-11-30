@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { hasMenuPermission } from '../../constants/permissions';
@@ -34,7 +35,7 @@ function notificationTarget(item, role) {
   return destination && hasMenuPermission(role, destination[1]) ? { path: destination[0] } : null;
 }
 
-export function NotificationCenter({ userId, role, blocked, criticalAlarmActive }) {
+export function NotificationCenter({ userId, role, blocked, criticalAlarmActive, compact, mobileSlot, onMobileOpen }) {
   const navigate = useNavigate();
   const { enabled: soundEnabled, toggle: toggleSound, checkNewItems } = useNotificationSound(userId, criticalAlarmActive);
   const checkSound = useEffectEvent(checkNewItems);
@@ -172,16 +173,34 @@ export function NotificationCenter({ userId, role, blocked, criticalAlarmActive 
         aria-expanded={Boolean(view)}
         aria-haspopup="dialog"
         aria-controls={view ? 'notification-panel' : undefined}
-        className="flex h-8.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-default dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 sm:px-3"
+        className={`relative flex h-8.5 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-default dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 sm:px-3 ${compact ? 'max-lg:gap-0.5 max-lg:border-transparent max-lg:bg-transparent max-lg:px-1.5' : ''}`}
       >
         <NotificationIcon name="bell" />
-        <span className="hidden sm:inline">Notifikasi</span>
+        <span className={compact ? "hidden lg:inline" : "hidden sm:inline"}>Notifikasi</span>
         {unreadCount > 0 && (
-          <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white">
+          <span aria-hidden="true" className="flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-ui-meta font-bold leading-none text-white max-lg:absolute max-lg:-right-0.5 max-lg:top-0.5 max-lg:h-3.5 max-lg:min-w-3.5 max-lg:px-0.5 max-lg:text-[9px]">
             {unreadCount}
           </span>
         )}
       </button>
+
+      {mobileSlot && createPortal(
+        <button
+          type="button"
+          disabled={blocked}
+          onClick={() => {
+            onMobileOpen();
+            changeView({ category: 'all', limit: 6 });
+          }}
+          aria-haspopup="dialog"
+          className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 max-lg:text-ui-body"
+        >
+          <NotificationIcon name="bell" className="size-5 text-slate-500" />
+          Notifikasi
+          {unreadCount > 0 && <span className="ml-auto rounded-full bg-rose-500 px-1.5 text-ui-meta text-white">{unreadCount}</span>}
+        </button>,
+        mobileSlot,
+      )}
 
       {view && (
         <NotificationDrawer

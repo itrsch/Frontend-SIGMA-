@@ -1,4 +1,6 @@
 
+import { cn } from '../../utils/cn';
+
 const normalizeStatusKey = (status) => {
   if (!status) return 'NORMAL';
   const str = String(status).toUpperCase().replace(/\s+/g, '_');
@@ -13,7 +15,7 @@ const normalizeStatusKey = (status) => {
   return 'NORMAL';
 };
 
-export const Badge = ({ children, status = 'NORMAL', showDot = false, className = '' }) => {
+export const Badge = ({ children, status = 'NORMAL', showDot = false, className = '', title }) => {
   const styles = {
     NORMAL: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
     WARNING: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
@@ -28,7 +30,8 @@ export const Badge = ({ children, status = 'NORMAL', showDot = false, className 
 
   return (
     <span
-      className={`inline-flex items-center justify-center min-w-[64px] px-2 py-0.5 rounded-md text-[10px] font-bold border whitespace-nowrap transition-all ${currentStyle} ${className}`}
+      title={title}
+      className={cn(`inline-flex items-center justify-center min-w-[64px] px-2 py-0.5 rounded-md text-[10px] font-bold border whitespace-nowrap transition-all ${currentStyle}`, className)}
     >
       {showDot && (
         <span className="w-1.5 h-1.5 rounded-full bg-current mr-1 flex-shrink-0" />

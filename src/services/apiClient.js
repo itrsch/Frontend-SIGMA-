@@ -31,7 +31,7 @@ export const apiClient = async (endpoint, { notifyOnUnauthorized = true, ...opti
     ...(options.headers || {}),
   };
 
-  if (token && token !== 'guest-demo-token') {
+  if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
 

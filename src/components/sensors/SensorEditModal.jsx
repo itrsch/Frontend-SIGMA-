@@ -401,13 +401,13 @@ export const SensorEditModal = ({
       aria-labelledby="threshold-modal-title"
     >
       <div
-        className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800  p-5 sm:p-7 flex flex-col space-y-4 sm:space-y-4.5 max-h-[92vh] overflow-y-auto custom-scrollbar"
+        className="relative w-full min-w-0 max-w-lg bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800  p-3.5 sm:p-7 flex flex-col space-y-4 sm:space-y-4.5 max-h-[calc(100dvh-1.5rem)] sm:max-h-[92vh] overflow-y-auto custom-scrollbar"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
           <h2
             id="threshold-modal-title"
-            className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight"
+            className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight max-lg:text-ui-title"
           >
             Pengaturan Threshold
           </h2>
@@ -423,16 +423,16 @@ export const SensorEditModal = ({
           </button>
         </div>
 
-        <div className="p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-3 ">
+        <div className="p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
               {getSensorIconLarge(sensor.sensor_name, sensorCode)}
             </div>
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
+              <h3 className="break-words text-sm font-bold text-slate-900 dark:text-white max-lg:text-ui-body">
                 {sensor.sensor_name || 'Sensor Monitoring'}
               </h3>
-              <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
+              <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5 max-lg:text-ui-body">
                 {sensorCode}
               </span>
             </div>
@@ -449,23 +449,23 @@ export const SensorEditModal = ({
           </span>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form onSubmit={handleSubmit} className="min-w-0 space-y-3 [&>div]:min-w-0">
           {isHum && (
             <>
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-3.5 sm:p-4 flex items-center justify-between gap-3 ">
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
                   <div className="min-w-0">
-                    <span className="text-sm font-bold text-slate-900 dark:text-white block">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
                       Kritis
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5 max-lg:text-ui-body">
                       Batas bawah kritis
                     </span>
                   </div>
                 </div>
                 <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-rose-500 shrink-0">
-                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none">
+                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none max-lg:text-ui-body">
                     ≤
                   </span>
                   <input
@@ -475,29 +475,29 @@ export const SensorEditModal = ({
                     value={humCritLow}
                     onChange={(e) => setHumCritLow(e.target.value)}
                     required
-                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
                     placeholder="29"
                   />
-                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none">
+                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
                     %
                   </span>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 p-3.5 sm:p-4 flex items-center justify-between gap-3 ">
+              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
                   <div className="min-w-0">
-                    <span className="text-sm font-bold text-slate-900 dark:text-white block">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
                       Peringatan
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5 max-lg:text-ui-body">
                       Batas bawah peringatan
                     </span>
                   </div>
                 </div>
                 <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-amber-500 shrink-0">
-                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none">
+                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none max-lg:text-ui-body">
                     ≥
                   </span>
                   <input
@@ -507,29 +507,29 @@ export const SensorEditModal = ({
                     value={humWarnLow}
                     onChange={(e) => setHumWarnLow(e.target.value)}
                     required
-                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
                     placeholder="30"
                   />
-                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none">
+                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
                     %
                   </span>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-3.5 sm:p-4 flex items-center justify-between gap-3 ">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                   <div className="min-w-0">
-                    <span className="text-sm font-bold text-slate-900 dark:text-white block">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
                       Nilai Normal
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5 max-lg:text-ui-body">
                       Rentang kondisi normal
                     </span>
                   </div>
                 </div>
                 <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-emerald-500 shrink-0">
-                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none">
+                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none max-lg:text-ui-body">
                     ≥
                   </span>
                   <input
@@ -539,29 +539,29 @@ export const SensorEditModal = ({
                     value={humNormal}
                     onChange={(e) => setHumNormal(e.target.value)}
                     required
-                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
                     placeholder="40"
                   />
-                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none">
+                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
                     %
                   </span>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 p-3.5 sm:p-4 flex items-center justify-between gap-3 ">
+              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
                   <div className="min-w-0">
-                    <span className="text-sm font-bold text-slate-900 dark:text-white block">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
                       Peringatan
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5 max-lg:text-ui-body">
                       Batas atas peringatan
                     </span>
                   </div>
                 </div>
                 <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-amber-500 shrink-0">
-                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none">
+                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none max-lg:text-ui-body">
                     ≥
                   </span>
                   <input
@@ -571,29 +571,29 @@ export const SensorEditModal = ({
                     value={humWarnHigh}
                     onChange={(e) => setHumWarnHigh(e.target.value)}
                     required
-                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
                     placeholder="61"
                   />
-                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none">
+                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
                     %
                   </span>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-3.5 sm:p-4 flex items-center justify-between gap-3 ">
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
                   <div className="min-w-0">
-                    <span className="text-sm font-bold text-slate-900 dark:text-white block">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
                       Kritis
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5 max-lg:text-ui-body">
                       Batas atas kritis
                     </span>
                   </div>
                 </div>
                 <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-rose-500 shrink-0">
-                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none">
+                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none max-lg:text-ui-body">
                     ≥
                   </span>
                   <input
@@ -603,10 +603,10 @@ export const SensorEditModal = ({
                     value={humCritHigh}
                     onChange={(e) => setHumCritHigh(e.target.value)}
                     required
-                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
                     placeholder="71"
                   />
-                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none">
+                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
                     %
                   </span>
                 </div>
@@ -616,36 +616,36 @@ export const SensorEditModal = ({
 
           {isSmoke && (
             <>
-              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex items-center justify-between gap-3 ">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                   <div className="min-w-0">
-                    <span className="text-sm font-bold text-slate-900 dark:text-white block">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
                       Nilai Normal
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5 max-lg:text-ui-body">
                       Rentang kondisi normal
                     </span>
                   </div>
                 </div>
-                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none">
+                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
                   Tidak terdeteksi
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex items-center justify-between gap-3 ">
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
                   <div className="min-w-0">
-                    <span className="text-sm font-bold text-slate-900 dark:text-white block">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
                       Kritis
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5 max-lg:text-ui-body">
                       Batas kritis
                     </span>
                   </div>
                 </div>
-                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none">
+                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
                   Terdeteksi
                 </div>
               </div>
@@ -654,37 +654,37 @@ export const SensorEditModal = ({
 
           {isDoor && (
             <>
-              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex items-center justify-between gap-3 ">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                   <div className="min-w-0">
-                    <span className="text-sm font-bold text-slate-900 dark:text-white block">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
                       Nilai Normal
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5 max-lg:text-ui-body">
                       Rentang kondisi normal
                     </span>
                   </div>
                 </div>
-                <div className="px-5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none">
+                <div className="px-5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
                   Tertutup
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 p-4 flex items-center justify-between gap-3 ">
+              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
                   <div className="min-w-0">
-                    <span className="text-sm font-bold text-slate-900 dark:text-white block">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
                       Peringatan
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5 max-lg:text-ui-body">
                       Batas peringatan
                     </span>
                   </div>
                 </div>
                 <div className="flex items-center rounded-xl border border-amber-300/80 dark:border-amber-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-amber-500 shrink-0">
-                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none">
+                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none max-lg:text-ui-body">
                     ≥
                   </span>
                   <input
@@ -694,10 +694,10 @@ export const SensorEditModal = ({
                     value={doorWarnVal}
                     onChange={(e) => setDoorWarnVal(e.target.value)}
                     required
-                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
                     placeholder="5"
                   />
-                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none">
+                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
                     Menit
                   </span>
                 </div>
@@ -707,37 +707,37 @@ export const SensorEditModal = ({
 
           {isVib && (
             <>
-              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex items-center justify-between gap-3 ">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                   <div className="min-w-0">
-                    <span className="text-sm font-bold text-slate-900 dark:text-white block">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
                       Nilai Normal
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5 max-lg:text-ui-body">
                       Rentang kondisi normal
                     </span>
                   </div>
                 </div>
-                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none">
+                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
                   Tidak terdeteksi
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex items-center justify-between gap-3 ">
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
                   <div className="min-w-0">
-                    <span className="text-sm font-bold text-slate-900 dark:text-white block">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
                       Kritis
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5 max-lg:text-ui-body">
                       Batas kritis
                     </span>
                   </div>
                 </div>
                 <div className="flex items-center rounded-xl border border-rose-300/80 dark:border-rose-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-rose-500 shrink-0">
-                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-rose-600 dark:text-rose-400 select-none">
+                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-rose-600 dark:text-rose-400 select-none max-lg:text-ui-body">
                     ≥
                   </span>
                   <input
@@ -747,10 +747,10 @@ export const SensorEditModal = ({
                     value={vibCritVal}
                     onChange={(e) => setVibCritVal(e.target.value)}
                     required
-                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-rose-600 dark:text-rose-400 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-rose-600 dark:text-rose-400 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
                     placeholder="5"
                   />
-                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none">
+                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
                     Detik
                   </span>
                 </div>
@@ -760,36 +760,36 @@ export const SensorEditModal = ({
 
           {isLeak && (
             <>
-              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex items-center justify-between gap-3 ">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                   <div className="min-w-0">
-                    <span className="text-sm font-bold text-slate-900 dark:text-white block">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
                       Nilai Normal
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5 max-lg:text-ui-body">
                       Kondisi aman
                     </span>
                   </div>
                 </div>
-                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none">
+                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
                   Tidak terdeteksi
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex items-center justify-between gap-3 ">
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
                   <div className="min-w-0">
-                    <span className="text-sm font-bold text-slate-900 dark:text-white block">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
                       Kritis
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5 max-lg:text-ui-body">
                       Kebocoran terdeteksi
                     </span>
                   </div>
                 </div>
-                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none">
+                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
                   Terdeteksi
                 </div>
               </div>
@@ -798,35 +798,35 @@ export const SensorEditModal = ({
 
           {isMotion && (
             <>
-              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex items-center justify-between gap-3 ">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                   <div className="min-w-0">
-                    <span className="text-sm font-bold text-slate-900 dark:text-white block">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
                       Nilai Normal
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5 max-lg:text-ui-body">
                       Rentang kondisi normal
                     </span>
                   </div>
                 </div>
-                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none">
+                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
                   Tidak terdeteksi
                 </div>
               </div>
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex items-center justify-between gap-3 ">
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
                   <div className="min-w-0">
-                    <span className="text-sm font-bold text-slate-900 dark:text-white block">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
                       Kritis
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5 max-lg:text-ui-body">
                       Batas kritis
                     </span>
                   </div>
                 </div>
-                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none">
+                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
                   Terdeteksi
                 </div>
               </div>
@@ -835,20 +835,20 @@ export const SensorEditModal = ({
 
           {isTemp && (
             <>
-              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex items-center justify-between gap-3 ">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                   <div className="min-w-0">
-                    <span className="text-sm font-bold text-slate-900 dark:text-white block">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
                       Nilai Normal
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5 max-lg:text-ui-body">
                       Batas kondisi normal
                     </span>
                   </div>
                 </div>
                 <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-emerald-500 shrink-0">
-                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 select-none">
+                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 select-none max-lg:text-ui-body">
                     ≥
                   </span>
                   <input
@@ -858,29 +858,29 @@ export const SensorEditModal = ({
                     value={tempNormalMin}
                     onChange={(e) => setTempNormalMin(e.target.value)}
                     required
-                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
                     placeholder="0"
                   />
-                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none">
+                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
                     °C
                   </span>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 p-4 flex items-center justify-between gap-3 ">
+              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
                   <div className="min-w-0">
-                    <span className="text-sm font-bold text-slate-900 dark:text-white block">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
                       Peringatan
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5 max-lg:text-ui-body">
                       Batas peringatan
                     </span>
                   </div>
                 </div>
                 <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-amber-500 shrink-0">
-                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none">
+                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none max-lg:text-ui-body">
                     ≥
                   </span>
                   <input
@@ -890,29 +890,29 @@ export const SensorEditModal = ({
                     value={tempWarnVal}
                     onChange={(e) => setTempWarnVal(e.target.value)}
                     required
-                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
                     placeholder="28"
                   />
-                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none">
+                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
                     °C
                   </span>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex items-center justify-between gap-3 ">
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
                   <div className="min-w-0">
-                    <span className="text-sm font-bold text-slate-900 dark:text-white block">
+                    <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
                       Kritis
                     </span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5">
+                    <span className="text-xs text-slate-500 dark:text-slate-400 block mt-0.5 max-lg:text-ui-body">
                       Batas kritis
                     </span>
                   </div>
                 </div>
                 <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-rose-500 shrink-0">
-                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-rose-600 dark:text-rose-400 select-none">
+                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-rose-600 dark:text-rose-400 select-none max-lg:text-ui-body">
                     ≥
                   </span>
                   <input
@@ -922,10 +922,10 @@ export const SensorEditModal = ({
                     value={tempCritVal}
                     onChange={(e) => setTempCritVal(e.target.value)}
                     required
-                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-rose-600 dark:text-rose-400 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-rose-600 dark:text-rose-400 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
                     placeholder="30"
                   />
-                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none">
+                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
                     °C
                   </span>
                 </div>
@@ -934,7 +934,7 @@ export const SensorEditModal = ({
           )}
 
           {validationError && (
-            <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-2.5 animate-fade-in ">
+            <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-xs font-semibold text-rose-600 dark:text-rose-400 flex items-center gap-2.5 animate-fade-in  max-lg:text-ui-body">
               <svg className="w-4 h-4 shrink-0 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
@@ -943,19 +943,19 @@ export const SensorEditModal = ({
           )}
 
           {!isStaticBinary && (
-            <div className="flex items-center justify-end gap-3 pt-3 sm:pt-4">
+            <div className="modal-actions flex flex-wrap items-center justify-end gap-2 pt-3 sm:gap-3 sm:pt-4">
               <button
                 type="button"
                 onClick={onClose}
                 disabled={isSaving}
-                className="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                className="px-5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer max-lg:text-ui-body"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={Boolean(validationError) || isSaving}
-                className="inline-flex h-12 min-w-[140px] cursor-pointer items-center justify-center gap-3 rounded-2xl bg-[#2563eb] px-4 text-base font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex min-h-10 sm:h-12 sm:min-w-[140px] cursor-pointer items-center justify-center gap-3 rounded-2xl bg-[#2563eb] px-4 text-base font-medium text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
                 title={validationError || 'Simpan Pengaturan Threshold'}
               >
                 <LoadingButtonContent busy={isSaving} label="Menyimpan threshold">

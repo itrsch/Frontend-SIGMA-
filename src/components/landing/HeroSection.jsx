@@ -33,7 +33,7 @@ export const HeroSection = ({ active = true }) => {
 
             <RotatingHeroText align="left" active={active} />
 
-            <p className="text-xs sm:text-sm md:text-base text-black dark:text-slate-200 font-medium sm:font-semibold max-w-xl leading-relaxed pt-1">
+            <p className="text-xs sm:text-sm md:text-base text-black dark:text-slate-200 font-medium sm:font-semibold max-w-xl leading-relaxed pt-1 max-md:text-ui-body">
               Sistem ini membantu memantau kondisi ruang server melalui sensor yang memeriksa suhu, kelembapan, asap, pintu, gerakan, getaran, dan kebocoran air.
             </p>
 

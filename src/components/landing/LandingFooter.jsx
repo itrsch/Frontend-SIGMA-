@@ -18,7 +18,7 @@ export const LandingFooter = () => {
               </span>
             </div>
 
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-xs text-slate-400 leading-relaxed max-md:text-ui-body">
               Sistem untuk membantu memantau kondisi ruang server melalui tujuh parameter utama: suhu, kelembapan, asap, pintu, gerakan, getaran, dan kebocoran air.
             </p>
           </div>
@@ -27,7 +27,7 @@ export const LandingFooter = () => {
             <h4 className="text-xs font-extrabold uppercase tracking-wider text-blue-400">
               SIGMA IoT — Sistem Monitoring Ruang Server
             </h4>
-            <p className="text-xs text-slate-400 font-medium">
+            <p className="text-xs text-slate-400 font-medium max-md:text-ui-body">
               Sistem Monitoring Ruang Server v1.0
             </p>
           </div>

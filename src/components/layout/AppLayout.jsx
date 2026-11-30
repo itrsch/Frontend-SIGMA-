@@ -7,6 +7,8 @@ import { PageLoading } from '../ui/LoadingSpinner';
 
 export const AppLayout = () => {
   const location = useLocation();
+  const compactMobile = ['/dashboard', '/sensors', '/users', '/helpdesk', '/reports', '/audit-log', '/restore', '/server-access'].includes(location.pathname);
+  const [mobileNotificationSlot, setMobileNotificationSlot] = useState(null);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
@@ -15,8 +17,10 @@ export const AppLayout = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex transition-colors duration-300">
+    <div className={`min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex transition-colors duration-300 ${compactMobile ? 'max-lg:bg-[#edf3fa] dark:max-lg:bg-slate-950' : ''}`}>
       <Sidebar
+        compactMobile={compactMobile}
+        notificationSlotRef={setMobileNotificationSlot}
         isOpen={isMobileOpen}
         onClose={() => setIsMobileOpen(false)}
         isCollapsed={isSidebarCollapsed}
@@ -30,12 +34,14 @@ export const AppLayout = () => {
       >
         <Header
           onToggleMobileSidebar={() => setIsMobileOpen((prev) => !prev)}
-          isSidebarCollapsed={isSidebarCollapsed}
-          onToggleSidebar={handleToggleSidebar}
+          compactMobile={compactMobile}
+          mobileSidebarOpen={isMobileOpen}
+          mobileNotificationSlot={isMobileOpen && compactMobile ? mobileNotificationSlot : null}
+          onMobileNotification={() => setIsMobileOpen(false)}
         />
         <main
           key={location.pathname}
-          className="relative flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto animate-page-smooth focus:outline-none"
+          className={`relative flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto animate-page-smooth focus:outline-none ${compactMobile ? 'max-sm:pt-2' : ''}`}
         >
           <Suspense fallback={<PageLoading label="Memuat halaman" />}>
             <Outlet />

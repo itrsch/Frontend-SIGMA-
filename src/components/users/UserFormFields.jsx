@@ -2,14 +2,14 @@ import { useState, useEffect, useRef } from 'react';
 
 export const SectionBanner = ({ title }) => (
   <div className="w-full bg-[#f0f6ff] dark:bg-slate-800/80 px-4 py-2.5 rounded-xl mb-4">
-    <span className="text-xs font-bold text-slate-800 dark:text-slate-200 tracking-wide">
+    <span className="text-xs font-bold text-slate-800 dark:text-slate-200 tracking-wide max-lg:text-ui-body">
       {title}
     </span>
   </div>
 );
 
 export const FormLabel = ({ label, required = false }) => (
-  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5 max-lg:text-ui-body">
     {label}
     {required && <span className="text-red-500 ml-0.5">*</span>}
   </label>
@@ -18,7 +18,7 @@ export const FormLabel = ({ label, required = false }) => (
 export const ErrorMessage = ({ message }) => {
   if (!message) return null;
   return (
-    <p className="text-[11px] text-red-500 font-medium mt-1.5 flex items-center gap-1 animate-fadeIn">
+    <p className="text-ui-body text-red-500 font-medium mt-1.5 flex items-center gap-1 animate-fadeIn">
       <svg className="w-3 h-3 flex-shrink-0 text-red-500" fill="currentColor" viewBox="0 0 20 20">
         <path
           fillRule="evenodd"
@@ -117,7 +117,7 @@ export const CleanSelect = ({ id, name, value, onChange, disabled, icon, error, 
             {icon}
           </div>
         )}
-        <span className="truncate">{displayLabel}</span>
+        <span className="min-w-0 wrap-anywhere">{displayLabel}</span>
         <svg
           className={`w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0 transition-transform duration-200 ${
             isOpen ? 'rotate-180 text-blue-600 dark:text-blue-400' : ''
@@ -134,11 +134,11 @@ export const CleanSelect = ({ id, name, value, onChange, disabled, icon, error, 
         <div className="absolute left-0 right-0 z-50 mt-1.5 w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-1.5    animate-in fade-in zoom-in-95 duration-150 max-h-56 overflow-y-auto custom-scrollbar">
           {searchPlaceholder && (
             <div className="sticky -top-1.5 z-10 bg-white p-1 dark:bg-slate-900">
-              <input autoFocus type="search" aria-label={searchPlaceholder} placeholder={searchPlaceholder} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault(); }} className="filter-border w-full rounded-lg px-2.5 py-1.5 text-xs dark:text-slate-100" />
+              <input autoFocus type="search" aria-label={searchPlaceholder} placeholder={searchPlaceholder} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault(); }} className="filter-border w-full rounded-lg px-2.5 py-1.5 text-xs dark:text-slate-100 max-lg:text-ui-body" />
             </div>
           )}
           <div className="space-y-0.5">
-            {!visibleOptions.length && <p className="px-3 py-2 text-xs text-slate-500">Tidak ada hasil.</p>}
+            {!visibleOptions.length && <p className="px-3 py-2 text-xs text-slate-500 max-lg:text-ui-body">Tidak ada hasil.</p>}
             {visibleOptions.map((opt, i) => {
               const optVal = typeof opt === 'object' ? opt.value : opt;
               const optLabel = typeof opt === 'object' ? opt.label : opt;
@@ -158,7 +158,7 @@ export const CleanSelect = ({ id, name, value, onChange, disabled, icon, error, 
                       : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
-                  <span className="truncate">{optLabel}</span>
+                  <span className="min-w-0 wrap-anywhere">{optLabel}</span>
                 </button>
               );
             })}

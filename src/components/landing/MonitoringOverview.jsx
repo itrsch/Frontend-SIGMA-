@@ -7,13 +7,13 @@ export const MonitoringOverview = () => {
     <section id="monitoring" className="scroll-mt-20 py-16 md:py-20 bg-white dark:bg-slate-950 border-b border-slate-200/80 dark:border-slate-800 relative">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center space-y-3.5 mb-16 max-w-2xl mx-auto">
-          <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white pb-1.5 leading-snug">
+          <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white pb-1.5 leading-snug max-md:text-ui-title">
             Pemantauan Kondisi <span className="text-blue-600 dark:text-blue-400">Ruang Server</span>
           </h2>
 
           <div className="w-20 h-1 bg-blue-600 mx-auto rounded-full" />
 
-          <p className="text-slate-700 dark:text-slate-300 font-medium text-xs md:text-sm max-w-xl mx-auto leading-relaxed pt-1">
+          <p className="text-slate-700 dark:text-slate-300 font-medium text-xs md:text-sm max-w-xl mx-auto leading-relaxed pt-1 max-md:text-ui-body">
             Sistem memantau tujuh kondisi utama ruang server untuk membantu mengetahui perubahan kondisi sejak dini.
           </p>
         </div>

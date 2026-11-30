@@ -40,7 +40,7 @@ export const authService = {
   logout: async () => {
     const token = storage.getToken();
     storage.clearAll();
-    if (token && token !== 'guest-demo-token') {
+    if (token) {
       await apiClient('/api/secure/logout', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },

@@ -6,9 +6,8 @@ import { SensorCard } from '../components/ui/SensorCard';
 import { TrendChart24h } from '../components/dashboard/TrendChart24h';
 import { AlarmLogTable } from '../components/dashboard/AlarmLogTable';
 import { sensorService } from '../services/sensorService';
-import { mergeSensorReadings } from '../utils/sensorData';
+import { normalizeSensorReading } from '../utils/sensorIdentity';
 import { PageLoading } from '../components/ui/LoadingSpinner';
-import { BASE_SENSORS_CONFIG } from '../constants/sensorDefaults';
 import { useAuth } from '../hooks/useAuth';
 import { hasMenuPermission } from '../constants/permissions';
 
@@ -105,13 +104,22 @@ const getSensorIcon = (code = '', name = '') => {
   );
 };
 
-const DEFAULT_9_SENSORS = BASE_SENSORS_CONFIG.map(({ sensor_code, sensor_name, unit }) => ({
-  sensor_code, sensor_name, unit, current_value: null, status: 'OFFLINE',
-}));
+const MOBILE_SENSOR_ORDER = {
+  'SHU-01': 'max-lg:order-1',
+  'SHU-02': 'max-lg:order-2',
+  'HUM-01': 'max-lg:order-3',
+  'HUM-02': 'max-lg:order-4',
+  'LEAK-01': 'max-lg:order-5',
+  'VBR-01': 'max-lg:order-6',
+  'SMK-01': 'max-lg:order-7',
+  'DOOR-01': 'max-lg:order-8',
+  'MOV-01': 'max-lg:order-9',
+};
 
 export const Dashboard = () => {
   const { role } = useAuth();
-  const [sensorsList, setSensorsList] = useState(DEFAULT_9_SENSORS);
+  const [sensorsList, setSensorsList] = useState([]);
+  const [sensorError, setSensorError] = useState(false);
   const [isLoadingSensors, setIsLoadingSensors] = useState(true);
   const [isLoadingTrend, setIsLoadingTrend] = useState(true);
   const [isLoadingTickets, setIsLoadingTickets] = useState(true);
@@ -123,30 +131,32 @@ export const Dashboard = () => {
     try {
       const data = await sensorService.getDashboardSensors();
       if (signal.aborted) return;
-      if (data && Array.isArray(data) && data.length > 0) {
-        const mergedList = mergeSensorReadings(DEFAULT_9_SENSORS, data);
-        setSensorsList(mergedList);
-      } else {
-        setSensorsList(DEFAULT_9_SENSORS);
-      }
+      setSensorsList(data.map((sensor) => normalizeSensorReading(sensor)));
+      setSensorError(false);
     } catch (error) {
       if (signal.aborted) return;
-      console.warn('Server belum dapat dihubungi, menggunakan data cadangan tampilan.', error);
-      setSensorsList(DEFAULT_9_SENSORS);
+      console.warn('Gagal memuat pembacaan sensor.', error);
+      setSensorError(true);
     } finally {
       if (!signal.aborted) setIsLoadingSensors(false);
     }
   }, 5_000);
 
-  const activeSensorsToRender = sensorsList.length > 0 ? sensorsList : DEFAULT_9_SENSORS;
-
   return (
     <>
       {loading && <PageLoading label="Memuat dashboard" />}
-      <div hidden={loading} className={loading ? 'hidden' : 'space-y-6'}>
+      <div hidden={loading} className={loading ? 'hidden' : 'space-y-3 lg:space-y-6'}>
         <div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
-            {activeSensorsToRender.map((item) => {
+          <div className="mb-3 lg:hidden">
+            <h1 className="text-sm font-bold max-lg:text-ui-title">Dashboard Monitoring</h1>
+            <p className="text-ui-body text-slate-500 dark:text-slate-400">Sistem Monitoring Ruang Server - RS Citra Husada</p>
+          </div>
+          {sensorError && <p role="alert" className="mb-3 text-xs text-amber-700 dark:text-amber-300">
+            {sensorsList.length ? 'Pembacaan terbaru gagal dimuat. Data terakhir masih ditampilkan.' : 'Data sensor belum dapat dimuat.'}
+          </p>}
+          {!sensorError && sensorsList.length === 0 && <p className="text-xs text-slate-500 dark:text-slate-400">Belum ada sensor terdaftar.</p>}
+          <div className="grid grid-cols-3 xl:grid-cols-6 gap-1 sm:gap-3">
+            {sensorsList.map((item) => {
               const isBoolean = item.unit === 'Boolean' || item.unit === 'boolean' || item.unit === '';
               const valNum = Number(item.current_value);
               const nameLower = (item.sensor_name || '').toLowerCase();
@@ -174,6 +184,7 @@ export const Dashboard = () => {
                   value={displayValue}
                   unit={displayUnit}
                   status={item.status || 'NORMAL'}
+                  className={MOBILE_SENSOR_ORDER[item.sensor_code] || 'max-lg:order-10'}
                   icon={getSensorIcon(item.sensor_code || '', item.sensor_name || '')}
                 />
               );
@@ -181,13 +192,8 @@ export const Dashboard = () => {
           </div>
         </div>
 
-        <div>
-          {showTrend && <TrendChart24h sensors={activeSensorsToRender} onInitialLoad={setIsLoadingTrend} />}
-        </div>
-
-        <div>
-          {showTickets && <AlarmLogTable onInitialLoad={setIsLoadingTickets} />}
-        </div>
+        {showTrend && <TrendChart24h sensors={sensorsList} onInitialLoad={setIsLoadingTrend} />}
+        {showTickets && <AlarmLogTable onInitialLoad={setIsLoadingTickets} />}
       </div>
     </>
   );

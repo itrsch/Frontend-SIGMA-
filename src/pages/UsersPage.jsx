@@ -189,48 +189,52 @@ export const UsersPage = () => {
   return (
     <>
       {(isLoading || isPageChanging) && !isDetailModalOpen && !isFormModalOpen && !isDeleteModalOpen && <PageLoading label="Memuat data pengguna" />}
-      <div className="space-y-5 text-slate-900 dark:text-slate-100">
+      <div className="space-y-4 lg:space-y-5 text-slate-900 dark:text-slate-100">
+        <div className="lg:hidden">
+          <h1 className="text-sm font-bold max-lg:text-ui-title">Manajemen User</h1>
+          <p className="text-ui-body text-slate-500 dark:text-slate-400">Sistem Monitoring Ruang Server - RS Citra Husada</p>
+        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800  flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+        <div className="grid grid-cols-3 gap-2 lg:gap-4">
+          <div className="p-2.5 lg:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800  flex flex-col items-start lg:flex-row lg:items-center gap-2.5">
+            <div className="size-7 lg:size-12 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
               <svg aria-hidden="true" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="9" cy="8" r="3.5" />
                 <path d="M3.5 20v-2a4.5 4.5 0 0 1 4.5-4.5h2a4.5 4.5 0 0 1 4.5 4.5v2M15 4.6a3.5 3.5 0 0 1 0 6.8M17 14a4.5 4.5 0 0 1 3.5 4.4V20" />
               </svg>
             </div>
             <div>
-              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Pengguna</div>
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400 max-lg:text-ui-body">Total Pengguna</div>
               <div className="text-2xl font-bold text-slate-800 dark:text-white mt-0.5">
                 {summary.total_users ?? 0}
               </div>
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800  flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+          <div className="p-2.5 lg:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800  flex flex-col items-start lg:flex-row lg:items-center gap-2.5">
+            <div className="size-7 lg:size-12 rounded-xl bg-emerald-100 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
               <svg aria-hidden="true" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="8" r="3.5" />
                 <path d="M6.5 20v-2a4.5 4.5 0 0 1 4.5-4.5h2a4.5 4.5 0 0 1 4.5 4.5v2" />
               </svg>
             </div>
             <div>
-              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">User Aktif</div>
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400 max-lg:text-ui-body">User Aktif</div>
               <div className="text-2xl font-bold text-slate-800 dark:text-white mt-0.5">
                 {summary.active_users ?? 0}
               </div>
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800  flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-purple-100 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+          <div className="p-2.5 lg:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800  flex flex-col items-start lg:flex-row lg:items-center gap-2.5">
+            <div className="size-7 lg:size-12 rounded-xl bg-purple-100 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
               <svg aria-hidden="true" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="9" cy="8" r="3.5" />
                 <path d="M3.5 20v-2a4.5 4.5 0 0 1 4.5-4.5h2a4.5 4.5 0 0 1 4.5 4.5v2M16 10.5l2 2 3.5-4" />
               </svg>
             </div>
             <div>
-              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Role</div>
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400 max-lg:text-ui-body">Role</div>
               <div className="text-2xl font-bold text-slate-800 dark:text-white mt-0.5">
                 {summary.roles_count ?? 0}
               </div>
@@ -238,15 +242,15 @@ export const UsersPage = () => {
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
-            <div className="relative flex-1 min-w-[200px] max-w-sm">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+          <div className="grid min-w-0 flex-1 grid-cols-2 items-center gap-2 lg:flex lg:flex-wrap lg:gap-3">
+            <div className="relative col-span-2 min-w-0 lg:min-w-[200px] lg:max-w-sm lg:flex-1">
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari nama atau NIK"
-                className="filter-control filter-border w-full pl-9 pr-3 py-2 text-xs bg-white dark:bg-slate-900 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400"
+                className="filter-control filter-border w-full pl-9 pr-3 py-2 text-xs bg-white dark:bg-slate-900 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 max-lg:text-ui-body"
               />
               <svg
                 className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -258,7 +262,7 @@ export const UsersPage = () => {
               </svg>
             </div>
 
-            <div className="w-48 max-w-full shrink-0">
+            <div className="min-w-0 lg:w-48 lg:shrink-0">
               <CustomSelect
                 value={selectedRole}
                 placeholder="Pilih role pengguna"
@@ -277,7 +281,7 @@ export const UsersPage = () => {
               />
             </div>
 
-            <div className="w-36 shrink-0">
+            <div className="min-w-0 lg:w-36 lg:shrink-0">
               <CustomSelect
                 value={selectedStatus}
                 placeholder="Pilih status akun"
@@ -300,7 +304,7 @@ export const UsersPage = () => {
             {(searchQuery || selectedRole !== 'ALL' || selectedStatus !== 'ALL') && (
               <button
                 onClick={handleResetFilters}
-                className="toolbar-control px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0 "
+                className="toolbar-control px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0  max-lg:text-ui-body"
                 title="Hapus filter dan pencarian"
               >
                 Reset
@@ -311,7 +315,7 @@ export const UsersPage = () => {
           {canManage && (
             <button
               onClick={handleOpenCreate}
-              className="toolbar-control px-4 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors inline-flex items-center gap-2 cursor-pointer shrink-0  "
+              className="toolbar-control px-4 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors inline-flex items-center justify-center gap-2 cursor-pointer shrink-0   max-lg:text-ui-body"
             >
               <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                 <circle cx="10" cy="7" r="4" />
@@ -326,9 +330,9 @@ export const UsersPage = () => {
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800  overflow-hidden relative">
 
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="table-header">
+          <div className="p-3 lg:overflow-x-auto lg:p-0">
+            <table aria-label="Manajemen User" className="block lg:table w-full text-left text-xs max-lg:text-ui-body">
+              <thead className="table-header sr-only lg:not-sr-only">
                 <tr>
                   <th scope="col" className="px-4 text-center w-12 whitespace-nowrap">NO</th>
                   <th scope="col" className="px-4 whitespace-nowrap">NAMA</th>
@@ -341,14 +345,14 @@ export const UsersPage = () => {
               </thead>
 
               <tbody
-                className={`divide-y divide-slate-100 dark:divide-slate-800/60 bg-white dark:bg-slate-900 transition-opacity duration-200 ${
+                className={`block space-y-2.5 lg:table-row-group lg:space-y-0 lg:divide-y divide-slate-100 dark:divide-slate-800/60 bg-white dark:bg-slate-900 transition-opacity duration-200 ${
                   isPageChanging ? 'opacity-40 pointer-events-none' : 'opacity-100'
                 }`}
               >
                 {isLoading && !isPageChanging ? null : users.length === 0 ? (
-                  <tr>
-                    <td colSpan="7" className="py-12 text-center text-slate-400">
-                      <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-2">
+                  <tr className="block lg:table-row">
+                    <td colSpan="7" className="block lg:table-cell py-12 text-center text-slate-400">
+                      <div className="size-7 lg:size-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-2">
                         <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
                         </svg>
@@ -356,7 +360,7 @@ export const UsersPage = () => {
                       <span className="font-semibold text-slate-700 dark:text-slate-300 block">
                         Tidak ada pengguna ditemukan
                       </span>
-                      <span className="text-[11px] text-slate-400 mt-0.5 block">
+                      <span className="text-ui-body text-slate-400 mt-0.5 block">
                         Coba sesuaikan kata kunci pencarian atau reset filter role/status.
                       </span>
                     </td>
@@ -372,37 +376,38 @@ export const UsersPage = () => {
                     return (
                       <tr
                         key={item.id || item.nik}
-                        className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors"
+                        className="grid group grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] gap-x-2 gap-y-0.5 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 dark:border-slate-800 dark:bg-slate-800/35 lg:table-row lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 dark:lg:bg-transparent hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors"
                       >
-                        <td className="py-3.5 px-4 text-center font-medium text-slate-400 whitespace-nowrap">
+                        <td className="hidden px-4 py-3.5 text-center font-medium whitespace-nowrap text-slate-400 lg:table-cell">
                           {rowNumber}
                         </td>
 
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          <div className="flex items-center gap-3">
+                        <td className="min-w-0 wrap-anywhere col-start-1 row-start-1 lg:py-3.5 lg:px-4 lg:whitespace-nowrap">
+                          <div className="flex items-center gap-1.5 lg:gap-3">
                             <div
                               className={`w-7 h-7 rounded-full flex items-center justify-center font-bold text-[10.5px] shrink-0 border border-black/5 dark:border-white/10  transition-colors ${roleStyle.headerAvatar}`}
                               title={`Role: ${item.role || 'Guest'}`}
                             >
                               {getInitials(name)}
                             </div>
-                            <span className="font-semibold text-slate-800 dark:text-slate-100 text-xs">
+                            <span className="min-w-0 text-ui-body font-semibold leading-tight text-slate-800 dark:text-slate-100 lg:text-xs" title={name}>
                               {name}
                             </span>
                           </div>
                         </td>
 
-                        <td className="py-3.5 px-4 whitespace-nowrap text-xs text-slate-600 dark:text-slate-300 font-mono">
+                        <td className="col-start-1 row-start-3 min-w-0 pl-8 font-mono text-ui-meta text-slate-600 max-lg:truncate dark:text-slate-300 lg:px-4 lg:py-3.5 lg:text-xs lg:whitespace-nowrap" title={item.nik}>
+                          <span className="mr-1 font-sans text-ui-label font-medium text-slate-500 dark:text-slate-400 lg:hidden">NIK</span>
                           {item.nik}
                         </td>
 
-                        <td className="py-3.5 px-4 whitespace-nowrap text-xs text-slate-600 dark:text-slate-300">
+                        <td className="min-w-0 wrap-anywhere col-start-1 row-start-2 pl-8 text-ui-meta font-semibold leading-tight text-slate-600 dark:text-slate-300 lg:px-4 lg:py-3.5 lg:text-xs lg:whitespace-nowrap">
                           {item.role || 'Guest'}
                         </td>
 
-                        <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                        <td className="min-w-0 wrap-anywhere col-start-1 row-start-4 pl-8 pt-1 text-left lg:py-3.5 lg:px-4 lg:text-center lg:whitespace-nowrap">
                           <span
-                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
+                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-ui-meta font-semibold lg:text-[11px] ${
                               isActive
                                 ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'
                                 : 'bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-200 dark:border-slate-700'
@@ -412,12 +417,13 @@ export const UsersPage = () => {
                           </span>
                         </td>
 
-                        <td className="py-3.5 px-4 whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">
+                        <td className="min-w-0 wrap-anywhere col-start-2 row-span-4 row-start-1 border-l border-slate-100 pl-2 text-ui-meta leading-tight text-slate-500 dark:border-slate-800 dark:text-slate-400 lg:px-4 lg:py-3.5 lg:text-xs lg:whitespace-nowrap">
+                          <span className="block text-ui-label font-medium leading-tight text-slate-500 dark:text-slate-400 lg:hidden">Terakhir Kali Masuk</span>
                           {lastLogin}
                         </td>
 
-                        <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                          <div className="flex items-center justify-center gap-1.5">
+                        <td className="min-w-0 wrap-anywhere col-start-3 row-span-4 row-start-1 self-center lg:py-3.5 lg:px-4 lg:text-center lg:whitespace-nowrap">
+                          <div className="flex flex-col items-center justify-center gap-1 lg:flex-row lg:gap-1.5">
                             <button
                               onClick={() => handleOpenDetail(item)}
                               className={`${userActionButtonClass} ${userActionBlueClass}`}
@@ -463,7 +469,7 @@ export const UsersPage = () => {
             </table>
           </div>
 
-          <div className="px-5 py-3.5 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+          <div className="px-5 py-3.5 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400 max-lg:text-ui-body">
             <div className="flex items-center gap-2">
               <span>
                 Menampilkan{' '}
@@ -476,7 +482,7 @@ export const UsersPage = () => {
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => handlePageChange(currentPage - 1)}

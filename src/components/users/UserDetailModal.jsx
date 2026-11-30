@@ -63,7 +63,7 @@ export const UserDetailModal = ({
       role="dialog"
     >
       <div
-        className="relative w-full max-w-sm sm:max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800  p-5 sm:p-6 text-slate-900 dark:text-slate-100 max-h-[92vh] overflow-y-auto custom-scrollbar space-y-4 sm:space-y-5"
+        className="relative w-full min-w-0 max-w-sm sm:max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800  p-4 sm:p-6 text-slate-900 dark:text-slate-100 max-h-[calc(100dvh-1.5rem)] sm:max-h-[92vh] overflow-y-auto custom-scrollbar space-y-4 sm:space-y-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between pb-1">
@@ -71,7 +71,7 @@ export const UserDetailModal = ({
             <svg className="w-5 h-5 text-slate-600 dark:text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
-            <h2>Detail Data Pengguna</h2>
+            <h2 className="max-lg:text-ui-title">Detail Data Pengguna</h2>
           </div>
           <button
             onClick={onClose}
@@ -89,7 +89,7 @@ export const UserDetailModal = ({
             {getInitials(name)}
           </div>
           <div>
-            <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">
+            <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight max-lg:text-ui-body">
               {name}
             </h3>
             <div className="flex items-center gap-2 mt-1.5">
@@ -107,43 +107,43 @@ export const UserDetailModal = ({
           </div>
         </div>
 
-        <div className="space-y-3.5 text-xs sm:text-[13px] pt-2">
-          <div className="flex items-start justify-between gap-4">
+        <div className="space-y-3.5 text-xs sm:text-[13px] pt-2 max-lg:text-ui-body">
+          <div className="flex items-start justify-between gap-2 sm:gap-4">
             <span className="text-slate-500 dark:text-slate-400">Nama Lengkap</span>
-            <span className="font-semibold text-slate-800 dark:text-slate-100 text-right">{name}</span>
+            <span className="font-semibold text-slate-800 dark:text-slate-100 min-w-0 wrap-anywhere text-right">{name}</span>
           </div>
 
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start justify-between gap-2 sm:gap-4">
             <span className="text-slate-500 dark:text-slate-400">Jabatan</span>
-            <span className="font-semibold text-slate-800 dark:text-slate-100 text-right max-w-[62%] leading-snug">{jabatan}</span>
+            <span className="font-semibold text-slate-800 dark:text-slate-100 min-w-0 wrap-anywhere text-right max-w-[62%] leading-snug">{jabatan}</span>
           </div>
 
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start justify-between gap-2 sm:gap-4">
             <span className="text-slate-500 dark:text-slate-400">Unit</span>
-            <span className="font-semibold text-slate-800 dark:text-slate-100 text-right">{unit}</span>
+            <span className="font-semibold text-slate-800 dark:text-slate-100 min-w-0 wrap-anywhere text-right">{unit}</span>
           </div>
 
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start justify-between gap-2 sm:gap-4">
             <span className="text-slate-500 dark:text-slate-400">Tipe Pegawai</span>
-            <span className="font-semibold text-slate-800 dark:text-slate-100 text-right">{tipePegawai}</span>
+            <span className="font-semibold text-slate-800 dark:text-slate-100 min-w-0 wrap-anywhere text-right">{tipePegawai}</span>
           </div>
 
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start justify-between gap-2 sm:gap-4">
             <span className="text-slate-500 dark:text-slate-400">NIK</span>
             <span className="font-semibold text-slate-800 dark:text-slate-100 text-right font-mono">{nik}</span>
           </div>
 
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start justify-between gap-2 sm:gap-4">
             <span className="text-slate-500 dark:text-slate-400">Nomor HP</span>
             <span className="font-semibold text-slate-800 dark:text-slate-100 text-right font-mono">{noHp}</span>
           </div>
 
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start justify-between gap-2 sm:gap-4">
             <span className="text-slate-500 dark:text-slate-400">ID Telegram</span>
             <span className="font-semibold text-slate-800 dark:text-slate-100 text-right font-mono">{idTelegram}</span>
           </div>
 
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start justify-between gap-2 sm:gap-4">
             <span className="text-slate-500 dark:text-slate-400">Status Notifikasi Telegram</span>
             {isTelegramConnected ? (
               <span className="font-semibold text-emerald-600 dark:text-emerald-400 text-right flex items-center gap-1.5">
@@ -158,7 +158,7 @@ export const UserDetailModal = ({
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center justify-between gap-2 sm:gap-4">
             <span className="text-slate-500 dark:text-slate-400">Tanda Tangan</span>
             <div className="w-36 h-18 sm:w-40 sm:h-20 bg-slate-50/80 dark:bg-slate-800/60 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-2 flex items-center justify-center overflow-hidden shrink-0">
               {user.signature_url ? (
@@ -174,21 +174,21 @@ export const UserDetailModal = ({
                       }
                     }}
                   />
-                  <div className="hidden text-[11px] text-slate-400 text-center font-medium leading-tight">
+                  <div className="hidden text-ui-body text-slate-400 text-center font-medium leading-tight">
                     Berkas tidak ditemukan
                   </div>
                 </>
               ) : (
-                <div className="text-[11px] text-slate-400 text-center font-medium leading-tight">
+                <div className="text-ui-body text-slate-400 text-center font-medium leading-tight">
                   Belum ada tanda tangan
                 </div>
               )}
             </div>
           </div>
 
-          <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start justify-between gap-2 sm:gap-4">
             <span className="text-slate-500 dark:text-slate-400">Tanggal Dibuat</span>
-            <span className="font-semibold text-slate-800 dark:text-slate-100 text-right">{createdAtFormatted}</span>
+            <span className="font-semibold text-slate-800 dark:text-slate-100 min-w-0 wrap-anywhere text-right">{createdAtFormatted}</span>
           </div>
         </div>
 
@@ -196,7 +196,7 @@ export const UserDetailModal = ({
           <svg className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
             <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          <div className="text-xs">
+          <div className="text-xs max-lg:text-ui-body">
             <span className="font-bold text-blue-700 dark:text-blue-300 block mb-0.5">Informasi</span>
             <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
               Data pengguna dapat dilihat oleh Super Admin dan IT Support sesuai dengan hak akses masing-masing.

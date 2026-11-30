@@ -34,6 +34,7 @@ export function CustomDatePicker({
   onChange,
   placeholder = 'Pilih tanggal',
   align = 'left',
+  fitContainer = false,
   disabled = false,
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -208,7 +209,7 @@ export function CustomDatePicker({
 
       {isOpen && (
         <div
-          className={`absolute mt-1.5 z-40 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-4 sm:p-5  animate-in fade-in zoom-in-95 duration-150 w-72 sm:w-76 select-none ${
+          className={`mt-1.5 z-40 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 animate-in fade-in zoom-in-95 duration-150 select-none ${fitContainer ? "relative w-full p-2.5 sm:absolute sm:w-76 sm:p-5" : "absolute w-72 p-4 sm:w-76 sm:p-5"} ${
             align === 'right' ? 'right-0' : 'left-0'
           }`}
         >
@@ -327,7 +328,7 @@ export function CustomDatePicker({
                       key={`${cell.dateKey}-${idx}`}
                       type="button"
                       onClick={() => handleSelectDate(cell.dateKey)}
-                      className={`w-8 h-8 rounded-full flex items-center justify-center text-xs transition-all cursor-pointer ${
+                      className={`h-8 w-8 max-w-full rounded-full flex items-center justify-center text-xs transition-all cursor-pointer ${
                         isSelected
                           ? 'bg-blue-600 text-white font-bold '
                           : isToday

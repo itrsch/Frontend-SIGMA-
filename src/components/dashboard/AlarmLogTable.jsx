@@ -38,7 +38,7 @@ const getTicketStatusMeta = (rawStatus) => {
   }
   if (statusStr === 'proses' || statusStr === 'diproses' || statusStr === 'sedang dikerjakan') {
     return {
-      label: 'Proses',
+      label: 'Diproses',
       className:
         'bg-amber-50 text-amber-600 border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800',
     };
@@ -70,33 +70,74 @@ export const AlarmLogTable = ({ limit = 5, onInitialLoad }) => {
   }, 10_000);
 
   const displayedTickets = limit ? tickets.slice(0, limit) : tickets;
+  const alarmRecords = displayedTickets.map((ticket, index) => ({
+    ticket,
+    key: ticket.id || ticket.ticket_number || index,
+    timestamp: formatWIB(ticket.created_at || ticket.triggered_at || ticket.timestamp),
+    status: getTicketStatusMeta(ticket.status),
+  }));
+  const emptyMessage = 'Belum ada catatan peristiwa alarm terbaru. Semua kondisi ruang server dalam keadaan normal.';
 
   return (
-    <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800  flex flex-col">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-        <div>
-          <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
-            Riwayat Alarm Terakhir
-          </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Dibatasi {limit} catatan peristiwa alarm terbaru di ruang server.
-          </p>
-        </div>
-
+    <div className="p-4 lg:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800  flex flex-col">
+      <div className="mb-3 grid grid-cols-[1fr_auto] items-baseline gap-x-2 lg:mb-5">
+        <h3 className="text-sm font-bold tracking-tight text-slate-900 dark:text-white lg:text-base max-lg:text-ui-title">
+          Riwayat Alarm Terakhir
+        </h3>
         <button
           type="button"
           onClick={() => navigate('/helpdesk')}
-          className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 inline-flex items-center gap-1 transition-colors self-start sm:self-auto cursor-pointer"
+          className="inline-flex cursor-pointer items-center gap-0.5 text-right text-ui-body font-semibold text-blue-600 transition-colors hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 lg:row-span-2 lg:self-center lg:text-xs"
         >
-          <span>Lihat Selengkapnya</span>
-          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2">
+          Lihat Selengkapnya
+          <svg className="size-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
           </svg>
         </button>
+        <p className="col-span-2 mt-0.5 text-ui-body text-slate-500 dark:text-slate-400 lg:col-span-1 lg:text-xs max-lg:text-ui-body">
+          Dibatasi {limit} catatan peristiwa alarm terbaru di ruang server.
+        </p>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900">
-        <table className="w-full text-left text-xs border-collapse">
+      <div className="lg:hidden">
+        {alarmRecords.length === 0 ? (
+          <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400 max-lg:text-ui-body">{emptyMessage}</p>
+        ) : (
+          <ul className="space-y-2.5">
+            {alarmRecords.map(({ ticket, key, timestamp, status }) => (
+              <li key={key} className="grid grid-cols-[auto_minmax(0,1.25fr)_minmax(0,0.85fr)] items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 p-2.5 dark:border-slate-800 dark:bg-slate-800/40">
+                <div className="flex size-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 min-[380px]:size-10 dark:bg-blue-950/50 dark:text-blue-400">
+                  {getSensorIcon(ticket.sensor_name, ticket.sensor_code)}
+                </div>
+                <div className="min-w-0">
+                  <h4 className="truncate text-[10.5px] font-bold leading-tight min-[380px]:text-xs max-lg:text-ui-body" title={ticket.sensor_name || 'Sensor Ruang Server'}>
+                    {ticket.sensor_name || 'Sensor Ruang Server'}
+                  </h4>
+                  <p className="mt-0.5 break-words text-ui-meta leading-tight text-slate-500 dark:text-slate-400">
+                    {ticket.sensor_code || '-'} / {ticket.ticket_number || '-'}
+                  </p>
+                  <div className="mt-0.5 flex items-start gap-1 text-ui-label leading-snug text-slate-500 dark:text-slate-400">
+                    <svg className="mt-px size-2.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                      <rect x="4" y="5" width="16" height="15" rx="2" />
+                      <path d="M8 3v4m8-4v4M4 10h16" />
+                    </svg>
+                    <span>{timestamp.date} {timestamp.time}</span>
+                  </div>
+                </div>
+                <div className="min-w-0 text-right">
+                  <span className={`inline-block rounded-full border px-2.5 text-ui-meta font-medium ${status.className}`}>
+                    {status.label}
+                  </span>
+                  <p className="mt-1 break-words text-ui-label leading-snug text-slate-500 dark:text-slate-400">{ticket.description || '-'}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="hidden overflow-x-auto rounded-xl border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900 lg:block">
+        <table className="w-full text-left text-xs border-collapse max-lg:text-ui-body">
           <thead className="table-header">
             <tr>
               <th scope="col" className="px-4 text-center whitespace-nowrap w-14">NO</th>
@@ -109,20 +150,16 @@ export const AlarmLogTable = ({ limit = 5, onInitialLoad }) => {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
-            {displayedTickets.length === 0 ? (
+            {alarmRecords.length === 0 ? (
               <tr>
-                <td colSpan="7" className="py-10 text-center text-slate-500 dark:text-slate-400 font-medium text-xs">
-                  Belum ada catatan peristiwa alarm terbaru. Semua kondisi ruang server dalam keadaan normal.
+                <td colSpan="7" className="py-10 text-center text-slate-500 dark:text-slate-400 font-medium text-xs max-lg:text-ui-body">
+                  {emptyMessage}
                 </td>
               </tr>
             ) : (
-              displayedTickets.map((ticket, idx) => {
-                const wt = formatWIB(ticket.created_at || ticket.triggered_at || ticket.timestamp);
-                const statusMeta = getTicketStatusMeta(ticket.status);
-
-                return (
+              alarmRecords.map(({ ticket, key, timestamp: wt, status: statusMeta }, idx) => (
                   <tr
-                    key={ticket.id || ticket.ticket_number || idx}
+                    key={key}
                     className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors align-middle"
                   >
                     <td className="py-3.5 px-4 text-center text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap">
@@ -134,7 +171,7 @@ export const AlarmLogTable = ({ limit = 5, onInitialLoad }) => {
                         <div className="w-8 h-8 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-100/80 dark:border-blue-900/40">
                           {getSensorIcon(ticket.sensor_name, ticket.sensor_code)}
                         </div>
-                        <span className="font-bold text-slate-900 dark:text-slate-100 text-xs">
+                        <span className="font-bold text-slate-900 dark:text-slate-100 text-xs max-lg:text-ui-body">
                           {ticket.sensor_name || 'Sensor Ruang Server'}
                         </span>
                       </div>
@@ -148,10 +185,10 @@ export const AlarmLogTable = ({ limit = 5, onInitialLoad }) => {
                       {ticket.ticket_number || '-'}
                     </td>
 
-                    <td className="py-3.5 px-4 whitespace-nowrap leading-snug text-xs text-slate-600 dark:text-slate-300">
+                    <td className="py-3.5 px-4 whitespace-nowrap leading-snug text-xs text-slate-600 dark:text-slate-300 max-lg:text-ui-body">
                       <span className="block">{wt.date}</span>
                       {wt.time && (
-                        <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                        <span className="block text-ui-body text-slate-500 dark:text-slate-400">
                           {wt.time}
                         </span>
                       )}
@@ -159,20 +196,19 @@ export const AlarmLogTable = ({ limit = 5, onInitialLoad }) => {
 
                     <td className="py-3.5 px-4 text-center whitespace-nowrap">
                       <span
-                        className={`px-3.5 py-1 rounded-full text-[11px] font-semibold inline-block border ${statusMeta.className}`}
+                        className={`px-3.5 py-1 rounded-full text-ui-body font-semibold inline-block border ${statusMeta.className}`}
                       >
                         {statusMeta.label}
                       </span>
                     </td>
 
-                    <td className="py-3.5 px-4 text-xs text-slate-600 dark:text-slate-300 max-w-sm">
+                    <td className="py-3.5 px-4 text-xs text-slate-600 dark:text-slate-300 max-w-sm max-lg:text-ui-body">
                       <span className="line-clamp-2" title={ticket.description || '-'}>
                         {ticket.description || '-'}
                       </span>
                     </td>
                   </tr>
-                );
-              })
+              ))
             )}
           </tbody>
         </table>

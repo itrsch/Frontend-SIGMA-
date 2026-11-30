@@ -167,12 +167,12 @@ export const TicketDetailModal = ({
     }
   };
 
-  const statusNormalized = (ticket?.status || 'Aktif').toLowerCase();
+  const statusNormalized = (ticket?.status || '').toLowerCase();
   const isStatusAktif = statusNormalized === 'aktif' || statusNormalized === 'terbuka';
   const isStatusProses = statusNormalized === 'proses' || statusNormalized === 'diproses' || statusNormalized === 'sedang dikerjakan';
   const isStatusSelesai = statusNormalized === 'selesai' || statusNormalized === 'ditutup';
 
-  const severityNormalized = (ticket?.severity || 'Kritis').toLowerCase();
+  const severityNormalized = (ticket?.severity || '').toLowerCase();
   const isKritis = severityNormalized === 'kritis' || severityNormalized === 'critical';
   const isPeringatan = severityNormalized === 'peringatan' || severityNormalized === 'warning';
 
@@ -192,24 +192,23 @@ export const TicketDetailModal = ({
   const canWorkTicket = isPICRole && isAssignedToCurrent;
   const isPICView = isPICRole || (!isSuperAdminOrIT && Boolean(ticket?.assigned_to)) || isAssignedToCurrent;
 
-  const isPICActionView = isPICView && !hasFeedbackSubmitted && !isStatusSelesai;
 
   const assignmentNotes =
     assignedHist?.notes ||
     (assignedHist?.description && !assignedHist.description.toLowerCase().startsWith('ditugaskan') ? assignedHist.description : '') ||
     (ticket?.notes && ticket?.notes !== feedbackHist?.description ? ticket?.notes : '') ||
-    'Segera ditanganin ya mas, ada di ruang server...';
+    'Catatan penugasan tidak tersedia';
 
   const renderInformasiTiketCard = () => (
-    <div className="p-4 rounded-2xl bg-[#f0f5fc] dark:bg-slate-800/40 border border-slate-100/60 dark:border-slate-800 space-y-2.5 text-xs h-full">
-      <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100 mb-1.5">
+    <div className="p-4 rounded-2xl bg-[#f0f5fc] dark:bg-slate-800/40 border border-slate-100/60 dark:border-slate-800 space-y-2.5 text-xs h-full max-lg:text-ui-body">
+      <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100 max-lg:text-ui-subtitle mb-1.5">
         <svg className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
           <path strokeLinecap="round" strokeLinejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
         </svg>
         <span>Informasi Tiket</span>
       </div>
 
-      <div className="grid grid-cols-[125px_12px_1fr] items-center gap-y-2.5 text-xs">
+      <div className="grid grid-cols-[minmax(0,0.85fr)_auto_minmax(0,1fr)] wrap-anywhere sm:grid-cols-[125px_12px_minmax(0,1fr)] items-center gap-y-2.5 text-xs max-lg:text-ui-body">
         <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 font-medium">
           <svg className="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
             <path strokeLinecap="round" strokeLinejoin="round" d="M14.8 5.5v7.5a4.5 4.5 0 1 1-5.6 0V5.5a2.8 2.8 0 0 1 5.6 0Z" />
@@ -218,8 +217,8 @@ export const TicketDetailModal = ({
           <span>Nama Sensor</span>
         </div>
         <span className="text-slate-400 font-bold">:</span>
-        <span className="font-bold text-slate-900 dark:text-white truncate">
-          {ticket?.sensor_name || 'Sensor Suhu Ruang Server'}
+        <span className="font-bold text-slate-900 dark:text-white wrap-anywhere">
+          {ticket?.sensor_name || 'Sensor tidak diketahui'}
         </span>
 
         <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 font-medium">
@@ -231,7 +230,7 @@ export const TicketDetailModal = ({
         </div>
         <span className="text-slate-400 font-bold">:</span>
         <span className="font-bold text-slate-900 dark:text-white font-mono">
-          {ticket?.sensor_code || 'SHU-01'}
+          {ticket?.sensor_code || '—'}
         </span>
 
         <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 font-medium">
@@ -242,7 +241,7 @@ export const TicketDetailModal = ({
         </div>
         <span className="text-slate-400 font-bold">:</span>
         <span className="font-bold text-slate-900 dark:text-white font-mono">
-          {ticket?.ticket_number || 'TKT-04'}
+          {ticket?.ticket_number || '—'}
         </span>
 
         <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 font-medium">
@@ -260,7 +259,7 @@ export const TicketDetailModal = ({
               return (
                 <>
                   <span className="block">{dPart},</span>
-                  <span className="block font-mono text-[11px] font-semibold">{tPart}</span>
+                  <span className="block font-mono text-ui-body font-semibold">{tPart}</span>
                 </>
               );
             }
@@ -283,15 +282,15 @@ export const TicketDetailModal = ({
   );
 
   const renderStatusKondisiCard = () => (
-    <div className="p-4 rounded-2xl bg-[#f0f5fc] dark:bg-slate-800/40 border border-slate-100/60 dark:border-slate-800 space-y-2.5 text-xs">
-      <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100 mb-1.5">
+    <div className="p-4 rounded-2xl bg-[#f0f5fc] dark:bg-slate-800/40 border border-slate-100/60 dark:border-slate-800 space-y-2.5 text-xs max-lg:text-ui-body">
+      <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100 max-lg:text-ui-subtitle mb-1.5">
         <svg className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
           <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
         </svg>
         <span>Status & Kondisi</span>
       </div>
 
-      <div className="grid grid-cols-[125px_12px_1fr] items-center gap-y-2.5 text-xs">
+      <div className="grid grid-cols-[minmax(0,0.85fr)_auto_minmax(0,1fr)] wrap-anywhere sm:grid-cols-[125px_12px_minmax(0,1fr)] items-center gap-y-2.5 text-xs max-lg:text-ui-body">
         <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 font-medium">
           <svg className="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
@@ -307,7 +306,7 @@ export const TicketDetailModal = ({
               ? 'bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'
               : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
           }`}>
-            {isStatusAktif ? 'Aktif' : isStatusProses ? (isPICActionView ? 'Proses' : 'Diproses') : 'Selesai'}
+            {isStatusAktif ? 'Aktif' : isStatusProses ? 'Diproses' : isStatusSelesai ? 'Selesai' : ticket?.status || '—'}
           </span>
         </div>
 
@@ -326,7 +325,7 @@ export const TicketDetailModal = ({
               ? 'bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800'
               : 'bg-emerald-50 text-emerald-600 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800'
           }`}>
-            {ticket?.severity || 'Kritis'}
+            {ticket?.severity || '—'}
           </span>
         </div>
       </div>
@@ -341,7 +340,7 @@ export const TicketDetailModal = ({
       role="dialog"
     >
       <div
-        className="relative w-full max-w-3xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800  p-5 sm:p-6 text-slate-900 dark:text-slate-100 max-h-[92vh] overflow-y-auto custom-scrollbar space-y-4"
+        className="relative w-full min-w-0 max-w-3xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800  p-4 sm:p-6 text-slate-900 dark:text-slate-100 max-h-[calc(100dvh-1.5rem)] sm:max-h-[92vh] overflow-y-auto custom-scrollbar space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between pb-2 border-b border-slate-100 dark:border-slate-800/80">
@@ -352,11 +351,11 @@ export const TicketDetailModal = ({
               </svg>
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight font-mono">
-                {ticket?.ticket_number || 'TKT-04'}
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight font-mono max-lg:text-ui-title">
+                {ticket?.ticket_number || '—'}
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                {ticket?.description || 'Suhu pada ruang server mencapai 30 °C'}
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 max-lg:text-ui-body">
+                {ticket?.description || 'Keterangan tidak tersedia'}
               </p>
             </div>
           </div>
@@ -376,6 +375,10 @@ export const TicketDetailModal = ({
           <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-400">
             <Wave size={32} label="Memuat detail tiket" />
           </div>
+        ) : !ticket ? (
+          <p role="alert" className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+            Detail tiket belum dapat dimuat.
+          </p>
         ) : isPICView ? (
           /* Tampilan PIC memisahkan aksi pengerjaan dari tampilan pengelola tiket. */
           <>
@@ -387,15 +390,15 @@ export const TicketDetailModal = ({
               <div className="space-y-3.5 flex flex-col justify-between">
                 {renderStatusKondisiCard()}
 
-                <div className="p-4 rounded-2xl bg-[#f0f5fc] dark:bg-slate-800/40 border border-slate-100/60 dark:border-slate-800 space-y-2.5 text-xs">
-                  <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100 mb-1.5">
+                <div className="p-4 rounded-2xl bg-[#f0f5fc] dark:bg-slate-800/40 border border-slate-100/60 dark:border-slate-800 space-y-2.5 text-xs max-lg:text-ui-body">
+                  <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100 max-lg:text-ui-subtitle mb-1.5">
                     <svg className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                     </svg>
                     <span>Penugasan</span>
                   </div>
 
-                  <div className="grid grid-cols-[125px_12px_1fr] items-center gap-y-2.5 text-xs">
+                  <div className="grid grid-cols-[minmax(0,0.85fr)_auto_minmax(0,1fr)] wrap-anywhere sm:grid-cols-[125px_12px_minmax(0,1fr)] items-center gap-y-2.5 text-xs max-lg:text-ui-body">
                     <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 font-medium">
                       <svg className="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -404,7 +407,7 @@ export const TicketDetailModal = ({
                     </div>
                     <span className="text-slate-400 font-bold">:</span>
                     <span className="font-bold text-slate-900 dark:text-white">
-                      {ticket?.assigned_by || 'Agung Sunaryo'}
+                      {ticket?.assigned_by || '—'}
                     </span>
 
                     <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 font-medium">
@@ -415,28 +418,28 @@ export const TicketDetailModal = ({
                     </div>
                     <span className="text-slate-400 font-bold">:</span>
                     <span className="font-bold text-slate-900 dark:text-white">
-                      {ticket?.pic_name || 'Suhartono'}
+                      {ticket?.pic_name || '—'}
                     </span>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#f0f5fc] dark:bg-slate-800/40 border border-slate-100/60 dark:border-slate-800 space-y-2 text-xs">
-              <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100">
+            <div className="p-4 rounded-2xl bg-[#f0f5fc] dark:bg-slate-800/40 border border-slate-100/60 dark:border-slate-800 space-y-2 text-xs max-lg:text-ui-body">
+              <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100 max-lg:text-ui-subtitle">
                 <svg className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
                 <span>Catatan</span>
               </div>
-              <div className="w-full p-3 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 text-xs text-slate-700 dark:text-slate-300 min-h-[64px]">
+              <div className="w-full p-3 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 text-xs text-slate-700 dark:text-slate-300 min-h-[64px] max-lg:text-ui-body">
                 {assignmentNotes}
               </div>
             </div>
 
             {(isStatusProses || isStatusSelesai) && (
-              <div className="p-4 rounded-2xl bg-[#f0f5fc] dark:bg-slate-800/40 border border-slate-100/60 dark:border-slate-800 space-y-2 text-xs">
-                <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100">
+              <div className="p-4 rounded-2xl bg-[#f0f5fc] dark:bg-slate-800/40 border border-slate-100/60 dark:border-slate-800 space-y-2 text-xs max-lg:text-ui-body">
+                <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100 max-lg:text-ui-subtitle">
                   <svg className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                   </svg>
@@ -449,18 +452,18 @@ export const TicketDetailModal = ({
                   placeholder="Masukkan pesan..."
                   rows={3}
                   disabled={!canWorkTicket || submitting || isStatusSelesai || hasFeedbackSubmitted}
-                  className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 disabled:opacity-75 disabled:bg-slate-50/80 dark:disabled:bg-slate-800/40 disabled:cursor-not-allowed transition-colors resize-none "
+                  className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 disabled:opacity-75 disabled:bg-slate-50/80 dark:disabled:bg-slate-800/40 disabled:cursor-not-allowed transition-colors resize-none  max-lg:text-ui-body"
                 />
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-3 pt-1">
+            <div className="modal-actions flex flex-wrap items-center justify-end gap-3 pt-1">
               {canWorkTicket && isStatusAktif && (
                 <button
                   type="button"
                   onClick={handleStartWork}
                   disabled={Boolean(submitting)}
-                  className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold   transition-colors cursor-pointer flex items-center gap-2 disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold   transition-colors cursor-pointer flex items-center gap-2 disabled:opacity-50 max-lg:text-ui-body"
                 >
                   <LoadingButtonContent busy={submitting === "work"} label="Memproses tiket">
                     <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -477,7 +480,7 @@ export const TicketDetailModal = ({
                   type="button"
                   onClick={handleSendFeedback}
                   disabled={submitting || !feedbackText.trim()}
-                  className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold   transition-colors cursor-pointer flex items-center gap-2 disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold   transition-colors cursor-pointer flex items-center gap-2 disabled:opacity-50 max-lg:text-ui-body"
                 >
                   <LoadingButtonContent busy={submitting === "feedback"} label="Menyimpan umpan balik">
                     <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -499,15 +502,15 @@ export const TicketDetailModal = ({
 
                 {renderStatusKondisiCard()}
 
-                <div className="p-4 rounded-2xl bg-[#f0f5fc] dark:bg-slate-800/40 border border-slate-100/60 dark:border-slate-800 space-y-2.5 text-xs">
-                  <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100 mb-1.5">
+                <div className="p-4 rounded-2xl bg-[#f0f5fc] dark:bg-slate-800/40 border border-slate-100/60 dark:border-slate-800 space-y-2.5 text-xs max-lg:text-ui-body">
+                  <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100 max-lg:text-ui-subtitle mb-1.5">
                     <svg className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                     </svg>
                     <span>Penugasan <span className="text-rose-500 font-bold">*</span></span>
                   </div>
 
-                  <div className="grid grid-cols-[125px_12px_1fr] items-center gap-y-2.5 text-xs">
+                  <div className="grid grid-cols-[minmax(0,0.85fr)_auto_minmax(0,1fr)] wrap-anywhere sm:grid-cols-[125px_12px_minmax(0,1fr)] items-center gap-y-2.5 text-xs max-lg:text-ui-body">
                     <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 font-medium">
                       <svg className="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -516,19 +519,19 @@ export const TicketDetailModal = ({
                     </div>
                     <span className="text-slate-400 font-bold">:</span>
                     <span className="font-bold text-slate-900 dark:text-white">
-                      {ticket?.assigned_by || 'Agung Sunaryo'}
+                      {ticket?.assigned_by || '—'}
                     </span>
 
-                    <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 font-medium">
+                    <div className="flex items-center gap-2 font-medium text-slate-500 dark:text-slate-400">
                       <svg className="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M3 12a9 9 0 0118 0v4a3 3 0 01-3 3h-2a1 1 0 01-1-1v-4a1 1 0 011-1h3.9A7.002 7.002 0 005.1 13H8a1 1 0 011 1v4a1 1 0 01-1 1H6a3 3 0 01-3-3v-4z" />
                       </svg>
                       <span>PIC</span>
                     </div>
-                    <span className="text-slate-400 font-bold">:</span>
-                    <div>
+                    <span className="font-bold text-slate-400">:</span>
+                    <div className="min-w-0">
                       {isSuperAdminOrIT && !ticket?.assigned_to && !isStatusSelesai ? (
-                        <div className="w-[185px] min-w-[185px] max-w-[185px] shrink-0">
+                        <div className="w-full min-w-0 max-w-[185px]">
                           <CustomSelect
                             value={selectedPicId}
                             onChange={(val) => setSelectedPicId(val)}
@@ -540,23 +543,25 @@ export const TicketDetailModal = ({
                             searchable={true}
                             searchPlaceholder="Cari nama"
                             size="sm"
-                            menuWidth="w-[200px]"
+                            className="max-lg:text-ui-body"
+                            menuWidth="w-full"
                           />
                         </div>
                       ) : (
-                        <div className="w-[185px] min-w-[185px] max-w-[185px] shrink-0">
+                        <div className="w-full min-w-0 max-w-[185px]">
                           <CustomSelect
                             value={ticket?.assigned_to || selectedPicId || 'pic-assigned'}
                             disabled={true}
                             options={[
                               {
                                 value: ticket?.assigned_to || selectedPicId || 'pic-assigned',
-                                label: ticket?.pic_name || 'Suhartono',
+                                label: ticket?.pic_name || '—',
                               },
                             ]}
                             placeholder="Pilih nama PIC"
                             size="sm"
-                            menuWidth="w-[200px]"
+                            className="max-lg:text-ui-body"
+                            menuWidth="w-full"
                           />
                         </div>
                       )}
@@ -565,8 +570,8 @@ export const TicketDetailModal = ({
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-[#f0f5fc] dark:bg-slate-800/40 border border-slate-100/60 dark:border-slate-800 space-y-3.5 text-xs h-fit">
-                <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100 mb-2">
+              <div className="p-4 rounded-2xl bg-[#f0f5fc] dark:bg-slate-800/40 border border-slate-100/60 dark:border-slate-800 space-y-3.5 text-xs h-fit max-lg:text-ui-body">
+                <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100 max-lg:text-ui-subtitle mb-2">
                   <svg className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
@@ -589,9 +594,9 @@ export const TicketDetailModal = ({
                     if (isAssigned) {
                       items.push({
                         action: 'Penugasan',
-                        description: assignedHist?.notes || assignedHist?.description || ticket?.notes || 'Segera ditanganin ya mas, ada di ruang server...',
-                        created_at: assignedHist?.created_at || ticket?.assigned_at || ticket?.created_at,
-                        pic_name: assignedHist?.pic_name || ticket?.pic_name || 'Suhartono',
+                        description: assignedHist?.notes || assignedHist?.description || ticket?.notes || 'Catatan penugasan tidak tersedia',
+                        created_at: assignedHist?.created_at || ticket?.assigned_at,
+                        pic_name: assignedHist?.pic_name || ticket?.pic_name || '—',
                         status: 'Aktif',
                       });
                     }
@@ -600,16 +605,16 @@ export const TicketDetailModal = ({
                       items.push({
                         action: 'Sedang dikerjakan',
                         description: workingHist?.description || 'Insiden sedang ditangani',
-                        created_at: workingHist?.created_at || ticket?.handled_at || ticket?.assigned_at || ticket?.created_at,
+                        created_at: workingHist?.created_at || ticket?.handled_at,
                         status: 'Diproses',
                       });
                     }
 
-                    if (feedbackHist || (isStatusSelesai && ticket?.notes)) {
+                    if (feedbackHist) {
                       items.push({
                         action: 'Umpan balik',
-                        description: feedbackHist?.description || feedbackHist?.notes || '“Baik pakk...”',
-                        created_at: feedbackHist?.created_at || ticket?.handled_at || ticket?.created_at,
+                        description: feedbackHist?.description || feedbackHist?.notes || 'Umpan balik tidak tersedia',
+                        created_at: feedbackHist?.created_at,
                         status: 'Diproses',
                       });
                     }
@@ -618,7 +623,7 @@ export const TicketDetailModal = ({
                       items.push({
                         action: 'Selesai',
                         description: doneHist?.description || 'Tiket telah selesai ditangani',
-                        created_at: doneHist?.created_at || ticket?.closed_at || ticket?.handled_at || ticket?.created_at,
+                        created_at: doneHist?.created_at || ticket?.closed_at,
                         status: 'Selesai',
                       });
                     }
@@ -656,7 +661,7 @@ export const TicketDetailModal = ({
                               <p className="font-bold text-slate-900 dark:text-white leading-tight">
                                 {isDone ? 'Selesai' : isFeedback ? 'Umpan balik' : item.action || 'Perubahan Tiket'}
                               </p>
-                              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                              <p className="text-ui-body text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
                                 {isFeedback
                                   ? (String(item.description).startsWith('“') || String(item.description).startsWith('"')
                                       ? item.description
@@ -664,35 +669,35 @@ export const TicketDetailModal = ({
                                   : item.description}
                               </p>
                             </div>
-                            <span className="text-[10px] text-slate-400 shrink-0 font-normal">
+                            <span className="text-ui-meta text-slate-400 shrink-0 font-normal">
                               {formatDateWIB(item.created_at)}
                             </span>
                           </div>
 
                           {isCreated && (
-                            <span className="mt-2 inline-block px-3 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200 text-xs font-semibold dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800">
+                            <span className="mt-2 inline-block px-3 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200 text-xs font-semibold dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800 max-lg:text-ui-body">
                               Aktif
                             </span>
                           )}
 
                           {isAssigned && (
-                            <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900 text-xs font-semibold">
+                            <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900 text-xs font-semibold max-lg:text-ui-body">
                               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                               </svg>
-                              <span>{item.pic_name || ticket?.pic_name || 'Suhartono'}</span>
+                              <span>{item.pic_name || ticket?.pic_name || '—'}</span>
                             </div>
                           )}
 
                           {isWorking && (
-                            <span className="mt-2 inline-block px-3 py-0.5 rounded-full bg-amber-50 text-amber-600 border border-amber-200 text-xs font-semibold dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800">
+                            <span className="mt-2 inline-block px-3 py-0.5 rounded-full bg-amber-50 text-amber-600 border border-amber-200 text-xs font-semibold dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800 max-lg:text-ui-body">
                               Diproses
                             </span>
                           )}
 
 
                           {isDone && (
-                            <span className="mt-2 inline-block px-3 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">
+                            <span className="mt-2 inline-block px-3 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700 max-lg:text-ui-body">
                               Selesai
                             </span>
                           )}
@@ -704,8 +709,8 @@ export const TicketDetailModal = ({
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#f0f5fc] dark:bg-slate-800/40 border border-slate-100/60 dark:border-slate-800 space-y-2 text-xs">
-              <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100">
+            <div className="p-4 rounded-2xl bg-[#f0f5fc] dark:bg-slate-800/40 border border-slate-100/60 dark:border-slate-800 space-y-2 text-xs max-lg:text-ui-body">
+              <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100 max-lg:text-ui-subtitle">
                 <svg className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
@@ -717,18 +722,18 @@ export const TicketDetailModal = ({
                 placeholder="Masukkan pesan..."
                 rows={2}
                 disabled={!isSuperAdminOrIT || submitting || Boolean(ticket?.assigned_to) || isStatusSelesai}
-                className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 disabled:opacity-75 disabled:bg-slate-50/80 dark:disabled:bg-slate-800/40 disabled:cursor-not-allowed transition-colors resize-none "
+                className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 disabled:opacity-75 disabled:bg-slate-50/80 dark:disabled:bg-slate-800/40 disabled:cursor-not-allowed transition-colors resize-none  max-lg:text-ui-body"
               />
             </div>
 
             {isSuperAdminOrIT && ((isStatusAktif && !ticket?.assigned_to) || isStatusProses) && (
-              <div className="flex items-center justify-end gap-3 pt-1">
+              <div className="modal-actions flex flex-wrap items-center justify-end gap-3 pt-1">
                 {isStatusAktif && !ticket?.assigned_to && (
                   <button
                     type="button"
                     onClick={handleAssign}
                     disabled={submitting || !selectedPicId}
-                    className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold   transition-colors cursor-pointer flex items-center gap-2 disabled:opacity-50"
+                    className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold   transition-colors cursor-pointer flex items-center gap-2 disabled:opacity-50 max-lg:text-ui-body"
                   >
                     <LoadingButtonContent busy={submitting === "assign"} label="Menugaskan tiket">
                       <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -745,7 +750,7 @@ export const TicketDetailModal = ({
                     type="button"
                     onClick={handleResolve}
                     disabled={Boolean(submitting)}
-                    className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold   transition-colors cursor-pointer flex items-center gap-2 disabled:opacity-50"
+                    className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold   transition-colors cursor-pointer flex items-center gap-2 disabled:opacity-50 max-lg:text-ui-body"
                   >
                     <LoadingButtonContent busy={submitting === "resolve"} label="Menyelesaikan tiket">
                       <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

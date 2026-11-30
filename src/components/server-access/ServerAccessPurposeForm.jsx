@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { LoadingButtonContent } from '../ui/LoadingButtonContent';
+import { SaveIcon } from '../ui/SaveIcon';
 import { CustomSelect } from '../ui/CustomSelect';
 import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 import { serverAccessService } from '../../services/serverAccessService';
@@ -74,35 +75,43 @@ export function ServerAccessPurposeForm({ onSubmitted }) {
     ['Jam Masuk', accessDate(access?.entry_time, { hour: '2-digit', minute: '2-digit' })],
   ];
 
-  return <form onSubmit={submit} className="mt-5 space-y-5" aria-busy={loading || saving}>
-    <div className="grid items-start gap-5 lg:grid-cols-2">
-      <section className={panel + ' p-5'}>
-        <h2 className="mb-4 flex items-center gap-2 text-base font-semibold"><span className="rounded-lg bg-blue-50 p-2 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300"><AccessIcon name="card" /></span>Data Akses</h2>
-        <dl className="space-y-3">{fields.map(([label, value]) => <div key={label}>
-          <dt className="mb-1 text-sm font-medium">{label}</dt>
-          <dd className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">{value || '-'}<AccessIcon name="lock" className="size-4 shrink-0 text-slate-400" /></dd>
-        </div>)}</dl>
+  return <form onSubmit={submit} className="mt-3 space-y-3 lg:mt-5 lg:space-y-5" aria-busy={loading || saving}>
+    <div className="grid min-w-0 items-start gap-3 lg:grid-cols-2 lg:gap-5">
+      <section className={panel + ' min-w-0 p-3 lg:p-5'}>
+        <div className="rounded-2xl border border-slate-100 p-3 dark:border-slate-800 lg:contents">
+          <h2 className="mb-2.5 flex items-center lg:mb-4 gap-2 text-base font-semibold max-lg:text-ui-subtitle"><span className="rounded-lg bg-blue-50 p-1.5 lg:p-2 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300"><AccessIcon name="card" className="size-3.5 lg:size-4" /></span>Data Akses</h2>
+          <dl className="space-y-2 lg:space-y-3">{fields.map(([label, value]) => <div key={label}>
+            <dt className="mb-1 text-ui-body font-medium lg:text-sm">{label}</dt>
+            <dd className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-ui-body lg:gap-3 lg:px-3 lg:py-2 lg:text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"><span className="min-w-0 wrap-anywhere">{value || '-'}</span><AccessIcon name="lock" className="size-3.5 lg:size-4 shrink-0 text-slate-400" /></dd>
+          </div>)}</dl>
+        </div>
       </section>
-      <section className={panel + ' p-5'} aria-labelledby="visit-purpose-title">
-        <h2 className="mb-4 flex items-center gap-2 text-base font-semibold"><span className="rounded-lg bg-blue-50 p-2 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300"><AccessIcon name="target" /></span>Tujuan Kunjungan</h2>
-        <div id="visit-purpose-title" className="mb-1 text-sm font-medium">Tujuan Kunjungan <span className="text-red-600">*</span></div>
+      <section className={panel + ' min-w-0 p-4 lg:p-5'} aria-labelledby="visit-purpose-title">
+        <h2 className="mb-2.5 flex items-center lg:mb-4 gap-2 text-base font-semibold max-lg:text-ui-subtitle"><span className="rounded-lg bg-blue-50 p-1.5 lg:p-2 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300"><AccessIcon name="target" className="size-3.5 lg:size-4" /></span>Tujuan Kunjungan</h2>
+        <div id="visit-purpose-title" className="mb-1 text-ui-body font-medium lg:text-sm">Tujuan Kunjungan <span className="text-red-600">*</span></div>
         <CustomSelect value={purpose} onChange={(value) => setDraft({ id: access.id, value })} options={options} placeholder="Pilih tujuan kunjungan"
           size="md" menuWidth="w-full" searchable searchPlaceholder="Cari tujuan kunjungan" disabled={!access || options.length === 0 || saving} />
       </section>
     </div>
-    <p className="flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-slate-700 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
-      <span aria-hidden="true" className="grid size-4 shrink-0 place-items-center rounded-full border border-current text-xs text-blue-600 dark:text-blue-400">i</span>
+    <p className="flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50 px-3 py-2.5 text-ui-body lg:px-4 lg:py-3 lg:text-sm text-slate-700 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200">
+      <span aria-hidden="true" className="grid size-4 shrink-0 place-items-center rounded-full border border-current text-xs text-blue-600 dark:text-blue-400 max-lg:text-ui-body">i</span>
       Data identitas pengguna dan waktu akses diisi otomatis oleh sistem. Anda hanya perlu memasukkan tujuan kunjungan.
     </p>
     {/* Sesi aktif dari server menentukan kapan keterangan maintenance ditampilkan. */}
     {access?.id && !accessError && (
-      <p className="rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm text-violet-900 dark:border-violet-900 dark:bg-violet-950/40 dark:text-violet-200">
+      <p className="rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-ui-body lg:px-4 lg:py-3 lg:text-sm text-violet-900 dark:border-violet-900 dark:bg-violet-950/40 dark:text-violet-200">
         Sensor getaran dan gerakan otomatis masuk mode Maintenance selama ada sesi akses aktif.
         Sistem menutup setiap sesi secara otomatis setelah 8 jam sejak waktu masuk.
       </p>
     )}
     {(error || accessError || optionsError) && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error || accessError || optionsError}</p>}
     <div className="flex flex-wrap justify-end gap-2">
-      <button type="submit" className={primary} disabled={!canSubmit}><LoadingButtonContent busy={saving} label="Mengirim tujuan kunjungan">Kirim</LoadingButtonContent></button></div>
+      <button type="submit" className={primary + ' w-full max-lg:h-[34px] max-lg:py-0 max-lg:text-ui-body lg:min-h-11 lg:w-auto'} disabled={!canSubmit}>
+        <LoadingButtonContent busy={saving} label="Mengirim tujuan kunjungan">
+          <SaveIcon className="size-[18px] shrink-0" />
+          <span>Kirim</span>
+        </LoadingButtonContent>
+      </button>
+    </div>
   </form>;
 }

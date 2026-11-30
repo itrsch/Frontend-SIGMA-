@@ -1,8 +1,16 @@
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useSyncExternalStore } from 'react';
 import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 import { sensorService } from '../../services/sensorService';
 import { getEnvironmentSeries } from '../../utils/sensorData';
+
+const mobileChartQuery = '(width < 64rem)';
+const subscribeToMobileChart = (callback) => {
+  const query = window.matchMedia(mobileChartQuery);
+  query.addEventListener('change', callback);
+  return () => query.removeEventListener('change', callback);
+};
+const isMobileChart = () => window.matchMedia(mobileChartQuery).matches;
 
 const jakartaHour = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', hourCycle: 'h23' });
 const SLOTS_4H = ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'];
@@ -66,6 +74,7 @@ const pickLatestSlotAverage = (arr) => {
 };
 
 export const TrendChart24h = ({ sensors = [], onInitialLoad }) => {
+  const mobile = useSyncExternalStore(subscribeToMobileChart, isMobileChart);
   const [activeTab, setActiveTab] = useState('both');  
   const [hoveredIndex, setHoveredIndex] = useState(null);
   const [slotData, setSlotData] = useState(() =>
@@ -159,9 +168,11 @@ export const TrendChart24h = ({ sensors = [], onInitialLoad }) => {
     return SERIES_CONFIG;
   }, [activeTab]);
 
-  const svgWidth = 1120;
-  const svgHeight = 350;
-  const pad = { top: 18, right: 28, bottom: 38, left: 46 };
+  const svgWidth = mobile ? 340 : 1120;
+  const svgHeight = mobile ? 184 : 350;
+  const pad = mobile
+    ? { top: 8, right: 17, bottom: 24, left: 25 }
+    : { top: 18, right: 28, bottom: 38, left: 46 };
   const plotW = svgWidth - pad.left - pad.right;
   const plotH = svgHeight - pad.top - pad.bottom;
 
@@ -216,18 +227,18 @@ export const TrendChart24h = ({ sensors = [], onInitialLoad }) => {
   ];
 
   return (
-    <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800  flex flex-col w-full">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+    <div className="px-4 py-3.5 sm:p-6 max-lg:shadow-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800  flex flex-col w-full">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
         <div>
-          <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
+          <h3 className="text-sm font-bold tracking-tight text-slate-900 dark:text-white lg:text-base max-lg:text-ui-title">
             Grafik Tren Lingkungan 24 Jam
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="mt-0.5 text-ui-body text-slate-500 dark:text-slate-400 lg:text-xs max-lg:text-ui-body">
             Grafik dinamika suhu dan kelembapan relatif selama 24 jam terakhir.
           </p>
         </div>
 
-        <div className="inline-flex items-center p-1 rounded-xl bg-slate-100/90 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70 self-start sm:self-auto">
+        <div className="grid min-h-10 w-full grid-cols-3 items-stretch lg:min-h-0 gap-1 rounded-xl border border-slate-200/70 bg-slate-100/90 p-1 dark:border-slate-700/70 dark:bg-slate-800 lg:inline-flex lg:w-auto lg:items-center lg:gap-0">
           {tabOptions.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -235,9 +246,10 @@ export const TrendChart24h = ({ sensors = [], onInitialLoad }) => {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                aria-pressed={isActive}
+                className={`min-w-0 rounded-lg px-1 py-1.5 text-center text-ui-meta min-[380px]:text-[11px] sm:text-xs lg:px-3.5 font-semibold transition-all cursor-pointer ${
                   isActive
-                    ? `bg-white dark:bg-slate-900 ${tab.activeText} `
+                    ? `bg-white dark:bg-slate-900 max-lg:shadow-sm ${tab.activeText}`
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
@@ -248,10 +260,10 @@ export const TrendChart24h = ({ sensors = [], onInitialLoad }) => {
         </div>
       </div>
 
-      <div className="relative w-full min-h-[300px] sm:min-h-[340px]">
+      <div className="relative w-full lg:min-h-[340px]">
         <svg
             viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-            className="w-full h-auto overflow-visible select-none"
+            className="w-full h-auto max-lg:max-h-64 overflow-visible select-none"
             role="img"
             aria-label="Grafik Tren Lingkungan 24 Jam"
           >
@@ -398,16 +410,8 @@ export const TrendChart24h = ({ sensors = [], onInitialLoad }) => {
             })}
           </svg>
 
-        {!hasAnyData && (
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <span className="px-3.5 py-2 rounded-lg bg-slate-50/90 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
-              Belum ada rekaman data suhu atau kelembapan pada rentang 24 jam terakhir.
-            </span>
-          </div>
-        )}
-
-        {hoveredIndex !== null && slotData[hoveredIndex] && (
-          <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-xl bg-slate-900/95 text-white text-xs  border border-slate-700 pointer-events-none flex flex-wrap items-center gap-x-4 gap-y-1">
+        {hasAnyData && hoveredIndex !== null && slotData[hoveredIndex] && (
+          <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 px-4 py-2 rounded-xl bg-slate-900/95 text-white text-xs  border border-slate-700 pointer-events-none flex flex-wrap items-center gap-x-4 gap-y-1 max-lg:text-ui-body">
             <span className="font-mono font-semibold text-slate-300">
               Pukul {slotData[hoveredIndex].time}
             </span>
@@ -431,9 +435,15 @@ export const TrendChart24h = ({ sensors = [], onInitialLoad }) => {
         )}
       </div>
 
-      <div className="mt-4 pt-2 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+      {!hasAnyData && (
+        <p className="mt-2 text-center text-ui-meta leading-snug text-slate-600 dark:text-slate-400">
+          Belum ada rekaman untuk filter ini dalam 24 jam terakhir.
+        </p>
+      )}
+
+      <div className="mt-2 lg:mt-4 pt-2 flex flex-wrap items-center justify-center gap-x-3 lg:gap-x-6 gap-y-2">
         {visibleSeries.map((series) => (
-          <div key={series.key} className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 font-medium">
+          <div key={series.key} className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 font-medium max-lg:text-ui-body">
             <svg width="20" height="12" viewBox="0 0 20 12" className="shrink-0" aria-hidden="true">
               <line x1="1" y1="6" x2="19" y2="6" stroke={series.color} strokeWidth="2" strokeLinecap="round" />
               <circle

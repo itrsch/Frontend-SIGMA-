@@ -13,12 +13,12 @@ export const MonitoringCard = ({ name, tag, description, icon, actionText }) => 
           <div className="w-9 h-9 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
             {icon}
           </div>
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-snug">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-snug max-md:text-ui-subtitle">
             {name}
           </h3>
         </div>
 
-        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed flex-1">
+        <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed flex-1 max-md:text-ui-body">
           {description}
         </p>
       </div>

@@ -92,7 +92,7 @@ export function CustomSelect({
         className={`${isSmall ? '' : 'filter-control'} w-full flex items-center justify-between text-left transition-all outline-none cursor-pointer select-none min-w-0 ${rounded} border ${
           className.includes('py-') || className.includes('h-') ? '' : isSmall ? 'py-1' : 'py-2'
         } ${
-          isSmall ? 'px-2.5 text-xs font-semibold' : 'px-3.5 text-xs'
+          isSmall ? 'px-2.5 text-xs font-semibold' : 'px-2 lg:px-3.5 text-xs'
         } ${
           error
             ? 'border-red-500 focus:ring-4 focus:ring-red-500/10'
@@ -110,10 +110,11 @@ export function CustomSelect({
             </span>
           )}
           <span
-            className={`truncate block font-medium w-full ${
+            title={displayLabel}
+            className={`block w-full truncate font-medium ${
               !showPlaceholder
                 ? 'text-slate-900 dark:text-slate-100 font-medium'
-                : 'text-slate-400 dark:text-slate-500'
+                : 'text-slate-500 dark:text-slate-400'
             }`}
           >
             {displayLabel}
@@ -134,13 +135,13 @@ export function CustomSelect({
 
       {isOpen && (
         <div
-          className={`absolute z-50 mt-1.5 ${menuWidth && menuWidth !== 'w-full' ? menuWidth : 'left-0 right-0 w-full'} bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-1.5    animate-dropdown-smooth max-h-64 overflow-y-auto custom-scrollbar`}
+          className={`absolute z-50 mt-1.5 ${menuWidth && menuWidth !== 'w-full' ? menuWidth : 'left-0 right-0 w-full'} bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 p-1.5 animate-dropdown-smooth max-h-64 overflow-y-auto custom-scrollbar`}
         >
           {searchable && (
-            <div className="p-1 mb-1">
+            <div className={`mb-1 p-1 ${isSmall ? 'max-lg:p-0' : ''}`}>
               <div className="relative">
                 <svg
-                  className="w-4 h-4 text-blue-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className={`pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-blue-500 ${isSmall ? 'max-lg:left-1.5 max-lg:size-3' : ''}`}
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -153,7 +154,7 @@ export function CustomSelect({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={searchPlaceholder}
-                  className="filter-control filter-border w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder:text-slate-400"
+                  className={`filter-control filter-border w-full rounded-xl bg-white py-1.5 pl-8 pr-3 text-xs text-slate-800 placeholder:text-slate-400 dark:bg-slate-900 dark:text-slate-100 ${isSmall ? 'filter-control-compact max-lg:pl-5 max-lg:pr-1.5' : ''}`}
                   autoFocus
                   onClick={(e) => e.stopPropagation()}
                 />
@@ -173,7 +174,7 @@ export function CustomSelect({
                     key={`${optVal}-${idx}`}
                     type="button"
                     onClick={() => handleSelect(optVal)}
-                    className={`w-full flex items-center justify-between px-3 py-2 text-xs rounded-xl transition-colors text-left cursor-pointer font-medium ${
+                    className={`w-full flex items-center justify-between gap-1.5 px-2.5 py-2 text-ui-body leading-snug lg:px-3 lg:text-xs rounded-xl transition-colors text-left cursor-pointer font-medium ${
                       isSelected
                         ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 font-bold'
                         : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white'

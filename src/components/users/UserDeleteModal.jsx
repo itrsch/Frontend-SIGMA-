@@ -37,7 +37,7 @@ export const UserDeleteModal = ({
       role="dialog"
     >
       <div
-        className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800  p-6 sm:p-7 text-slate-900 dark:text-slate-100 animate-scale-up"
+        className="relative w-full min-w-0 max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800  p-4 sm:p-7 text-slate-900 dark:text-slate-100 max-h-[calc(100dvh-1.5rem)] overflow-y-auto animate-scale-up"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -52,39 +52,39 @@ export const UserDeleteModal = ({
         </button>
 
         <div className="text-center pt-1 pb-4">
-          <h2 className="text-xl sm:text-[22px] font-bold text-slate-900 dark:text-white tracking-tight">
+          <h2 className="text-xl sm:text-[22px] font-bold text-slate-900 dark:text-white tracking-tight max-lg:text-ui-title">
             Hapus Pengguna
           </h2>
-          <p className="text-sm font-medium text-slate-800 dark:text-slate-200 mt-2">
+          <p className="text-sm font-medium text-slate-800 dark:text-slate-200 mt-2 max-lg:text-ui-body">
             Apakah Anda yakin ingin menghapus pengguna ini?
           </p>
-          <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
+          <p className="text-xs text-slate-400 dark:text-slate-500 mt-1 max-lg:text-ui-body">
             Data pengguna yang dihapus tidak dapat dikembalikan.
           </p>
         </div>
 
-        <div className="rounded-2xl bg-[#f0f6ff] dark:bg-slate-800/60 border border-blue-100/80 dark:border-slate-700/60 p-4 sm:p-5 flex items-center gap-4">
+        <div className="rounded-2xl bg-[#f0f6ff] dark:bg-slate-800/60 border border-blue-100/80 dark:border-slate-700/60 p-3 sm:p-5 flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-4">
           <div className="w-16 h-16 rounded-full bg-[#dbeafe] dark:bg-blue-950/70 text-[#1d4ed8] dark:text-blue-400 font-bold text-lg flex items-center justify-center shrink-0 tracking-wider ">
             {initials}
           </div>
 
-          <div className="text-xs space-y-1.5 min-w-0 flex-1">
-            <div className="grid grid-cols-[60px_10px_1fr] items-center">
+          <div className="text-xs space-y-1.5 min-w-0 flex-1 max-lg:text-ui-body">
+            <div className="grid grid-cols-[60px_10px_minmax(0,1fr)] [&>span:last-child]:wrap-anywhere items-center">
               <span className="text-slate-500 dark:text-slate-400">Nama</span>
               <span className="text-slate-400">:</span>
               <span className="font-bold text-slate-900 dark:text-white truncate" title={name}>{name}</span>
             </div>
-            <div className="grid grid-cols-[60px_10px_1fr] items-center">
+            <div className="grid grid-cols-[60px_10px_minmax(0,1fr)] [&>span:last-child]:wrap-anywhere items-center">
               <span className="text-slate-500 dark:text-slate-400">NIK</span>
               <span className="text-slate-400">:</span>
               <span className="font-medium text-slate-700 dark:text-slate-200 font-mono truncate">{nik}</span>
             </div>
-            <div className="grid grid-cols-[60px_10px_1fr] items-center">
+            <div className="grid grid-cols-[60px_10px_minmax(0,1fr)] [&>span:last-child]:wrap-anywhere items-center">
               <span className="text-slate-500 dark:text-slate-400">Role</span>
               <span className="text-slate-400">:</span>
               <span className="font-bold text-slate-900 dark:text-white truncate">{role}</span>
             </div>
-            <div className="grid grid-cols-[60px_10px_1fr] items-center">
+            <div className="grid grid-cols-[60px_10px_minmax(0,1fr)] [&>span:last-child]:wrap-anywhere items-center">
               <span className="text-slate-500 dark:text-slate-400">Jabatan</span>
               <span className="text-slate-400">:</span>
               <span className="font-bold text-slate-900 dark:text-white truncate" title={jabatan}>{jabatan}</span>
@@ -92,12 +92,12 @@ export const UserDeleteModal = ({
           </div>
         </div>
 
-        <div className="flex items-center justify-center gap-3 mt-6">
+        <div className="modal-actions flex items-center justify-center gap-3 mt-6">
           <button
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="w-1/2 py-2.5 px-4 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60 transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="w-1/2 py-2.5 px-4 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60 transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 max-lg:text-ui-body"
           >
             <svg className="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />
@@ -109,7 +109,7 @@ export const UserDeleteModal = ({
             type="button"
             onClick={() => onConfirm(user)}
             disabled={isSubmitting}
-            className="w-1/2 py-2.5 px-4 rounded-xl text-xs font-semibold bg-[#e11d48] hover:bg-[#be123c] text-white   transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="w-1/2 py-2.5 px-4 rounded-xl text-xs font-semibold bg-[#e11d48] hover:bg-[#be123c] text-white   transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 max-lg:text-ui-body"
           >
             <LoadingButtonContent busy={isSubmitting} label="Menghapus pengguna">
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

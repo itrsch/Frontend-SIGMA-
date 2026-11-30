@@ -90,15 +90,15 @@ function NotificationRow({ item, onClick, canOpen, isSaving }) {
     <li className="border-t border-slate-100 dark:border-slate-800">
       <Tag
         {...(actionable ? { type: 'button', onClick: () => onClick(item), disabled: isSaving } : {})}
-        className={`flex w-full items-start gap-3 px-4 py-3.5 text-left ${actionable ? 'cursor-pointer hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-wait dark:hover:bg-slate-800/60' : ''}`}
+        className={`flex w-full items-start gap-2 px-3 py-3.5 lg:gap-3 lg:px-4 text-left ${actionable ? 'cursor-pointer hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-wait dark:hover:bg-slate-800/60' : ''}`}
       >
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/70 dark:text-blue-300">
+        <span className="grid size-8 shrink-0 place-items-center lg:size-9 rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/70 dark:text-blue-300">
           {icon}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="flex items-start justify-between gap-2">
-            <span className="break-words text-xs font-semibold text-slate-900 dark:text-slate-100">{item.title}</span>
-            <span className="flex shrink-0 items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
+          <span className="flex flex-wrap items-start justify-between gap-x-2 gap-y-0.5 lg:flex-nowrap">
+            <span className="break-words text-xs font-semibold text-slate-900 dark:text-slate-100 max-lg:text-ui-body">{item.title}</span>
+            <span className="flex shrink-0 items-center gap-1.5 text-ui-meta text-slate-500 dark:text-slate-400">
               {time && <time dateTime={item.created_at}>{time}</time>}
               {!item.is_read && (
                 <>
@@ -109,11 +109,11 @@ function NotificationRow({ item, onClick, canOpen, isSaving }) {
             </span>
           </span>
           {item.status && (
-            <span className="mt-0.5 block text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+            <span className="mt-0.5 block text-ui-body font-semibold text-slate-700 dark:text-slate-300">
               Status: <span className={statusColor}>{item.status}</span>
             </span>
           )}
-          <span className="mt-0.5 block whitespace-pre-line break-words text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+          <span className="mt-0.5 block whitespace-pre-line break-words text-ui-body leading-relaxed text-slate-600 dark:text-slate-300">
             {item.description}
           </span>
         </span>
@@ -178,7 +178,7 @@ export function NotificationDrawer({
     >
       <div className="flex max-h-[inherit] flex-col">
         <header className="flex shrink-0 items-center gap-1.5 border-b border-slate-100 px-3 py-3.5 sm:gap-3 sm:px-4 dark:border-slate-800">
-          <h2 id="notification-title" className="mr-auto flex items-center gap-2 text-sm font-bold">
+          <h2 id="notification-title" className="mr-auto flex items-center gap-2 text-sm font-bold max-lg:text-ui-title">
             <NotificationIcon name="bell" />
             Notifikasi
           </h2>
@@ -194,7 +194,7 @@ export function NotificationDrawer({
           >
             <NotificationIcon name={soundEnabled ? 'sound' : 'muted'} />
           </button>
-          <button type="button" disabled={!unreadCount || isSaving} onClick={onMarkAll} className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-blue-700 disabled:cursor-default disabled:opacity-45 dark:text-slate-300 dark:hover:text-blue-300">
+          <button type="button" disabled={!unreadCount || isSaving} onClick={onMarkAll} className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-blue-700 disabled:cursor-default disabled:opacity-45 dark:text-slate-300 dark:hover:text-blue-300 max-lg:text-ui-body">
             <NotificationIcon name="check" className="size-3" />
             Tandai semua dibaca
           </button>
@@ -202,7 +202,7 @@ export function NotificationDrawer({
             <NotificationIcon name="close" />
           </button>
         </header>
-        <div role="group" aria-label="Kategori notifikasi" className="flex shrink-0 flex-wrap gap-2 px-4 py-3.5">
+        <div role="group" aria-label="Kategori notifikasi" className="mx-auto grid w-full shrink-0 grid-cols-3 gap-1.5 px-3 py-3.5 lg:mx-0 lg:flex lg:w-auto lg:flex-wrap lg:gap-2 lg:px-4">
           {categories.map(({ id, label, total, icon }) => (
             <button
               key={id}
@@ -210,30 +210,30 @@ export function NotificationDrawer({
               aria-pressed={category === id}
               disabled={isSaving}
               onClick={() => category !== id && onCategoryChange(id)}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium disabled:cursor-wait ${category === id
+              className={`inline-flex min-w-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-full border px-1 py-1.5 text-xs font-medium disabled:cursor-wait max-lg:text-ui-body lg:gap-1.5 lg:px-3 ${category === id
                 ? 'border-blue-600 bg-blue-600 text-white'
                 : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'}`}
             >
-              {icon && <NotificationIcon name={icon} className="size-3.5" />}
-              {label}{summary ? ` (${summary[total]})` : ''}
+              {icon && <NotificationIcon name={icon} className="size-3 shrink-0 lg:size-3.5" />}
+              <span className="min-w-0 truncate" title={summary ? `${label} (${summary[total]})` : label}>{label}{summary ? ` (${summary[total]})` : ''}</span>
             </button>
           ))}
         </div>
-        {actionError && <p role="alert" className="px-4 pb-3 text-xs text-red-700 dark:text-red-300">{actionError}</p>}
+        {actionError && <p role="alert" className="px-4 pb-3 text-xs text-red-700 dark:text-red-300 max-lg:text-ui-body">{actionError}</p>}
         <div ref={listRef} aria-busy={loading} className="min-h-0 overflow-y-auto overscroll-contain">
-          {loading && <p role="status" className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">Memuat notifikasi…</p>}
+          {loading && <p role="status" className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400 max-lg:text-ui-body">Memuat notifikasi…</p>}
           {loadError && (
-            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-5 text-xs max-lg:text-ui-body">
               <p role="alert">Gagal memuat notifikasi.</p>
               <button type="button" onClick={onRetry} className="cursor-pointer font-semibold text-blue-700 underline dark:text-blue-300">Coba lagi</button>
             </div>
           )}
           {!loading && !loadError && !items.length && (
-            <p className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">Belum ada notifikasi.</p>
+            <p className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400 max-lg:text-ui-body">Belum ada notifikasi.</p>
           )}
           {items.length > 0 && notificationGroups(items, isHistory).map(([label, group]) => (
             <section key={label}>
-              <h3 className="px-4 py-3 text-xs font-semibold">{label}</h3>
+              <h3 className="px-4 py-3 text-xs font-semibold max-lg:text-ui-subtitle">{label}</h3>
               <ul>
                 {group.map((item) => (
                   <NotificationRow key={item.id} item={item} onClick={onItemClick} canOpen={canOpenItem(item)} isSaving={isSaving} />
@@ -247,7 +247,7 @@ export function NotificationDrawer({
             type="button"
             disabled={isSaving}
             onClick={onShowHistory}
-            className="flex shrink-0 cursor-pointer items-center justify-between gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3 text-left text-xs font-semibold text-slate-700 hover:bg-blue-50 disabled:cursor-wait dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="flex shrink-0 cursor-pointer items-center justify-between gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3 text-left text-xs font-semibold text-slate-700 hover:bg-blue-50 disabled:cursor-wait dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 max-lg:text-ui-body"
           >
             Lihat semua notifikasi
             <NotificationIcon name="next" className="size-3.5 text-slate-500 dark:text-slate-400" />

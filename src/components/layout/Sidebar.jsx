@@ -1,5 +1,7 @@
 
 import { NavLink } from 'react-router-dom';
+import { useTheme } from '../../hooks/useTheme';
+import { getRoleStyle, getInitials } from '../../utils/roleColor';
 import { useAuth } from '../../hooks/useAuth';
 import { NAVIGATION_ITEMS } from '../../config/navigation';
 import { showSuccessToast } from '../../utils/toast';
@@ -13,8 +15,13 @@ export const Sidebar = ({
   isCollapsed = false,
   onToggleCollapse,
   items = NAVIGATION_ITEMS,
+  compactMobile,
+  notificationSlotRef,
 }) => {
-  const { canAccessMenu, isGuest, logout } = useAuth();
+  const { canAccessMenu, isGuest, logout, user, role } = useAuth();
+  const { toggleTheme } = useTheme();
+  const displayName = isGuest ? 'Tamu Publik' : user?.nama_lengkap || user?.nama || user?.name || 'Petugas';
+  const displayRole = isGuest ? 'Guest' : user?.role || role || 'Staf';
 
   const handleNavClick = () => {
     if (onClose) onClose();
@@ -38,15 +45,16 @@ export const Sidebar = ({
     <>
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm lg:hidden transition-opacity duration-300 ease-in-out"
+          className={`fixed inset-0 z-40 lg:hidden transition-opacity duration-300 ease-in-out ${compactMobile ? "bg-slate-900/10" : "bg-slate-900/60 backdrop-blur-sm"}`}
           onClick={onClose}
           aria-hidden="true"
         />
       )}
 
       <aside
-        className={`fixed top-0 left-0 z-40 h-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-r border-slate-200 dark:border-slate-800 transition-all duration-300 ease-in-out flex flex-col justify-between  ${
-          isOpen ? 'translate-x-0 w-64' : '-translate-x-full lg:translate-x-0'
+        id="app-sidebar"
+        className={`fixed top-0 left-0 z-40 h-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-r border-slate-200 dark:border-slate-800 transition-all duration-300 ease-in-out flex flex-col justify-between ${compactMobile ? 'max-lg:max-w-[82vw] max-lg:rounded-br-3xl max-lg:bg-white max-lg:shadow-xl dark:max-lg:bg-slate-900' : ''} ${
+          isOpen ? 'translate-x-0 w-64' : 'max-lg:invisible -translate-x-full lg:translate-x-0'
         } ${
           isCollapsed ? 'lg:w-16' : 'lg:w-60'
         }`}
@@ -67,11 +75,11 @@ export const Sidebar = ({
                     : 'lg:max-w-0 lg:opacity-0 lg:pointer-events-none lg:-translate-x-2'
                 }`}
               >
-                <h1 className="text-base font-extrabold tracking-wide text-slate-900 dark:text-white whitespace-nowrap flex items-center gap-1.5 leading-tight">
+                <h1 className="text-base font-extrabold tracking-wide text-slate-900 dark:text-white whitespace-nowrap flex items-center gap-1.5 leading-tight max-lg:text-ui-title">
                   <span>SIGMA</span>
                   <span className="text-blue-600 dark:text-blue-400 font-black">IoT</span>
                 </h1>
-                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap leading-tight mt-0.5">
+                <p className="text-ui-body font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap leading-tight mt-0.5 max-lg:text-ui-body">
                   RS Citra Husada
                 </p>
               </div>
@@ -102,8 +110,19 @@ export const Sidebar = ({
           </div>
 
 
+          {compactMobile && (
+            <div className="mx-3 mt-2 flex items-center gap-2 rounded-xl bg-blue-50 p-2 dark:bg-slate-800 lg:hidden">
+              <span className={`flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${getRoleStyle(displayRole).avatar}`}>
+                {getInitials(displayName)}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-bold max-lg:text-ui-body">{displayName}</p>
+                <p className="truncate text-ui-meta text-slate-500 dark:text-slate-400">{displayRole}</p>
+              </div>
+            </div>
+          )}
           <nav className="p-2 space-y-1 flex-1 overflow-y-auto overflow-x-hidden flex flex-col justify-between">
-            <div className="space-y-1">
+            <div className="flex-1 space-y-1">
               {visibleMenus.map((menu) => (
                 <NavLink
                   key={menu.key}
@@ -133,10 +152,24 @@ export const Sidebar = ({
                   >
                     {menu.label}
                   </span>
+                  {compactMobile && menu.key !== 'dashboard' && (
+                    <svg className="ml-auto size-3 shrink-0 text-slate-400 lg:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                      <path d="m9 5 7 7-7 7" />
+                    </svg>
+                  )}
                 </NavLink>
               ))}
             </div>
 
+            {compactMobile && (
+              <div className="mt-2 space-y-1 border-t border-slate-200 pt-2 dark:border-slate-800 lg:hidden">
+                {!isGuest && <div ref={notificationSlotRef} />}
+                <button type="button" onClick={toggleTheme} className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">
+                  <span className="w-5 text-center text-base leading-none text-amber-500" aria-hidden="true">&#9728;</span>
+                  Tema
+                </button>
+              </div>
+            )}
             <div className="pt-2 mt-2 border-t border-slate-200 dark:border-slate-800">
               <button
                 type="button"

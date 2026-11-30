@@ -22,6 +22,8 @@ import {
   stopTabTitleFlashing,
 } from '../../services/alarmNotificationHelper';
 
+import logoImg from '../../assets/images/media_1789701912967.png';
+
 /* Gunakan judul sesuai rute yang aktif pada header aplikasi. */
 const ROUTE_INFO = {
   '/dashboard': {
@@ -50,7 +52,7 @@ const ROUTE_INFO = {
   },
 };
 
-export const Header = ({ onToggleMobileSidebar }) => {
+export const Header = ({ onToggleMobileSidebar, compactMobile, mobileSidebarOpen, mobileNotificationSlot, onMobileNotification }) => {
   const { user, role, isGuest } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
@@ -219,38 +221,61 @@ export const Header = ({ onToggleMobileSidebar }) => {
   const roleStyle = getRoleStyle(displayRole);
 
   return (
-    <header className="h-16 px-4 sm:px-6 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex items-center justify-between sticky top-0 z-30 transition-colors duration-200">
-      <div className="flex min-w-0 items-center gap-3">
+    <header className={`h-16 px-4 sm:px-6 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex items-center justify-between sticky top-0 z-30 transition-colors duration-200 ${compactMobile ? 'max-[380px]:px-3 max-lg:border-transparent max-lg:bg-[#edf3fa]/95 dark:max-lg:bg-slate-950/95' : ''}`}>
+      <div className={`flex min-w-0 items-center ${compactMobile ? "gap-1 lg:gap-3" : "gap-3"}`}>
         <button
           type="button"
           onClick={onToggleMobileSidebar}
-          className="lg:hidden p-2 rounded-lg text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          className={`lg:hidden p-2 rounded-lg text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer ${compactMobile ? "max-lg:px-1 max-lg:text-slate-900 dark:max-lg:text-slate-200" : ""}`}
           aria-label="Buka Menu Samping"
+          aria-expanded={mobileSidebarOpen}
+          aria-controls="app-sidebar"
         >
           <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
 
-        <div className="min-w-0">
-          <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+        {compactMobile && (
+          <div className="flex min-w-0 items-center gap-1.5 leading-tight lg:hidden">
+            <img src={logoImg} alt="" className="h-8 w-10 shrink-0 object-contain" />
+            <div className="whitespace-nowrap text-xs min-[380px]:text-sm">
+              <div className="font-extrabold">SIGMA <span className="text-blue-600 dark:text-blue-400">IoT</span></div>
+              <div className="text-ui-meta font-semibold min-[380px]:text-[11px]">RS Citra Husada</div>
+            </div>
+          </div>
+        )}
+        <div className={`min-w-0 ${compactMobile ? 'hidden lg:block' : ''}`}>
+          <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight max-lg:text-ui-title">
             {currentRoute.title}
           </h1>
-          <p className="text-[11px] sm:text-xs leading-tight text-slate-500 dark:text-slate-400">
+          <p className="text-ui-body sm:text-xs leading-tight text-slate-500 dark:text-slate-400 max-lg:text-ui-body">
             Sistem Monitoring Ruang Server - RS Citra Husada
           </p>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 sm:gap-2.5">
+      <div className="flex items-center gap-1 sm:gap-2.5">
         {pendingCriticalAlarm && !emergencyAlarm && (
-          <button type="button" onClick={() => setEmergencyAlarm(pendingCriticalAlarm)} className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 dark:border-red-900 dark:bg-red-950/50 dark:text-red-400">Alarm kritis</button>
+          <button type="button" onClick={() => setEmergencyAlarm(pendingCriticalAlarm)} aria-label="Alarm kritis" className={`shrink-0 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 dark:border-red-900 dark:bg-red-950/50 dark:text-red-400 ${compactMobile ? "max-lg:px-1.5" : ""}`}>
+            {compactMobile ? (
+              <>
+                <svg className="size-4 lg:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M12 3 2 21h20L12 3Zm0 6v5m0 3v1" />
+                </svg>
+                <span className="hidden lg:inline">Alarm kritis</span>
+              </>
+            ) : 'Alarm kritis'}
+          </button>
         )}
         {!isGuest && user && (
           <NotificationCenter
             key={user.id || user.nik}
             userId={user.id || user.nik}
             role={role}
+            compact={compactMobile}
+            mobileSlot={mobileNotificationSlot}
+            onMobileOpen={onMobileNotification}
             blocked={Boolean(emergencyAlarm || picPendingTicketId)}
             criticalAlarmActive={Boolean(pendingCriticalAlarm || emergencyAlarm)}
           />
@@ -259,7 +284,7 @@ export const Header = ({ onToggleMobileSidebar }) => {
         <button
           type="button"
           onClick={toggleTheme}
-          className="h-8.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 flex items-center gap-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-all  cursor-pointer select-none focus:outline-none"
+          className={`h-8.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 flex items-center gap-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-all  cursor-pointer select-none focus:outline-none ${compactMobile ? 'max-lg:border-transparent max-lg:bg-transparent max-lg:px-1.5' : ''}`}
           aria-label={isDark ? 'Beralih ke Tema Terang' : 'Beralih ke Tema Gelap'}
           title={isDark ? 'Beralih ke Tema Terang' : 'Beralih ke Tema Gelap'}
         >
@@ -276,7 +301,7 @@ export const Header = ({ onToggleMobileSidebar }) => {
               >
                 <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
               </svg>
-              <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
+              <span className={`text-xs font-medium text-slate-700 dark:text-slate-200 ${compactMobile ? "hidden lg:inline" : ""}`}>
                 Tema Gelap
               </span>
             </>
@@ -301,14 +326,14 @@ export const Header = ({ onToggleMobileSidebar }) => {
                 <path d="m6.34 17.66-1.41 1.41" />
                 <path d="m19.07 4.93-1.41 1.41" />
               </svg>
-              <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
+              <span className={`text-xs font-medium text-slate-700 dark:text-slate-200 ${compactMobile ? "hidden lg:inline" : ""}`}>
                 Tema Terang
               </span>
             </>
           )}
         </button>
 
-        <div className="h-5 w-px bg-slate-200 dark:bg-slate-700 mx-1 sm:mx-1.5" />
+        <div className={`h-5 w-px bg-slate-200 dark:bg-slate-700 mx-1 sm:mx-1.5 ${compactMobile ? "hidden lg:block" : ""}`} />
 
         <div className="flex items-center gap-2 sm:gap-2.5">
           <div
@@ -316,11 +341,11 @@ export const Header = ({ onToggleMobileSidebar }) => {
           >
             {avatarInitial}
           </div>
-          <div className="text-left flex flex-col">
+          <div className={`text-left flex-col ${compactMobile ? "hidden lg:flex" : "flex"}`}>
             <span className="text-xs font-bold text-slate-900 dark:text-white leading-tight truncate max-w-[130px] sm:max-w-[180px]">
               {displayName}
             </span>
-            <span className="text-[10px] text-slate-400 dark:text-slate-400 font-normal leading-tight mt-0.5 truncate max-w-[130px] sm:max-w-[180px]">
+            <span className="text-ui-meta text-slate-400 dark:text-slate-400 font-normal leading-tight mt-0.5 truncate max-w-[130px] sm:max-w-[180px]">
               {displayRole}
             </span>
           </div>

@@ -285,11 +285,11 @@ export const SensorDetailModal = ({
         </div>
       )}
       <div
-        className="relative w-full max-w-4xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800  p-4 sm:p-6 flex flex-col space-y-3 sm:space-y-4 max-h-[94vh] overflow-y-auto custom-scrollbar"
+        className="relative w-full min-w-0 max-w-4xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800  p-4 sm:p-6 flex flex-col space-y-3 sm:space-y-4 max-h-[calc(100dvh-1.5rem)] sm:max-h-[94vh] overflow-y-auto custom-scrollbar"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between shrink-0">
-          <h2 id="sensor-detail-title" className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+          <h2 id="sensor-detail-title" className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight max-lg:text-ui-title">
             Riwayat Sensor
           </h2>
           <button
@@ -304,17 +304,17 @@ export const SensorDetailModal = ({
           </button>
         </div>
 
-        <div className="rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900 p-3 sm:p-4 flex items-center justify-between  shrink-0">
+        <div className="rounded-2xl border border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 ">
               {getSensorIconLarge(sensor.sensor_name, sensorCode)}
             </div>
 
             <div className="min-w-0 text-left">
-              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight truncate">
+              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight break-words max-lg:text-ui-body">
                 {sensor.sensor_name}
               </h3>
-              <p className="text-xs sm:text-sm font-medium text-slate-400 dark:text-slate-500 mt-0.5 font-mono">
+              <p className="text-xs sm:text-sm font-medium text-slate-400 dark:text-slate-500 mt-0.5 break-words font-mono max-lg:text-ui-body">
                 {sensorCode}
               </p>
             </div>
@@ -322,13 +322,13 @@ export const SensorDetailModal = ({
 
           <div className="shrink-0">
             {isMaintenance ? (
-              <Badge status="MAINTENANCE" className="rounded-full px-3.5 py-1 text-xs sm:px-4 sm:py-1.5 sm:text-sm">Maintenance</Badge>
+              <Badge status="MAINTENANCE" className="rounded-full px-3.5 py-1 text-xs sm:px-4 sm:py-1.5 sm:text-sm max-lg:text-ui-body">Maintenance</Badge>
             ) : isOnline ? (
-              <span className="px-3.5 py-1 sm:px-4 sm:py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+              <span className="px-3.5 py-1 sm:px-4 sm:py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 max-lg:text-ui-body">
                 Online
               </span>
             ) : (
-              <span className="px-3.5 py-1 sm:px-4 sm:py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-700 ">
+              <span className="px-3.5 py-1 sm:px-4 sm:py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-300 dark:border-slate-700  max-lg:text-ui-body">
                 Offline
               </span>
             )}
@@ -336,7 +336,7 @@ export const SensorDetailModal = ({
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-0.5 relative shrink-0">
-          <h4 className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">
+          <h4 className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 max-lg:text-ui-subtitle">
             Riwayat Data Sensor
           </h4>
 
@@ -345,7 +345,7 @@ export const SensorDetailModal = ({
               type="button"
               onClick={() => setShowDatePicker(!showDatePicker)}
               aria-expanded={showDatePicker}
-              className="filter-control filter-border rounded-xl px-3.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 flex items-center gap-2 transition-all cursor-pointer"
+              className="filter-control filter-border w-full sm:w-auto rounded-xl px-3.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 flex items-center gap-2 transition-all cursor-pointer max-lg:text-ui-body"
             >
               <svg className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -357,9 +357,9 @@ export const SensorDetailModal = ({
             </button>
 
             {showDatePicker && (
-              <div className="absolute right-0 mt-2 z-30 w-80 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800  p-4 space-y-3 animate-in fade-in zoom-in-95">
+              <div className="relative mt-2 z-30 w-full sm:absolute sm:right-0 sm:w-80 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800  p-4 space-y-3 animate-in fade-in zoom-in-95">
                 <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
-                  <span className="text-xs font-bold text-slate-800 dark:text-white">Filter Rentang Waktu</span>
+                  <span className="text-xs font-bold text-slate-800 dark:text-white max-lg:text-ui-body">Filter Rentang Waktu</span>
                   {(startDate || endDate) && (
                     <button
                       type="button"
@@ -368,7 +368,7 @@ export const SensorDetailModal = ({
                         setEndDate('');
                         setCurrentPage(1);
                       }}
-                      className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline cursor-pointer font-semibold"
+                      className="text-ui-body text-blue-600 dark:text-blue-400 hover:underline cursor-pointer font-semibold"
                     >
                       Reset Filter
                     </button>
@@ -377,7 +377,7 @@ export const SensorDetailModal = ({
 
                 <div className="space-y-2">
                   <div>
-                    <label className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Tanggal Mulai</label>
+                    <label className="text-ui-body text-slate-500 dark:text-slate-400 block mb-1">Tanggal Mulai</label>
                     <CustomDatePicker
                       value={startDate}
                       onChange={(val) => {
@@ -387,10 +387,11 @@ export const SensorDetailModal = ({
                       }}
                       placeholder="Pilih tanggal mulai"
                       align="left"
+                      fitContainer
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] text-slate-500 dark:text-slate-400 block mb-1">Tanggal Akhir</label>
+                    <label className="text-ui-body text-slate-500 dark:text-slate-400 block mb-1">Tanggal Akhir</label>
                     <CustomDatePicker
                       value={endDate}
                       onChange={(val) => {
@@ -400,15 +401,16 @@ export const SensorDetailModal = ({
                       }}
                       placeholder="Pilih tanggal akhir"
                       align="right"
+                      fitContainer
                     />
                   </div>
                 </div>
 
-                <div className="pt-1 flex justify-end">
+                <div className="modal-actions pt-1 flex justify-end">
                   <button
                     type="button"
                     onClick={() => setShowDatePicker(false)}
-                    className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold  cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold  cursor-pointer max-lg:text-ui-body"
                   >
                     Tutup
                   </button>
@@ -419,20 +421,20 @@ export const SensorDetailModal = ({
         </div>
 
         <div className="rounded-2xl border border-slate-100 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900  relative shrink-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs sm:text-sm">
-              <thead className="table-header sticky top-0 z-10">
+          <div className="lg:overflow-x-auto">
+            <table aria-label="Riwayat data sensor" className="block w-full text-left text-xs lg:table lg:text-sm max-lg:text-ui-body">
+              <thead className="table-header sticky top-0 z-10 hidden lg:table-header-group">
                 <tr>
-                  <th scope="col" className="px-4 sm:px-5">Waktu</th>
-                  <th scope="col" className="px-4 sm:px-5">Nilai</th>
-                  <th scope="col" className="px-4 sm:px-5">Status</th>
-                  <th scope="col" className="px-4 sm:px-5">Kondisi</th>
-                  <th scope="col" className="px-4 sm:px-5">Keterangan</th>
+                  <th scope="col" className="px-4 lg:px-5">Waktu</th>
+                  <th scope="col" className="px-4 lg:px-5">Nilai</th>
+                  <th scope="col" className="px-4 lg:px-5">Status</th>
+                  <th scope="col" className="px-4 lg:px-5">Kondisi</th>
+                  <th scope="col" className="px-4 lg:px-5">Keterangan</th>
                 </tr>
               </thead>
               <tbody
                 key={currentPage}
-                className={`divide-y divide-slate-100 dark:divide-slate-800/80 animate-page-smooth transition-opacity duration-200 ${
+                className={`block lg:table-row-group divide-y divide-slate-100 dark:divide-slate-800/80 animate-page-smooth transition-opacity duration-200 ${
                   isPageChanging ? 'opacity-40 pointer-events-none' : 'opacity-100'
                 }`}
               >
@@ -448,16 +450,19 @@ export const SensorDetailModal = ({
                     const valDisplay = formatSensorValue(row.sensor_value, sensor);
 
                     return (
-                      <tr key={row.id || `${currentPage}-${idx}`} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
-                        <td className="px-4 py-2 sm:px-5 sm:py-2.5 whitespace-nowrap text-slate-600 dark:text-slate-300 font-normal">
+                      <tr key={row.id || `${currentPage}-${idx}`} className="grid grid-cols-2 gap-x-3 gap-y-2 p-3 lg:table-row lg:p-0 hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
+                        <td className="min-w-0 break-words text-slate-600 dark:text-slate-300 font-normal lg:px-5 lg:py-2.5 lg:whitespace-nowrap">
+                          <span className="block text-ui-meta font-semibold lg:hidden">Waktu</span>
                           {formatWIBDateTime(row.recorded_at)}
                         </td>
 
-                        <td className="px-4 py-2 sm:px-5 sm:py-2.5 whitespace-nowrap font-bold text-slate-900 dark:text-white">
+                        <td className="min-w-0 break-words font-bold text-slate-900 dark:text-white max-lg:text-right lg:px-5 lg:py-2.5 lg:whitespace-nowrap">
+                          <span className="block text-ui-meta font-semibold text-slate-600 dark:text-slate-400 lg:hidden">Nilai</span>
                           {valDisplay}
                         </td>
 
-                        <td className="px-4 py-2 sm:px-5 sm:py-2.5 whitespace-nowrap">
+                        <td className="min-w-0 lg:px-5 lg:py-2.5 lg:whitespace-nowrap">
+                          <span className="block text-ui-meta font-semibold lg:hidden">Status</span>
                           {isRowOffline ? (
                             <div className="flex items-center gap-1.5 font-medium text-slate-500 dark:text-slate-400">
                               <span className="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0 border border-slate-300 dark:border-slate-600" />
@@ -471,8 +476,9 @@ export const SensorDetailModal = ({
                           )}
                         </td>
 
-                        <td className="px-4 py-2 sm:px-5 sm:py-2.5 whitespace-nowrap">
-                          <div className={`flex items-center gap-1.5 font-medium ${
+                        <td className="min-w-0 break-words max-lg:text-right lg:px-5 lg:py-2.5 lg:whitespace-nowrap">
+                          <span className="block text-ui-meta font-semibold lg:hidden">Kondisi</span>
+                          <div className={`flex items-center gap-1.5 font-medium max-lg:justify-end ${
                             isRowOffline || rowKondisi === '-'
                               ? 'text-slate-400'
                               : isNormal
@@ -498,15 +504,16 @@ export const SensorDetailModal = ({
                           </div>
                         </td>
 
-                        <td className="px-4 py-2 sm:px-5 sm:py-2.5 text-slate-600 dark:text-slate-400 font-normal">
+                        <td className="col-span-2 min-w-0 break-words text-slate-600 dark:text-slate-400 font-normal lg:px-5 lg:py-2.5">
+                          <span className="block text-ui-meta font-semibold lg:hidden">Keterangan</span>
                           {row.description || row.keterangan || (isRowOffline ? 'Perangkat sensor dalam keadaan offline' : '-')}
                         </td>
                       </tr>
                     );
                   })
                 ) : (
-                  <tr>
-                    <td colSpan="5" className="px-5 py-12 text-center text-slate-400">
+                  <tr className="block lg:table-row">
+                    <td colSpan="5" className="block lg:table-cell px-5 py-12 text-center text-slate-400">
                       Tidak ada catatan riwayat data sensor untuk periode ini.
                     </td>
                   </tr>
@@ -516,14 +523,14 @@ export const SensorDetailModal = ({
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm text-slate-500 dark:text-slate-400 pt-0.5 shrink-0">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm text-slate-500 dark:text-slate-400 pt-0.5 shrink-0 max-lg:text-ui-body">
           <div className="flex items-center gap-2">
             <span>
               Menampilkan {startEntry} – {endEntry} dari {totalRows} data
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => handlePageChange(currentPage - 1)}
@@ -570,11 +577,11 @@ export const SensorDetailModal = ({
         </div>
 
         {onOpenExport && (
-          <div className="flex shrink-0 justify-end border-t border-slate-100 pt-3 dark:border-slate-800">
+          <div className="modal-actions flex shrink-0 justify-end border-t border-slate-100 pt-3 dark:border-slate-800">
             <button
               type="button"
               onClick={() => onOpenExport(sensor)}
-              className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-2  transition-colors cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-2  transition-colors cursor-pointer max-lg:text-ui-body"
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" />

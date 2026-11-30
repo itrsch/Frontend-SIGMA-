@@ -114,8 +114,8 @@ export const DonutChart = ({
   });
 
   return (
-    <div className="relative flex items-center justify-center select-none" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="overflow-visible">
+    <div className="relative flex aspect-square w-full min-w-0 select-none items-center justify-center" style={{ maxWidth: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="h-auto w-full overflow-visible">
         {total === 0 ? (
           <circle
             cx={center}
@@ -151,10 +151,10 @@ export const DonutChart = ({
       </svg>
 
       <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
-        <span className="text-2xl font-black text-slate-800 dark:text-white tracking-tight">
+        <span className="text-base font-black sm:text-2xl text-slate-800 dark:text-white tracking-tight">
           {centerValue !== undefined ? centerValue : total}
         </span>
-        <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wider mt-0.5">
+        <span className="text-[7px] font-medium sm:text-[11px] text-slate-400 dark:text-slate-500 uppercase tracking-wider mt-0.5">
           {totalLabel || 'Total'}
         </span>
       </div>

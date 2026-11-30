@@ -39,7 +39,7 @@ export function RestoreImportModal({ onClose, onComplete }) {
       {({ busy, clearError }) => (
         <div className="space-y-3">
           <div>
-            <p id="restore-file-label" className="mb-2 text-xs font-semibold">Pilih File</p>
+            <p id="restore-file-label" className="mb-2 text-xs font-semibold max-lg:text-ui-body">Pilih File</p>
             <input
               ref={fileInput}
               type="file"
@@ -58,13 +58,13 @@ export function RestoreImportModal({ onClose, onComplete }) {
               onClick={() => fileInput.current?.click()}
               onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = busy ? 'none' : 'copy'; }}
               onDrop={(event) => { event.preventDefault(); selectFile(event.dataTransfer.files[0], { busy, clearError }); }}
-              className="flex min-h-32 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-center text-xs transition-colors hover:border-blue-300 hover:bg-blue-50/50 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-wait dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-blue-500"
+              className="flex min-h-32 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-center text-xs transition-colors hover:border-blue-300 hover:bg-blue-50/50 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:cursor-wait dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-blue-500 max-lg:text-ui-body"
             >
               <svg aria-hidden="true" className="mb-2 size-8 text-blue-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M7 17H6a4 4 0 0 1-.8-7.9 6.5 6.5 0 0 1 12.6-.6A4.3 4.3 0 0 1 18 17h-1M12 22V12m-3 3 3-3 3 3" />
               </svg>
               <span><span className="font-semibold">Klik untuk memilih file</span> <span className="text-slate-500 dark:text-slate-400">atau drag and drop</span></span>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">Format yang didukung: .sql · Maksimal 200 MB</span>
+              <span className="text-ui-body text-slate-500 dark:text-slate-400">Format yang didukung: .sql · Maksimal 200 MB</span>
             </button>
           </div>
           {file && (
@@ -74,8 +74,8 @@ export function RestoreImportModal({ onClose, onComplete }) {
                 <path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
               </svg>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold" title={file.name}>{file.name}</p>
-                <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{formatFileSize(file.size)}</p>
+                <p className="wrap-anywhere text-xs font-semibold max-lg:text-ui-body" title={file.name}>{file.name}</p>
+                <p className="mt-0.5 text-ui-body text-slate-500 dark:text-slate-400 max-lg:text-ui-body">{formatFileSize(file.size)}</p>
               </div>
               <button type="button" aria-label="Hapus pilihan file" disabled={busy} onClick={() => { setFile(null); setError(''); clearError(); }} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-60 dark:hover:bg-slate-800 dark:hover:text-slate-200">
                 <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
@@ -84,8 +84,8 @@ export function RestoreImportModal({ onClose, onComplete }) {
               </button>
             </div>
       )}
-      <div className="flex items-start gap-2.5 rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs leading-relaxed text-blue-700 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300">
-        <span aria-hidden="true" className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border border-current text-[10px] leading-none">i</span>
+      <div className="flex items-start gap-2.5 rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs leading-relaxed text-blue-700 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300 max-lg:text-ui-body">
+        <span aria-hidden="true" className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border border-current text-ui-meta leading-none">i</span>
         <p>Pastikan file berisi cadangan SQL SIGMA. Data dari cadangan akan menggantikan isi database.</p>
       </div>
     </div>

@@ -24,7 +24,7 @@ export function ReportExportModal({ initialRange, sensorIds, onClose }) {
         }
       }}
       afterDate={<fieldset className="grid min-w-0 grid-cols-1 gap-3 min-[360px]:grid-cols-2">
-        <legend className="mb-2 text-sm font-semibold">Format File <span className="text-red-500">*</span></legend>
+        <legend className="mb-2 text-sm font-semibold max-lg:text-ui-subtitle">Format File <span className="text-red-500">*</span></legend>
         {[
           { value: 'xlsx', label: 'Excel', description: 'Format Microsoft Excel dengan tabel dan grafik.' },
           { value: 'png', label: 'PNG', description: 'Format gambar statis yang menampilkan data secara visual.' },
@@ -52,8 +52,8 @@ export function ReportExportModal({ initialRange, sensorIds, onClose }) {
                 <text x="17.5" y="27" fill="#fff" textAnchor="middle" fontSize="8.5" fontWeight="700">PNG</text>
               </svg>
             )}
-            <span className="block text-sm font-bold">{label}</span>
-            <span className="mt-0.5 block text-xs leading-snug text-slate-500 dark:text-slate-400">{description}</span>
+            <span className="block text-sm font-bold max-lg:text-ui-subtitle">{label}</span>
+            <span className="mt-0.5 block text-xs leading-snug text-slate-500 dark:text-slate-400 max-lg:text-ui-body">{description}</span>
           </label>
         ))}
       </fieldset>}

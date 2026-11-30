@@ -11,6 +11,7 @@ import { ApiError } from '../services/apiClient';
 import { showErrorToast, showSuccessToast } from '../utils/toast';
 import { Footer } from '../components/layout/Footer';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
+import mobileBackground from '../assets/images/patung-rs.png';
 import logoImg from '../assets/images/media_1789701912967.png';
 
 const formatTime = (totalSeconds) => {
@@ -139,20 +140,25 @@ export const Login = () => {
   if (loading) return <LoadingSpinner label="Memeriksa status akun" className="min-h-screen" />;
 
   return (
-    <div className="relative min-h-screen w-full flex flex-col justify-between py-6 md:py-8 overflow-hidden text-slate-900 dark:text-slate-100 transition-colors duration-300">
-      <BackgroundSlider />
+    <div className="relative flex min-h-svh w-full flex-col justify-between py-4 md:min-h-screen md:py-8 overflow-hidden text-slate-900 dark:text-slate-100 transition-colors duration-300">
+      <BackgroundSlider className="hidden md:block" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-cover bg-center md:hidden"
+        style={{ backgroundImage: `url(${mobileBackground})` }}
+      />
 
       <div
         aria-hidden="true"
-        className="absolute inset-y-0 left-0 w-full lg:w-3/5 bg-gradient-to-r from-white/95 via-white/80 to-transparent dark:from-slate-950/95 dark:via-slate-950/80 dark:to-transparent pointer-events-none transition-colors duration-300 z-0"
+        className="absolute inset-y-0 left-0 w-full lg:w-3/5 bg-gradient-to-r from-white/80 via-white/50 to-white/10 md:from-white/95 md:via-white/80 md:to-transparent dark:from-slate-950/95 dark:via-slate-950/80 dark:to-transparent pointer-events-none transition-colors duration-300 z-0"
       />
 
       <header className="relative z-20 shrink-0 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-        <div className="flex items-start gap-3">
+        <div className="flex items-center gap-2 md:items-start md:gap-3">
           <img
             src={logoImg}
             alt="Logo RS Citra Husada"
-            className="h-9 sm:h-11 w-auto object-contain drop-shadow-sm"
+            className="h-8 sm:h-11 w-auto object-contain drop-shadow-sm"
           />
 
           <div className="flex flex-col text-left">
@@ -173,33 +179,33 @@ export const Login = () => {
 
       </header>
 
-      <main className="relative z-10 shrink-0 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8 lg:gap-12 items-center my-auto py-8 md:py-10">
-        <div className="md:col-span-7 flex flex-col items-start justify-center text-left py-3 md:py-4 space-y-4 sm:space-y-5">
+      <main className="relative z-10 shrink-0 w-full max-w-7xl mx-auto px-7 sm:px-10 md:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-8 lg:gap-12 items-center my-auto py-7 md:py-10">
+        <div className="md:col-span-7 flex flex-col items-start justify-center text-left py-3 md:py-4 space-y-5 md:space-y-5">
           <span className="inline-block text-xs sm:text-sm font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
             Sistem Informasi Monitoring
           </span>
 
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-black dark:text-white tracking-tight leading-tight transition-colors duration-300">
+          <h1 className="text-[clamp(1.375rem,5.8vw,2rem)] uppercase md:normal-case md:text-5xl font-extrabold text-black dark:text-white tracking-tight leading-tight transition-colors duration-300">
             Pemantauan Kondisi <br />
             <span className="text-blue-600 dark:text-blue-400">
               Ruang Server
             </span>
           </h1>
 
-          <div className="w-16 h-1 bg-blue-600 dark:bg-blue-500 rounded-full" />
+          <div className="h-0.5 w-12 md:h-1 md:w-16 bg-blue-600 dark:bg-blue-500 rounded-full" />
 
-          <p className="text-xs sm:text-sm md:text-base text-black dark:text-slate-200 font-medium sm:font-semibold max-w-xl leading-relaxed pt-1">
+          <p className="hidden md:block md:text-base text-black dark:text-slate-200 font-medium sm:font-semibold max-w-xl leading-relaxed pt-1">
             Sistem ini membantu memantau kondisi ruang server rumah sakit secara langsung melalui berbagai sensor: suhu, kelembapan, deteksi asap, pintu, getaran, gerakan, dan kebocoran air.
           </p>
         </div>
 
         <div className="md:col-span-5 flex justify-center md:justify-end w-full">
-          <div className="w-full max-w-[420px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8  transition-colors duration-300">
-            <div className="mb-6 text-left">
-              <h2 className="text-2xl font-extrabold text-black dark:text-white tracking-tight mb-2">
+          <div className="w-full max-w-[420px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 min-[360px]:p-5 sm:p-8 shadow-sm transition-colors duration-300 md:shadow-none">
+            <div className="mb-4 text-left md:mb-6">
+              <h2 className="text-xl md:text-2xl font-extrabold text-black dark:text-white tracking-tight mb-2 max-md:text-ui-title">
                 MASUK
               </h2>
-              <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 max-md:text-ui-body">
                 Silakan masukkan NIK Karyawan dan password Anda
               </p>
             </div>
@@ -239,7 +245,7 @@ export const Login = () => {
                 {sessionNotice}
               </div>
             )}
-            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4 md:gap-5">
               <FormField label="NIK Karyawan" htmlFor="nik" required error={fieldErrors.nik}>
                 <Input
                   id="nik"
@@ -256,7 +262,7 @@ export const Login = () => {
                   disabled={isFormDisabled}
                   error={fieldErrors.nik}
                   autoComplete="username"
-                  autoFocus
+                  autoFocus={window.matchMedia('(min-width: 48rem)').matches}
                   icon={
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -315,7 +321,7 @@ export const Login = () => {
                 variant="primary"
                 isLoading={isSubmitting}
                 disabled={isFormDisabled}
-                className="w-full mt-1 py-3 cursor-pointer"
+                className="w-full mt-1 py-2.5 md:py-3 cursor-pointer"
               >
                 {lockoutSeconds > 0
                   ? `Terkunci (${formatTime(lockoutSeconds)})`

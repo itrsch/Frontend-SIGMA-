@@ -277,7 +277,7 @@ export function CustomDateRangePicker({
         aria-label={displayText}
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
-        className={`filter-control w-full flex items-center justify-between text-left transition-all outline-none cursor-pointer select-none rounded-xl border py-2 px-3.5 text-xs ${
+        className={`filter-control w-full flex items-center justify-between text-left transition-all outline-none cursor-pointer select-none rounded-xl border py-2 px-1.5 text-xs lg:px-3.5 ${
           error
             ? 'border-red-500 ring-2 ring-red-500/10'
             : 'filter-border bg-white dark:bg-slate-900'
@@ -287,9 +287,9 @@ export function CustomDateRangePicker({
             : 'text-slate-900 dark:text-slate-100'
         }`}
       >
-        <div className="flex items-center gap-2 truncate mr-1.5 min-w-0 flex-1">
+        <div className="flex items-center min-w-0 flex-1 gap-1 truncate lg:mr-1.5 lg:gap-2">
           <svg
-            className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0"
+            className="size-3.5 shrink-0 text-slate-400 dark:text-slate-500 lg:size-4"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -302,10 +302,11 @@ export function CustomDateRangePicker({
             />
           </svg>
           <span
-            className={`truncate block font-medium ${
+            title={displayText}
+            className={`block truncate font-medium ${
               hasValue
                 ? 'text-slate-900 dark:text-slate-100 font-semibold'
-                : 'text-slate-400 dark:text-slate-500 font-normal'
+                : 'text-slate-500 dark:text-slate-400 font-normal'
             }`}
           >
             {displayText}
@@ -357,7 +358,7 @@ export function CustomDateRangePicker({
         >
           <div className="grid grid-cols-2 gap-3 mb-4">
             <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-2.5 border border-slate-200/80 dark:border-slate-700/80">
-              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
+              <span className="text-ui-body font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
                 Tanggal Awal
               </span>
               <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
@@ -368,7 +369,7 @@ export function CustomDateRangePicker({
               </div>
             </div>
             <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-2.5 border border-slate-200/80 dark:border-slate-700/80">
-              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
+              <span className="text-ui-body font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
                 Tanggal Akhir
               </span>
               <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
@@ -393,8 +394,8 @@ export function CustomDateRangePicker({
                   </svg>
                 </button>
 
-                <div className="flex items-center gap-1.5">
-                  <div className="w-20">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <div className="w-20 min-w-0">
                     <CustomSelect
                       value={leftMonth}
                       onChange={setLeftMonth}
@@ -403,7 +404,7 @@ export function CustomDateRangePicker({
                       menuWidth="w-24"
                     />
                   </div>
-                  <div className="w-20">
+                  <div className="w-20 min-w-0">
                     <CustomSelect
                       value={leftYear}
                       onChange={setLeftYear}
@@ -427,7 +428,7 @@ export function CustomDateRangePicker({
 
               <div className="grid grid-cols-7 gap-1 text-center">
                 {DAY_NAMES_ID.map((d) => (
-                  <span key={d} className="text-[10px] font-bold text-slate-400 uppercase">
+                  <span key={d} className="text-ui-meta font-bold text-slate-400 uppercase">
                     {d}
                   </span>
                 ))}
@@ -439,7 +440,7 @@ export function CustomDateRangePicker({
                     return (
                       <div
                         key={`left-pad-${idx}`}
-                        className="h-7 flex items-center justify-center text-[11px] text-slate-300 dark:text-slate-600 select-none"
+                        className="h-7 flex items-center justify-center text-ui-body text-slate-300 dark:text-slate-600 select-none"
                       >
                         {item.dayNumber}
                       </div>
@@ -455,7 +456,7 @@ export function CustomDateRangePicker({
                       key={`left-${item.dateKey}`}
                       type="button"
                       onClick={() => handleLeftCalendarClick(item.dateKey)}
-                      className={`h-7 rounded-lg text-xs font-semibold flex items-center justify-center transition-all cursor-pointer ${
+                      className={`h-7 rounded-lg text-ui-body font-semibold lg:text-xs flex items-center justify-center transition-all cursor-pointer ${
                         isStart
                           ? 'bg-blue-600 text-white '
                           : isInRange
@@ -482,8 +483,8 @@ export function CustomDateRangePicker({
                   </svg>
                 </button>
 
-                <div className="flex items-center gap-1.5">
-                  <div className="w-20">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <div className="w-20 min-w-0">
                     <CustomSelect
                       value={rightMonth}
                       onChange={setRightMonth}
@@ -492,7 +493,7 @@ export function CustomDateRangePicker({
                       menuWidth="w-24"
                     />
                   </div>
-                  <div className="w-20">
+                  <div className="w-20 min-w-0">
                     <CustomSelect
                       value={rightYear}
                       onChange={setRightYear}
@@ -516,7 +517,7 @@ export function CustomDateRangePicker({
 
               <div className="grid grid-cols-7 gap-1 text-center">
                 {DAY_NAMES_ID.map((d) => (
-                  <span key={d} className="text-[10px] font-bold text-slate-400 uppercase">
+                  <span key={d} className="text-ui-meta font-bold text-slate-400 uppercase">
                     {d}
                   </span>
                 ))}
@@ -528,7 +529,7 @@ export function CustomDateRangePicker({
                     return (
                       <div
                         key={`right-pad-${idx}`}
-                        className="h-7 flex items-center justify-center text-[11px] text-slate-300 dark:text-slate-600 select-none"
+                        className="h-7 flex items-center justify-center text-ui-body text-slate-300 dark:text-slate-600 select-none"
                       >
                         {item.dayNumber}
                       </div>
@@ -544,7 +545,7 @@ export function CustomDateRangePicker({
                       key={`right-${item.dateKey}`}
                       type="button"
                       onClick={() => handleRightCalendarClick(item.dateKey)}
-                      className={`h-7 rounded-lg text-xs font-semibold flex items-center justify-center transition-all cursor-pointer ${
+                      className={`h-7 rounded-lg text-ui-body font-semibold lg:text-xs flex items-center justify-center transition-all cursor-pointer ${
                         isEnd
                           ? 'bg-blue-600 text-white '
                           : isInRange
@@ -561,7 +562,7 @@ export function CustomDateRangePicker({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
-            <span className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[240px]">
+            <span className="max-w-[240px] wrap-anywhere text-xs text-slate-500 dark:text-slate-400">
               {tempStartDate && tempEndDate
                 ? `${formatDisplayDateID(tempStartDate)} – ${formatDisplayDateID(tempEndDate)}`
                 : tempStartDate
