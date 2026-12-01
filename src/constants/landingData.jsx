@@ -4,7 +4,7 @@ export const MONITORING_PARAMETERS = [
     id: 'suhu',
     name: 'Suhu',
     tag: 'SUHU',
-    actionText: 'Pantau Suhu →',
+    actionText: 'Pantau Suhu',
     description: 'Memantau temperatur ruang server secara terus-menerus untuk mengetahui apakah kondisi suhu tetap dalam batas yang ditentukan.',
     icon: (
       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -28,7 +28,7 @@ export const MONITORING_PARAMETERS = [
     id: 'kelembapan',
     name: 'Kelembapan',
     tag: 'KELEMBAPAN',
-    actionText: 'Pantau Kelembapan →',
+    actionText: 'Pantau Kelembapan',
     description: 'Memantau tingkat kelembapan udara di ruang server untuk membantu menjaga kondisi lingkungan tetap sesuai.',
     icon: (
       <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
@@ -44,7 +44,7 @@ export const MONITORING_PARAMETERS = [
     id: 'asap',
     name: 'Asap',
     tag: 'DETEKSI ASAP',
-    actionText: 'Deteksi Asap →',
+    actionText: 'Deteksi Asap',
     description: 'Mendeteksi adanya asap di ruang server sebagai tanda awal yang perlu segera diperhatikan.',
     icon: (
       <svg className="w-6 h-6" viewBox="0 -960 960 960" fill="currentColor">
@@ -56,7 +56,7 @@ export const MONITORING_PARAMETERS = [
     id: 'pintu',
     name: 'Pintu',
     tag: 'STATUS PINTU',
-    actionText: 'Pantau Pintu →',
+    actionText: 'Pantau Pintu',
     description: 'Memantau apakah pintu ruang server dalam kondisi terbuka atau tertutup, termasuk durasi pintu terbuka.',
     icon: (
       <svg className="w-6 h-6" viewBox="0 -960 960 960" fill="currentColor">
@@ -68,7 +68,7 @@ export const MONITORING_PARAMETERS = [
     id: 'gerakan',
     name: 'Gerakan',
     tag: 'DETEKSI GERAKAN',
-    actionText: 'Deteksi Gerakan →',
+    actionText: 'Deteksi Gerakan',
     description: 'Mendeteksi adanya aktivitas atau pergerakan di area ruang server sebagai bagian dari pemantauan keamanan ruang.',
     icon: (
       <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
@@ -80,7 +80,7 @@ export const MONITORING_PARAMETERS = [
     id: 'getaran',
     name: 'Getaran',
     tag: 'DETEKSI GETARAN',
-    actionText: 'Deteksi Getaran →',
+    actionText: 'Deteksi Getaran',
     description: 'Memantau adanya getaran fisik yang tidak biasa pada area atau rak server.',
     icon: (
       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -97,7 +97,7 @@ export const MONITORING_PARAMETERS = [
     id: 'kebocoran',
     name: 'Kebocoran',
     tag: 'DETEKSI KEBOCORAN',
-    actionText: 'Deteksi Kebocoran →',
+    actionText: 'Deteksi Kebocoran',
     description: 'Mendeteksi adanya air di area ruang server untuk membantu mengetahui potensi kebocoran lebih awal.',
     icon: (
       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -119,7 +119,18 @@ export const SYSTEM_BENEFITS = [
     description: 'Lihat kondisi tujuh parameter ruang server dalam satu tampilan sehingga kondisi lingkungan dapat dipantau dengan lebih mudah.',
     icon: (
       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01" />
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M3 10.25a2 2 0 0 1 .71-1.53l7-6a2 2 0 0 1 2.58 0l7 6A2 2 0 0 1 21 10.25V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8.75z"
+        />
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M10 21v-6a2 2 0 0 1 4 0v6"
+        />
       </svg>
     ),
     highlightsHeader: 'Informasi yang tersedia:',
@@ -136,7 +147,12 @@ export const SYSTEM_BENEFITS = [
     description: 'Lihat apakah sensor dan perangkat yang digunakan dalam kondisi aktif dan dapat mengirimkan data.',
     icon: (
       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 9 0 0118 0z" />
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 17V6a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v2" />
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 20H6a2 2 0 0 1-2-2" />
+        <path strokeLinecap="round" strokeWidth="2" d="M8 2v2m4-2v2M2 8h2m-2 4h2m-2 4h2M8 20v2m4-2v2M20 8h2" />
+        <rect x="7.5" y="7.5" width="5" height="5" rx="1.2" strokeWidth="1.8" />
+        <circle cx="17" cy="16" r="2" strokeWidth="1.8" />
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M17 12.5v1m0 5v1m-3.5-3.5h1m5 0h1m-4.6-2.5l.7.7m4.2 4.2l.7.7m-5.6 0l.7-.7m4.2-4.2l.7-.7" />
       </svg>
     ),
     highlightsHeader: 'Informasi yang tersedia:',
@@ -170,7 +186,19 @@ export const SYSTEM_BENEFITS = [
     description: 'Data hasil pemantauan tersimpan sehingga kondisi ruang server dapat ditinjau kembali saat dibutuhkan.',
     icon: (
       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M6 2h7.5L19 7.5V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"
+        />
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M13.5 2v6H19"
+        />
+        <path strokeLinecap="round" strokeWidth="2.2" d="M8 18v-5M12 18v-8M16 18v-3" />
       </svg>
     ),
     highlightsHeader: 'Informasi yang tersedia:',
@@ -192,7 +220,12 @@ export const HOW_IT_WORKS_STEPS = [
     description: 'Sensor memantau suhu, kelembapan, asap, pintu, gerakan, getaran, dan kebocoran air di ruang server.',
     icon: (
       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 17V6a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v2" />
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 20H6a2 2 0 0 1-2-2" />
+        <path strokeLinecap="round" strokeWidth="2" d="M8 2v2m4-2v2M2 8h2m-2 4h2m-2 4h2M8 20v2m4-2v2M20 8h2" />
+        <rect x="7.5" y="7.5" width="5" height="5" rx="1.2" strokeWidth="1.8" />
+        <circle cx="17" cy="16" r="2" strokeWidth="1.8" />
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M17 12.5v1m0 5v1m-3.5-3.5h1m5 0h1m-4.6-2.5l.7.7m4.2 4.2l.7.7m-5.6 0l.7-.7m4.2-4.2l.7-.7" />
       </svg>
     ),
   },
@@ -240,7 +273,21 @@ export const HOW_IT_WORKS_STEPS = [
     description: 'Petugas dapat melihat informasi tersebut dan melakukan tindakan sesuai dengan kondisi yang terjadi.',
     icon: (
       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M3 12a9 9 0 0 1 18 0"
+        />
+        <rect x="2" y="11" width="3.5" height="6" rx="1.5" strokeWidth="2" />
+        <rect x="18.5" y="11" width="3.5" height="6" rx="1.5" strokeWidth="2" />
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          d="M20 17v1a3 3 0 0 1-3 3h-4"
+        />
+        <circle cx="11.5" cy="21" r="1.5" fill="currentColor" stroke="none" />
       </svg>
     ),
   },
