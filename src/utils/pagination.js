@@ -16,9 +16,12 @@ export function normalizePagination(meta = {}, fallbackPage = 1, fallbackLimit =
 export function paginationWindow(page, totalPages) {
   const count = Math.min(3, Math.max(0, totalPages));
   const start = Math.max(1, Math.min(page - 1, totalPages - count + 1));
+  const end = start + count - 1;
   return {
     pages: Array.from({ length: count }, (_, index) => start + index),
-    hasPreviousGap: start > 1,
-    hasNextGap: start + count - 1 < totalPages,
+    showFirst: start > 1,
+    hasPreviousGap: start > 2,
+    hasNextGap: end < totalPages - 1,
+    showLast: end < totalPages,
   };
 }

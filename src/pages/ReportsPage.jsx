@@ -132,12 +132,15 @@ export const ReportsPage = () => {
     sensorService.getDashboardSensors()
       .then((data) => {
         if (!active) return;
+        setSensorOptionsError('');
         setSensorOptions(data.map((item) => normalizeSensorReading(item))
           .filter((item) => item.sensor_code)
           .map((item) => ({ code: item.sensor_code, name: item.sensor_name || item.sensor_code })));
       })
-      .catch(() => {
-        if (active) setSensorOptionsError('Daftar filter sensor gagal dimuat.');
+      .catch((err) => {
+        if (active && err?.status !== 0) {
+          setSensorOptionsError('Daftar filter sensor gagal dimuat.');
+        }
       });
     return () => { active = false; };
   }, []);
@@ -299,7 +302,7 @@ export const ReportsPage = () => {
         setConditionData([...conditions].map(([condition, count]) => ({ condition, count, color: colors[condition] || '#64748B' })));
       } catch (error) {
         if (!controller.signal.aborted) {
-          setReportError(error.message || 'Gagal memuat laporan.');
+          setReportError(error?.status === 0 ? '' : (error.message || 'Gagal memuat laporan.'));
           setIncidentData([]);
           setConditionData([]);
         }

@@ -122,6 +122,7 @@ export const HelpdeskPage = () => {
     resolved_tickets: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSensor, setSelectedSensor] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('');
@@ -194,6 +195,7 @@ export const HelpdeskPage = () => {
     const controller = new AbortController();
     ticketRequest.current = controller;
     setLoading(true);
+    setLoadError('');
     try {
       const params = {
         status: selectedStatus,
@@ -225,7 +227,10 @@ export const HelpdeskPage = () => {
       if (controller.signal.aborted) return;
       setTickets([]);
       setPaginationMeta(normalizePagination());
-      showErrorToast(err?.message || 'Gagal memuat data tiket helpdesk');
+      setLoadError(err?.message || 'Gagal memuat data tiket helpdesk.');
+      if (err?.status !== 0) {
+        showErrorToast(err?.message || 'Gagal memuat data tiket helpdesk');
+      }
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
@@ -421,7 +426,7 @@ export const HelpdeskPage = () => {
                     const statusStr = String(t.status || 'Aktif').toLowerCase();
                     const isAktif = statusStr === 'aktif' || statusStr === 'terbuka';
                     const isProses = statusStr === 'proses' || statusStr === 'diproses' || statusStr === 'sedang dikerjakan';
-                    const isCritical = (isAktif || isProses) && normalizeSeverity(t.severity) === 'CRITICAL';
+                    const isCritical = isAktif && normalizeSeverity(t.severity) === 'CRITICAL';
 
                     return (
                       <tr
@@ -511,7 +516,7 @@ export const HelpdeskPage = () => {
                 ) : (
                   <tr className="block lg:table-row">
                     <td colSpan="8" className="block lg:table-cell px-6 py-12 text-center text-slate-400">
-                      Tidak ada catatan tiket insiden helpdesk yang sesuai dengan filter.
+                      {loadError || 'Tidak ada catatan tiket insiden helpdesk yang sesuai dengan filter.'}
                     </td>
                   </tr>
                 )}

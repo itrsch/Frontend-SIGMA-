@@ -62,7 +62,7 @@ export const AuthProvider = ({ children }) => {
         }
       } catch (error) {
         if (active && storage.getToken() === session.token) {
-          if (error.status === 401) clearSession();
+          if (error.status === 401 || error.status === 0) clearSession();
           else if (readSession(session.token, session.user)) {
             setToken(session.token);
             setUser(session.user);

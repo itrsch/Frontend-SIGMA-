@@ -7,7 +7,7 @@ import { PasswordInput } from '../components/ui/PasswordInput';
 import { Button } from '../components/ui/Button';
 import { FormField } from '../components/ui/FormField';
 import { BackgroundSlider } from '../components/auth/BackgroundSlider';
-import { ApiError } from '../services/apiClient';
+import { ApiError, SERVER_UNREACHABLE_MESSAGE } from '../services/apiClient';
 import { showErrorToast, showSuccessToast } from '../utils/toast';
 import { Footer } from '../components/layout/Footer';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
@@ -164,8 +164,7 @@ export const Login = () => {
             'Server sedang mengalami kendala internal. Silakan coba kembali beberapa saat lagi.';
           errorTitle = 'Kendala Server';
         } else if (err.status === 0) {
-          errorMessage =
-            'Server belum dapat dihubungi. Pastikan koneksi internet atau jaringan rumah sakit terhubung.';
+          errorMessage = SERVER_UNREACHABLE_MESSAGE;
           errorTitle = 'Koneksi Terkendala';
         } else {
           errorMessage = err.message || 'Gagal melakukan verifikasi akun.';

@@ -39,6 +39,7 @@ export const SensorsPage = () => {
 
 
   const [syncError, setSyncError] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [isLoadingSensors, setIsLoadingSensors] = useState(true);
 
   const [sensorsList, setSensorsList] = useState([]);
@@ -347,6 +348,7 @@ export const SensorsPage = () => {
           setServerSummary(response.summary ?? null);
           setSensorsList(mapManagedSensors(response.data, sensorService.mapThresholdsToInfo));
           setSyncError('');
+          setLoadError('');
           return;
         }
       } catch (error) {
@@ -371,10 +373,12 @@ export const SensorsPage = () => {
           } : sensor;
         });
       });
+      setLoadError('');
       setSyncError('Konfigurasi sensor belum dapat dimuat. Pembacaan dari Dashboard ditampilkan.');
     } catch (error) {
       if (signal?.aborted) return;
-      setSyncError('Data sensor gagal diperbarui. Data terakhir ditampilkan jika tersedia.');
+      setSyncError(error?.status === 0 ? '' : 'Data sensor gagal diperbarui. Data terakhir ditampilkan jika tersedia.');
+      setLoadError('');
       console.warn('Backend sensor belum dapat dihubungi.', error);
     } finally {
       if (!signal?.aborted) setIsLoadingSensors(false);
@@ -1009,7 +1013,7 @@ export const SensorsPage = () => {
 
                         <td colSpan="7" className="block px-5 py-8 text-center text-slate-500 lg:table-cell">
 
-                          Tidak ada sensor yang cocok dengan pencarian Anda.
+                          {loadError || 'Tidak ada sensor yang cocok dengan pencarian Anda.'}
 
                         </td>
 

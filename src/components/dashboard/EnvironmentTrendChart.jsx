@@ -108,12 +108,12 @@ export const EnvironmentTrendChart = ({ onInitialLoad }) => {
     try {
       const data = await sensorService.getDashboardTrends(range, signal);
       if (!signal.aborted) setTrend({ range, series: data.series, error: false });
-    } catch {
+    } catch (error) {
       if (!signal.aborted) {
         setTrend((previous) => ({
           range,
           series: previous?.range === range ? previous.series : [],
-          error: true,
+          error: error?.status !== 0,
         }));
       }
     } finally {
@@ -384,7 +384,6 @@ export const EnvironmentTrendChart = ({ onInitialLoad }) => {
                 width={plotW}
                 height={plotH}
                 fill="transparent"
-                className="cursor-crosshair"
                 onPointerMove={(event) => {
                   if (event.pointerType === 'mouse') setPreviewTime(getPointTime(event));
                 }}
@@ -417,9 +416,11 @@ export const EnvironmentTrendChart = ({ onInitialLoad }) => {
 
       <div role="status" className="mt-2 text-center text-ui-meta leading-snug text-slate-600 dark:text-slate-400">
         {!currentTrend && 'Memuat grafik tren…'}
-        {currentTrend?.error && (hasAnyData
-          ? 'Pembaruan gagal. Data terakhir masih ditampilkan.'
-          : 'Grafik tren gagal dimuat.')}
+        {currentTrend?.error && (typeof currentTrend.error === 'string'
+          ? currentTrend.error
+          : hasAnyData
+            ? 'Pembaruan gagal. Data terakhir masih ditampilkan.'
+            : 'Grafik tren gagal dimuat.')}
         {currentTrend && !currentTrend.error && !hasAnyData && 'Belum ada rekaman untuk periode dan filter ini.'}
       </div>
 

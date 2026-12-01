@@ -53,6 +53,7 @@ export const UsersPage = () => {
 
   const [isLoading, setIsLoading] = useState(true);
   const [isPageChanging, setIsPageChanging] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -83,6 +84,7 @@ export const UsersPage = () => {
     const loadUsers = async () => {
       try {
         setIsPageChanging(true);
+        setLoadError('');
         const result = await userService.getUsers({
           search: debouncedSearch,
           role: selectedRole,
@@ -102,10 +104,13 @@ export const UsersPage = () => {
       } catch (err) {
         if (!controller.signal.aborted) {
           console.error('Gagal mengambil daftar pengguna:', err);
-          showErrorToast(
-            err.message || 'Gagal memuat daftar pengguna dari server.',
-            'Koneksi Terkendala'
-          );
+          setLoadError(err?.message || 'Gagal memuat daftar pengguna dari server.');
+          if (err?.status !== 0) {
+            showErrorToast(
+              err.message || 'Gagal memuat daftar pengguna dari server.',
+              'Koneksi Terkendala'
+            );
+          }
           setUsers([]);
         }
       } finally {
@@ -359,11 +364,13 @@ export const UsersPage = () => {
                         </svg>
                       </div>
                       <span className="font-semibold text-slate-700 dark:text-slate-300 block">
-                        Tidak ada pengguna ditemukan
+                        {loadError || 'Tidak ada pengguna ditemukan'}
                       </span>
-                      <span className="text-ui-body text-slate-400 mt-0.5 block">
-                        Coba sesuaikan kata kunci pencarian atau reset filter role/status.
-                      </span>
+                      {!loadError && (
+                        <span className="text-ui-body text-slate-400 mt-0.5 block">
+                          Coba sesuaikan kata kunci pencarian atau reset filter role/status.
+                        </span>
+                      )}
                     </td>
                   </tr>
                 ) : (

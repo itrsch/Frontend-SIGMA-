@@ -32,7 +32,7 @@ const getTicketStatusMeta = (rawStatus) => {
 export const AlarmLogTable = ({ limit = 5, assignedOnly = false, onInitialLoad }) => {
   const navigate = useNavigate();
   const [tickets, setTickets] = useState([]);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
   useAutoRefresh(async (signal) => {
     try {
@@ -41,12 +41,12 @@ export const AlarmLogTable = ({ limit = 5, assignedOnly = false, onInitialLoad }
       if (signal.aborted) return;
       const rows = Array.isArray(res?.data) ? res.data : [];
       setTickets(rows.slice(0, limit));
-      setLoadError(false);
+      setLoadError('');
     } catch (error) {
       if (signal.aborted) return;
       console.warn('Server belum dapat memberikan tiket insiden terakhir.', error);
       setTickets([]);
-      setLoadError(true);
+      setLoadError(error?.status === 0 ? '' : 'Tiket insiden belum dapat dimuat.');
     } finally {
       if (!signal.aborted) onInitialLoad?.(false);
     }
@@ -60,7 +60,7 @@ export const AlarmLogTable = ({ limit = 5, assignedOnly = false, onInitialLoad }
     status: getTicketStatusMeta(ticket.status),
   }));
   const emptyMessage = loadError
-    ? 'Tiket insiden belum dapat dimuat.'
+    ? loadError
     : assignedOnly
       ? 'Belum ada tiket insiden yang ditugaskan kepada Anda.'
       : 'Belum ada tiket insiden terbaru.';

@@ -6,6 +6,9 @@ const rawBaseUrl = import.meta.env.VITE_API_BASE_URL;
 // Gunakan URL relatif saat alamat API kosong agar proksi produksi dapat meneruskan permintaan.
 export const BASE_URL = (rawBaseUrl && rawBaseUrl.trim() !== '') ? rawBaseUrl.trim().replace(/\/+$/, '') : '';
 
+export const SERVER_UNREACHABLE_MESSAGE =
+  'Server tidak dapat terhubung. Silakan periksa koneksi atau coba kembali nanti.';
+
 let onUnauthorizedCallback = null;
 
 export const setUnauthorizedCallback = (callback) => {
@@ -75,19 +78,26 @@ export const apiClient = async (endpoint, { notifyOnUnauthorized = true, ...opti
       throw error;
     }
 
-    throw new ApiError(
-      'Server tidak dapat dihubungi. Silakan periksa koneksi atau coba kembali nanti.',
-      0
-    );
+    if (notifyOnUnauthorized) {
+      notifyUnauthorized({ token, status: 0, code: 'ERR_SERVER_UNREACHABLE' }, storage.getToken, onUnauthorizedCallback);
+    }
+    throw new ApiError(SERVER_UNREACHABLE_MESSAGE, 0);
   }
 };
 
 // Gunakan penanganan sesi yang sama untuk unduhan dan permintaan JSON.
 export const apiDownload = async (endpoint) => {
   const token = storage.getToken();
-  const response = await fetch(`${BASE_URL}${endpoint}`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
+  let response;
+  try {
+    response = await fetch(`${BASE_URL}${endpoint}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  } catch (error) {
+    if (error?.name === 'AbortError') throw error;
+    notifyUnauthorized({ token, status: 0, code: 'ERR_SERVER_UNREACHABLE' }, storage.getToken, onUnauthorizedCallback);
+    throw new ApiError(SERVER_UNREACHABLE_MESSAGE, 0);
+  }
   if (!response.ok) {
     let data = {};
     try { data = await response.json(); } catch { /* Gunakan status HTTP sebagai pesan cadangan jika respons bukan JSON. */ }

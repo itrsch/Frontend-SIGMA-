@@ -9,6 +9,9 @@ export function notifyUnauthorized(details, getToken, callback) {
 }
 
 export function sessionEndMessage(code) {
+  if (code === 'ERR_SERVER_UNREACHABLE') {
+    return 'Server tidak dapat terhubung. Silakan periksa koneksi atau coba kembali nanti.';
+  }
   return code === 'ERR_SESSION_CLOSED'
     ? 'Sesi Anda telah ditutup. Silakan masuk kembali.'
     : 'Sesi Anda telah berakhir. Silakan masuk kembali.';

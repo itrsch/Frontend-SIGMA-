@@ -119,7 +119,7 @@ const MOBILE_SENSOR_ORDER = {
 export const Dashboard = () => {
   const { role, user } = useAuth();
   const [sensorsList, setSensorsList] = useState([]);
-  const [sensorError, setSensorError] = useState(false);
+  const [sensorError, setSensorError] = useState('');
   const [isLoadingSensors, setIsLoadingSensors] = useState(true);
   const [isLoadingTrend, setIsLoadingTrend] = useState(true);
   const [isLoadingTickets, setIsLoadingTickets] = useState(true);
@@ -132,11 +132,11 @@ export const Dashboard = () => {
       const data = await sensorService.getDashboardSensors();
       if (signal.aborted) return;
       setSensorsList(data.map((sensor) => normalizeSensorReading(sensor)));
-      setSensorError(false);
+      setSensorError('');
     } catch (error) {
       if (signal.aborted) return;
       console.warn('Gagal memuat pembacaan sensor.', error);
-      setSensorError(true);
+      setSensorError(error?.status === 0 ? '' : 'Pembacaan sensor gagal dimuat.');
     } finally {
       if (!signal.aborted) setIsLoadingSensors(false);
     }
@@ -152,7 +152,7 @@ export const Dashboard = () => {
             <p className="text-ui-body text-slate-500 dark:text-slate-400">Sistem Monitoring Ruang Server - RS Citra Husada</p>
           </div>
           {sensorError && <p role="alert" className="mb-3 text-xs text-amber-700 dark:text-amber-300">
-            {sensorsList.length ? 'Pembacaan terbaru gagal dimuat. Data terakhir masih ditampilkan.' : 'Data sensor belum dapat dimuat.'}
+            {sensorError}
           </p>}
           {!sensorError && sensorsList.length === 0 && <p className="text-xs text-slate-500 dark:text-slate-400">Belum ada sensor terdaftar.</p>}
           <div className="grid grid-cols-3 xl:grid-cols-6 gap-1 sm:gap-3">

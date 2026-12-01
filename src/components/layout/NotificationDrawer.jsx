@@ -227,7 +227,7 @@ export function NotificationDrawer({
           {loading && <p role="status" className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400 max-lg:text-ui-body">Memuat notifikasi…</p>}
           {loadError && (
             <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-5 text-xs max-lg:text-ui-body">
-              <p role="alert">Gagal memuat notifikasi.</p>
+              <p role="alert">{typeof loadError === 'string' ? loadError : 'Gagal memuat notifikasi.'}</p>
               <button type="button" onClick={onRetry} className="cursor-pointer font-semibold text-blue-700 underline dark:text-blue-300">Coba lagi</button>
             </div>
           )}

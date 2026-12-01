@@ -82,12 +82,12 @@ export function NotificationCenter({ userId, role, blocked, criticalAlarmActive,
         setResult({ view, items: data.items, error: false });
         setSummary(data.summary);
         setUnreadCount(data.summary.unread_count);
-      } catch {
+      } catch (err) {
         if (view && !signal.aborted) {
           setResult((previous) => ({
             view,
             items: previous?.view === view ? previous.items : [],
-            error: true,
+            error: err?.status === 0 ? '' : 'Gagal memuat notifikasi.',
           }));
         }
       } finally {
@@ -141,11 +141,13 @@ export function NotificationCenter({ userId, role, blocked, criticalAlarmActive,
               : entry
           )),
         } : previous);
-      } catch {
+      } catch (err) {
         if (!controller.signal.aborted) {
-          setActionError(item
-            ? 'Gagal menandai notifikasi. Klik notifikasi untuk mencoba lagi.'
-            : 'Gagal menandai semua notifikasi. Coba lagi.');
+          setActionError(err?.status === 0
+            ? ''
+            : item
+              ? 'Gagal menandai notifikasi. Klik notifikasi untuk mencoba lagi.'
+              : 'Gagal menandai semua notifikasi. Coba lagi.');
         }
         return;
       } finally {
