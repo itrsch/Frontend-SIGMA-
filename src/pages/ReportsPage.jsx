@@ -33,6 +33,7 @@ const SENSOR_COLORS = {
   'DOOR-01': '#06B6D4',
   'MOV-01': '#34D399',
   'VBR-01': '#F97316',
+  'VBR-02': '#EC4899',
   'LEAK-01': '#C084FC',
 };
 
@@ -67,7 +68,8 @@ const DEFAULT_INCIDENTS = [
   { sensorCode: 'SMK-01', sensorName: 'Asap', count: 0, color: '#F43F5E' },
   { sensorCode: 'DOOR-01', sensorName: 'Pintu', count: 0, color: '#06B6D4' },
   { sensorCode: 'MOV-01', sensorName: 'Gerakan', count: 0, color: '#34D399' },
-  { sensorCode: 'VBR-01', sensorName: 'Getaran', count: 0, color: '#F97316' },
+  { sensorCode: 'VBR-01', sensorName: 'Getaran Plafon', count: 0, color: '#F97316' },
+  { sensorCode: 'VBR-02', sensorName: 'Getaran Rak', count: 0, color: '#EC4899' },
   { sensorCode: 'LEAK-01', sensorName: 'Kebocoran', count: 0, color: '#C084FC' },
 ];
 

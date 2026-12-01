@@ -111,9 +111,10 @@ const MOBILE_SENSOR_ORDER = {
   'HUM-02': 'max-lg:order-4',
   'LEAK-01': 'max-lg:order-5',
   'VBR-01': 'max-lg:order-6',
-  'SMK-01': 'max-lg:order-7',
-  'DOOR-01': 'max-lg:order-8',
-  'MOV-01': 'max-lg:order-9',
+  'VBR-02': 'max-lg:order-7',
+  'SMK-01': 'max-lg:order-8',
+  'DOOR-01': 'max-lg:order-9',
+  'MOV-01': 'max-lg:order-10',
 };
 
 export const Dashboard = () => {

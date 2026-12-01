@@ -138,7 +138,8 @@ export const HelpdeskPage = () => {
     { value: 'HUM-02', label: 'Kelembapan Rak Server' },
     { value: 'DOOR-01', label: 'Pintu Ruang Server' },
     { value: 'MOV-01', label: 'Deteksi Gerakan' },
-    { value: 'VBR-01', label: 'Deteksi Getaran' },
+    { value: 'VBR-01', label: 'Deteksi Getaran Plafon' },
+    { value: 'VBR-02', label: 'Deteksi Getaran Rak' },
     { value: 'SMK-01', label: 'Deteksi Asap' },
     { value: 'LEAK-01', label: 'Deteksi Kebocoran Air' },
   ];

@@ -3,6 +3,7 @@ const legacyCodes = {
   'TEMP-02': 'SHU-02',
   'DOR-01': 'DOOR-01',
   'VIB-01': 'VBR-01',
+  'VIB-02': 'VBR-02',
   'WTR-01': 'LEAK-01',
   'PIR-01': 'MOV-01',
 };
@@ -14,6 +15,7 @@ const sensorNames = [
   [/kelemb(?:ap|ab).*ruang/i, 'HUM-01'],
   [/asap|smoke/i, 'SMK-01'],
   [/pintu|door/i, 'DOOR-01'],
+  [/(?:getar|vibr).*(?:rak|rack)/i, 'VBR-02'],
   [/getar|vibr/i, 'VBR-01'],
   [/bocor|\bair\b|water/i, 'LEAK-01'],
   [/gerak|\bpir\b|motion/i, 'MOV-01'],
