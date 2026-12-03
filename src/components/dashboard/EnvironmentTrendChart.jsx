@@ -1,5 +1,5 @@
 
-import { useState, useMemo, useSyncExternalStore } from 'react';
+import { useState, useMemo, useRef, useEffect, useSyncExternalStore } from 'react';
 import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 import { sensorService } from '../../services/sensorService';
 
@@ -89,6 +89,25 @@ export const EnvironmentTrendChart = ({ onInitialLoad }) => {
   const [selectedTime, setSelectedTime] = useState(null);
   const [previewTime, setPreviewTime] = useState(null);
   const [trend, setTrend] = useState(null);
+  const chartContainerRef = useRef(null);
+  const [containerWidth, setContainerWidth] = useState(0);
+
+  useEffect(() => {
+    const el = chartContainerRef.current;
+    if (!el) return;
+    const update = () => {
+      const next = Math.round(el.getBoundingClientRect().width);
+      if (next > 0) setContainerWidth((prev) => (prev === next ? prev : next));
+    };
+    update();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', update);
+      return () => window.removeEventListener('resize', update);
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const currentTrend = trend?.range === range ? trend : null;
   const slotData = useMemo(() => buildChartSlots(currentTrend?.series), [currentTrend?.series]);
   const rangeConfig = RANGES[range];
@@ -127,11 +146,15 @@ export const EnvironmentTrendChart = ({ onInitialLoad }) => {
     return SERIES_CONFIG;
   }, [activeTab]);
 
-  const svgWidth = mobile ? 340 : 1120;
-  const svgHeight = mobile ? 184 : 350;
-  const pad = mobile
-    ? { top: 8, right: 0, bottom: 24, left: 25 }
-    : { top: 18, right: 0, bottom: 38, left: 46 };
+  const svgWidth = containerWidth || (mobile ? 340 : 1120);
+  const compact = svgWidth < 520;
+  const axisFontClass = svgWidth < 420 ? 'text-[9px]' : svgWidth < 768 ? 'text-[10px]' : 'text-[11px]';
+  const svgHeight = compact ? 190 : Math.min(340, Math.max(210, Math.round(svgWidth * 0.32)));
+  const pad = svgWidth < 420
+    ? { top: 8, right: 10, bottom: 22, left: 24 }
+    : compact
+      ? { top: 10, right: 12, bottom: 24, left: 30 }
+      : { top: 16, right: 18, bottom: 30, left: 36 };
   const plotW = svgWidth - pad.left - pad.right;
   const plotH = svgHeight - pad.top - pad.bottom;
 
@@ -141,10 +164,15 @@ export const EnvironmentTrendChart = ({ onInitialLoad }) => {
 
   const duration = endTime - startTime;
   const getX = (time) => pad.left + (duration ? (time - startTime) / duration : 0) * plotW;
-  const readableTicks = ticks.filter(({ time }, index) => {
-    const nextTick = ticks[index + 1];
-    return index !== 0 || !nextTick || getX(nextTick.time) - getX(time) >= (mobile ? 42 : 62);
-  });
+  const minTickGap = svgWidth < 420 ? 40 : svgWidth < 768 ? 50 : 60;
+  const readableTicks = [];
+  for (const tick of ticks) {
+    const x = getX(tick.time);
+    const prev = readableTicks.at(-1);
+    if (!prev || x - getX(prev.time) >= minTickGap) {
+      readableTicks.push(tick);
+    }
+  }
 
   const selectedSlot = slotData.find(({ time }) => time === (previewTime ?? selectedTime));
 
@@ -233,7 +261,7 @@ export const EnvironmentTrendChart = ({ onInitialLoad }) => {
         </div>
       </div>
 
-      <div role="group" aria-label="Periode grafik" className="mb-4 grid w-full max-w-sm grid-cols-4 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+      <div role="group" aria-label="Periode grafik" className="mb-4 grid w-full grid-cols-4 gap-1 rounded-xl border border-slate-200/70 bg-slate-100/90 p-1 dark:border-slate-700/70 dark:bg-slate-800">
         {Object.entries(RANGES).map(([key, { label }]) => (
           <button
             key={key}
@@ -257,11 +285,11 @@ export const EnvironmentTrendChart = ({ onInitialLoad }) => {
         ))}
       </div>
 
-      <div className="relative w-full lg:min-h-[340px]">
+      <div ref={chartContainerRef} className="relative w-full">
         <svg
             viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-            preserveAspectRatio="xMaxYMid meet"
-            className="w-full h-auto max-lg:max-h-64 overflow-visible select-none"
+            preserveAspectRatio="xMidYMid meet"
+            className="w-full h-auto overflow-visible select-none"
             role="img"
             aria-label={title}
           >
@@ -303,10 +331,10 @@ export const EnvironmentTrendChart = ({ onInitialLoad }) => {
                     strokeDasharray={isBaseline ? undefined : '3 3'}
                   />
                   <text
-                    x={pad.left - 12}
-                    y={y + 4}
+                    x={pad.left - 8}
+                    y={y + 3.5}
                     textAnchor="end"
-                    className="fill-slate-500 dark:fill-slate-400 text-[12px] font-medium tabular-nums"
+                    className={`fill-slate-500 dark:fill-slate-400 font-medium tabular-nums ${axisFontClass}`}
                   >
                     {tickVal}
                   </text>
@@ -337,9 +365,9 @@ export const EnvironmentTrendChart = ({ onInitialLoad }) => {
                   />
                   <text
                     x={x}
-                    y={svgHeight - 8}
+                    y={svgHeight - 7}
                     textAnchor={x > svgWidth - 30 ? 'end' : 'middle'}
-                    className="fill-slate-500 dark:fill-slate-400 text-[12px] font-medium tabular-nums"
+                    className={`fill-slate-500 dark:fill-slate-400 font-medium tabular-nums ${axisFontClass}`}
                   >
                     {label}
                   </text>

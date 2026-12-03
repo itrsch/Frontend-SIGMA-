@@ -21,6 +21,6 @@ export const reportService = {
   },
   exportReport: async ({ format = 'png', ...params } = {}) => {
     const response = await apiDownload(`/api/secure/report/export?${queryFor({ ...params, format })}`);
-    saveServerExport(await readServerExport(response, format, `Laporan_SIGMA.${format}`));
+    saveServerExport(await readServerExport(response, format, `Laporan SIGMA (Semua Periode).${format}`));
   },
 };

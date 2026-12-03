@@ -1,5 +1,6 @@
 
 import { createAlarmSiren } from '../utils/alarmSiren';
+import { generateUUID } from '../utils/uuid';
 import sirenAudioUrl from '../assets/sounds/alarm-siren.mp3';
 
 let sirenAudio = null;
@@ -7,7 +8,7 @@ let pendingPlayback = null;
 let playbackBlocked = false;
 let titleFlashInterval = null;
 let originalDocumentTitle = document.title || 'SIGMA - Sistem Monitoring Server';
-const sirenOwner = globalThis.crypto.randomUUID();
+const sirenOwner = generateUUID();
 const leaseKey = 'sigma_siren_owner';
 const ackKey = (id) => `sigma_assigned_alarm:${id}`;
 const acknowledged = new Set();

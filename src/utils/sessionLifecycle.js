@@ -1,9 +1,8 @@
 import { unauthorizedDetails } from './unauthorizedSession.js';
+import { generateUUID } from './uuid.js';
 
 // Gunakan satu ID per dokumen. Pemuatan ulang dan duplikasi tab membuat ID baru.
-export const documentTabId = globalThis.crypto.randomUUID?.() ??
-  '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (digit) =>
-    (Number(digit) ^ (globalThis.crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(digit) / 4)))).toString(16));
+export const documentTabId = generateUUID();
 
 export function startSessionLifecycle({ token, send, isCurrent, onUnauthorized,
   windowTarget = window, documentTarget = document,

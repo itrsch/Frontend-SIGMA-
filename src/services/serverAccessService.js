@@ -34,6 +34,6 @@ export const serverAccessService = {
   }),
   async exportHistory(filters) {
     const response = await apiDownload(`${base}/export?${query({ ...filters, format: 'xlsx' })}`);
-    saveServerExport(await readServerExport(response, 'xlsx', 'Riwayat_Akses_Ruang_Server.xlsx'));
+    saveServerExport(await readServerExport(response, 'xlsx', 'Riwayat Akses Server (Semua Periode).xlsx'));
   },
 };

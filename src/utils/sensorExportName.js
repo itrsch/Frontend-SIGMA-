@@ -26,12 +26,12 @@ export const getExportFileName = ({
     : sensorCodes && sensorCodes !== 'ALL' ? [sensorCodes] : [];
 
   let baseTitle;
-  if (!isAll && codes.length === 1 && codes[0] !== 'ALL') {
-    baseTitle = `Riwayat ${codes[0]}`;
-  } else if (!isAll && codes.length > 1 && codes.length < 9) {
-    baseTitle = `Riwayat Sensor (${codes.join(', ')})`;
+  if (isAll || codes.includes('ALL') || codes.length === 0) {
+    baseTitle = 'Riwayat Sensor Semua';
+  } else if (codes.length === 1) {
+    baseTitle = `Riwayat Sensor ${codes[0]}`;
   } else {
-    baseTitle = 'Riwayat Semua Sensor';
+    baseTitle = `Riwayat Sensor ${codes.length} Terpilih`;
   }
 
   let dateSuffix = '(Semua Periode)';
@@ -40,9 +40,9 @@ export const getExportFileName = ({
     const e = formatDateToDDMMYYYY(endDate);
     dateSuffix = s === e ? `(${s})` : `(${s} sd ${e})`;
   } else if (startDate) {
-    dateSuffix = `(mulai ${formatDateToDDMMYYYY(startDate)})`;
+    dateSuffix = `(Mulai ${formatDateToDDMMYYYY(startDate)})`;
   } else if (endDate) {
-    dateSuffix = `(sampai ${formatDateToDDMMYYYY(endDate)})`;
+    dateSuffix = `(Sampai ${formatDateToDDMMYYYY(endDate)})`;
   }
 
   const ext = (format || 'xlsx').toLowerCase().includes('pdf') ? 'pdf' : 'xlsx';

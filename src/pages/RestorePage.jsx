@@ -55,11 +55,11 @@ export const RestorePage = () => {
       <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap lg:items-center lg:justify-end lg:gap-3">
         <button type="button" onClick={() => setModal('import')} className="toolbar-control px-4 py-2 text-xs font-semibold rounded-xl border border-blue-600 text-blue-600 max-lg:bg-white dark:max-lg:bg-slate-900 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer lg:gap-2 max-lg:text-ui-body">
           <RestoreTransferIcon importing />
-          <span>Import Riwayat</span>
+          <span>Import Database</span>
         </button>
         <button type="button" onClick={() => setModal('export')} className="toolbar-control px-4 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer lg:gap-2 max-lg:text-ui-body">
           <RestoreTransferIcon />
-          <span>Export Riwayat</span>
+          <span>Export Database</span>
         </button>
       </div>
       {notice && <p role="status" className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-blue-700 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300 max-lg:text-ui-body">{notice}</p>}

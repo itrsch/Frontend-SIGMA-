@@ -23,6 +23,7 @@ export const MENU_PERMISSIONS = {
     ROLES.SUPER_ADMIN_IT,
     ROLES.IT_SUPPORT,
     ROLES.FACILITY,
+    ROLES.MANAJEMEN,
     ROLES.GUEST,
   ],
   alarms: [

@@ -14,7 +14,7 @@ export const restoreService = {
   },
   async exportDatabase() {
     const response = await apiDownload(`${base}/export`);
-    saveServerExport(await readServerExport(response, 'sql', 'Cadangan_Database_SIGMA.sql'));
+    saveServerExport(await readServerExport(response, 'sql', 'Backup Database SIGMA.sql'));
   },
   async importDatabase(file) {
     const body = new FormData();

@@ -92,7 +92,9 @@ export const TicketDetailModal = ({
   if (!isOpen) return null;
 
   const isSuperAdminOrIT = currentUserRole === 'Super Admin' || currentUserRole === 'IT Support';
-  const canChangeStatus = isSuperAdminOrIT && (!ticket?.assigned_by_id || ticket.assigned_by_id === currentUserId);
+  const canChangeStatus =
+    currentUserRole === 'Super Admin' ||
+    (currentUserRole === 'IT Support' && (!ticket?.assigned_by_id || ticket.assigned_by_id === currentUserId));
   const isPICRole = currentUserRole === 'Security' || currentUserRole === 'Engineering';
 
   const formatDateWIB = (dateStr) => formatDateTimeWIB(dateStr, 'short');
