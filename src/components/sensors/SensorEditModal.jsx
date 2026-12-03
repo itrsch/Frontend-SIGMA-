@@ -402,7 +402,7 @@ export const SensorEditModal = ({
       aria-labelledby="threshold-modal-title"
     >
       <div
-        className="relative w-full min-w-0 max-w-lg bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800  p-3.5 sm:p-7 flex flex-col space-y-4 sm:space-y-4.5 max-h-[calc(100dvh-1.5rem)] sm:max-h-[92vh] overflow-y-auto custom-scrollbar"
+        className="mobile-modal-panel relative w-full min-w-0 max-w-lg bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800  p-3.5 sm:p-7 flex flex-col space-y-4 sm:space-y-4.5 max-h-[calc(100dvh-1.5rem)] sm:max-h-[92vh] overflow-y-auto custom-scrollbar"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">

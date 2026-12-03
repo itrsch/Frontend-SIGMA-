@@ -1,7 +1,7 @@
+import { createPortal } from 'react-dom';
 import { LoadingButtonContent } from '../ui/LoadingButtonContent';
 
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { createPortal } from 'react-dom';
 import { userService } from '../../services/userService';
 import { showSuccessToast, showErrorToast } from '../../utils/toast';
 import { getSignatureUrl } from '../../utils/imageUrl';
@@ -76,6 +76,7 @@ const getInitialFormData = (user, isEdit) => {
 
 // Kunci React mereset isi formulir ketika pengguna yang diedit berganti.
 const UserFormDialogContent = ({
+  isMobile,
   onClose,
   onSuccess,
   user = null,
@@ -234,6 +235,10 @@ const UserFormDialogContent = ({
     const list = optionsData.employee_types?.length ? optionsData.employee_types : ['Internal', 'Eksternal'];
     return list.map((t) => ({ value: t, label: t }));
   }, [optionsData.employee_types]);
+
+  useEffect(() => {
+    if (isMobile) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [isMobile]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -399,19 +404,32 @@ const UserFormDialogContent = ({
     }
   };
 
-  const modalContent = (
-    <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in"
-      onClick={() => {
-        if (!isSubmitting) onClose();
-      }}
-      aria-modal="true"
-      role="dialog"
-    >
-      <div
-        className="relative w-full min-w-0 max-w-2xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800  text-slate-900 dark:text-slate-100 max-h-[calc(100dvh-1.5rem)] sm:max-h-[92vh] flex flex-col overflow-hidden animate-scale-up"
-        onClick={(e) => e.stopPropagation()}
-      >
+  const formContent = (
+    <>
+      {isMobile ? (
+        <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isSubmitting}
+              className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-blue-100 text-slate-700 hover:bg-blue-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              aria-label="Kembali ke daftar pengguna"
+              title="Tutup (Esc)"
+            >
+              <svg aria-hidden="true" className="size-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="m14 6-6 6 6 6" />
+              </svg>
+            </button>
+            <div>
+              <h1 id="user-form-title" className="text-ui-subtitle font-bold text-slate-900 dark:text-white">
+                {isEdit ? 'Mengubah Data Pengguna' : 'Tambah Pengguna'}
+              </h1>
+              <p className="mt-0.5 text-ui-meta text-slate-400 dark:text-slate-500">
+                {isEdit ? 'Mengubah data pengguna ke dalam sistem.' : 'Tambahkan pengguna baru ke dalam sistem.'}
+              </p>
+            </div>
+        </div>
+      ) : (
         <div className="flex items-center justify-between gap-2 p-4 sm:p-6 sm:pb-4 border-b border-slate-100 dark:border-slate-800/80 shrink-0">
           <div className="flex items-center gap-3.5">
             <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-[#edf4fc] text-blue-600 dark:border-blue-900/60 dark:bg-blue-950/60 dark:text-blue-400">
@@ -446,12 +464,13 @@ const UserFormDialogContent = ({
             </svg>
           </button>
         </div>
+      )}
 
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6 space-y-6">
+        <form onSubmit={handleSubmit} className={isMobile ? "space-y-4" : "flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6 space-y-6"}>
           <div>
             <SectionBanner title="Informasi Dasar" />
             <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 relative z-10">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 relative z-10">
                 <div>
                   <FormLabel label="Nama Lengkap" required />
                   <CleanInput
@@ -491,7 +510,7 @@ const UserFormDialogContent = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 relative z-30">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 relative z-30">
                 <div>
                   <FormLabel label="Jabatan" required />
                   <CleanSelect
@@ -536,7 +555,7 @@ const UserFormDialogContent = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 relative z-10">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 relative z-10">
                 <div>
                   <FormLabel label="Nomor HP" required />
                   <CleanInput
@@ -577,7 +596,7 @@ const UserFormDialogContent = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 relative z-20">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 relative z-20">
                 <div>
                   <FormLabel label="Tipe Pegawai" required />
                   <CleanSelect
@@ -605,8 +624,8 @@ const UserFormDialogContent = ({
 
           <div className="relative z-10">
             <SectionBanner title="Hak Akses" />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="sm:col-span-2">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="lg:col-span-2">
                 <FormLabel label="Role" required />
                 <CleanSelect
                   id="role"
@@ -631,13 +650,19 @@ const UserFormDialogContent = ({
 
           <div className="relative z-0">
             <SectionBanner title="Status & Konektivitas" />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <div>
-                <FormLabel label="Status Akun" required />
-                <div className="flex items-center gap-3 mt-2">
+            <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-6 lg:space-y-0">
+              <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-start lg:justify-start lg:gap-0">
+                <div className="min-w-0 lg:contents">
+                  <FormLabel label="Status Akun" required />
+                  <p className="text-ui-body text-slate-400 dark:text-slate-500 leading-relaxed lg:order-last lg:mt-1.5">
+                    Akun aktif dapat digunakan untuk login ke sistem.
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2 lg:mt-2 lg:gap-3">
                   <button
                     type="button"
                     role="switch"
+                    aria-label="Status Akun"
                     aria-checked={formData.is_active}
                     onClick={() => setFormData((p) => ({ ...p, is_active: !p.is_active }))}
                     disabled={isSubmitting}
@@ -655,17 +680,20 @@ const UserFormDialogContent = ({
                     {formData.is_active ? 'Aktif' : 'Nonaktif'}
                   </span>
                 </div>
-                <p className="text-ui-body text-slate-400 dark:text-slate-500 mt-1.5 leading-relaxed">
-                  Akun aktif dapat digunakan untuk login ke sistem.
-                </p>
               </div>
 
-              <div>
-                <FormLabel label="Status Notifikasi Telegram" required />
-                <div className="flex items-center gap-3 mt-2">
+              <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-start lg:justify-start lg:gap-0">
+                <div className="min-w-0 lg:contents">
+                  <FormLabel label="Status Notifikasi Telegram" required />
+                  <p className="text-ui-body text-slate-400 dark:text-slate-500 leading-relaxed lg:order-last lg:mt-1.5">
+                    Notifikasi Telegram akan dikirim ke akun yang terhubung.
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2 lg:mt-2 lg:gap-3">
                   <button
                     type="button"
                     role="switch"
+                    aria-label="Status Notifikasi Telegram"
                     aria-checked={formData.is_telegram_enabled}
                     onClick={() => setFormData((p) => ({ ...p, is_telegram_enabled: !p.is_telegram_enabled }))}
                     disabled={isSubmitting}
@@ -680,12 +708,9 @@ const UserFormDialogContent = ({
                     />
                   </button>
                   <span className={`text-xs font-semibold ${formData.is_telegram_enabled ? 'text-slate-800 dark:text-slate-200' : 'text-slate-400 dark:text-slate-500'}`}>
-                    {formData.is_telegram_enabled ? 'Tersambung' : 'Terputus'}
+                    {formData.is_telegram_enabled ? 'Aktif' : 'Terputus'}
                   </span>
                 </div>
-                <p className="text-ui-body text-slate-400 dark:text-slate-500 mt-1.5 leading-relaxed">
-                  Notifikasi Telegram akan dikirim ke akun yang terhubung.
-                </p>
               </div>
             </div>
           </div>
@@ -765,9 +790,11 @@ const UserFormDialogContent = ({
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 wrap-anywhere max-w-full max-lg:text-ui-body">
-                      {selectedSignatureFile ? selectedSignatureFile.name : (user?.signature_url ? `ttd_${user.nik || 'user'}.png` : 'Format gambar resmi')}
-                    </p>
+                    {!isEdit && (
+                      <p className="text-xs text-slate-600 dark:text-slate-300 wrap-anywhere max-w-full max-lg:text-ui-body">
+                        {selectedSignatureFile?.name || 'Format gambar resmi'}
+                      </p>
+                    )}
                     <p className="text-ui-body text-slate-400 dark:text-slate-500">
                       Format didukung: PNG, JPG, JPEG (Maks. 2MB). Disarankan berlatar belakang transparan atau putih.
                     </p>
@@ -820,7 +847,7 @@ const UserFormDialogContent = ({
                     if (file) handleSignatureFile(file);
                   }}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`group relative w-full min-h-[132px] border-2 border-dashed rounded-2xl px-5 py-6 text-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${
+                  className={`group relative w-full min-h-30 border-2 border-dashed rounded-xl px-5 py-5 text-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 lg:min-h-[132px] lg:rounded-2xl lg:py-6 ${
                     signatureError
                       ? 'border-red-300 dark:border-red-800 bg-red-50/20 dark:bg-red-950/10 hover:border-red-400'
                       : isDragging
@@ -854,7 +881,7 @@ const UserFormDialogContent = ({
 
           <div className="relative z-0">
             <SectionBanner title="Keamanan" />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div>
                 <FormLabel label="Password" required={!isEdit} />
                 <CleanPasswordInput
@@ -895,12 +922,12 @@ const UserFormDialogContent = ({
             </div>
           </div>
 
-          <div className="modal-actions flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <div className="modal-actions grid grid-cols-[1fr_2fr] items-center gap-3 pt-2 lg:flex lg:flex-wrap lg:justify-end lg:border-t lg:border-slate-100 lg:pt-4 dark:lg:border-slate-800">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-5 py-2.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60 transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50 max-lg:text-ui-body"
+              className="px-3 py-2.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60 transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 sm:px-5 max-lg:text-ui-body"
             >
               <svg className="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M6 18L18 6M6 6l12 12" />
@@ -911,7 +938,7 @@ const UserFormDialogContent = ({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-6 py-2.5 text-xs font-semibold rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] text-white   transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 max-lg:text-ui-body"
+              className="px-3 py-2.5 text-xs font-semibold rounded-xl bg-[#2563eb] hover:bg-[#1d4ed8] text-white transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 sm:px-6 max-lg:text-ui-body"
             >
               <LoadingButtonContent busy={isSubmitting} label={isUploadingSignature ? "Mengunggah tanda tangan" : "Menyimpan pengguna"}>
                 <SaveIcon className="size-4 shrink-0" />
@@ -920,13 +947,31 @@ const UserFormDialogContent = ({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </>
   );
 
-  return typeof document !== 'undefined'
-    ? createPortal(modalContent, document.body)
-    : modalContent;
+  if (isMobile) {
+    return <section aria-labelledby="user-form-title" className="mx-auto w-full max-w-3xl space-y-4">{formContent}</section>;
+  }
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in"
+      onClick={() => {
+        if (!isSubmitting) onClose();
+      }}
+      aria-modal="true"
+      role="dialog"
+    >
+      <div
+        className="relative w-full min-w-0 max-w-2xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 text-slate-900 dark:text-slate-100 max-h-[calc(100dvh-1.5rem)] sm:max-h-[92vh] flex flex-col overflow-hidden animate-scale-up"
+        onClick={(event) => event.stopPropagation()}
+      >
+        {formContent}
+      </div>
+    </div>,
+    document.body,
+  );
 };
 
 export const UserFormModal = (props) => {

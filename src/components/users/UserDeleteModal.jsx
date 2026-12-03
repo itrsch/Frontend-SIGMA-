@@ -37,7 +37,7 @@ export const UserDeleteModal = ({
       role="dialog"
     >
       <div
-        className="relative w-full min-w-0 max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800  p-4 sm:p-7 text-slate-900 dark:text-slate-100 max-h-[calc(100dvh-1.5rem)] overflow-y-auto animate-scale-up"
+        className="mobile-modal-panel relative w-full min-w-0 max-w-md bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800  p-4 sm:p-7 text-slate-900 dark:text-slate-100 max-h-[calc(100dvh-1.5rem)] overflow-y-auto animate-scale-up"
         onClick={(e) => e.stopPropagation()}
       >
         <button

@@ -495,7 +495,7 @@ export const HelpdeskPage = () => {
                           </span>
                         </td>
 
-                        <td className="min-w-0 wrap-anywhere col-start-3 row-span-2 row-start-2 text-right text-ui-body whitespace-pre-line wrap-anywhere lg:px-2.5 lg:py-3 leading-relaxed">
+                        <td className="min-w-0 wrap-anywhere col-start-3 row-span-2 row-start-2 text-left text-ui-body whitespace-pre-line lg:px-2.5 lg:py-3 leading-relaxed">
                           {t.description || '-'}
                         </td>
 
@@ -538,7 +538,7 @@ export const HelpdeskPage = () => {
 
         {showAssignmentDialog && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" role="dialog" aria-modal="true" aria-label="Detail tiket Helpdesk">
-            <div className="max-w-md rounded-2xl bg-white p-6  dark:bg-slate-900">
+            <div className="mobile-modal-panel max-w-md rounded-2xl bg-white p-6 max-lg:max-w-[min(28rem,calc(100vw-3rem))] dark:bg-slate-900">
               {assignmentError ? <p role="alert">{assignmentError}</p> : <div className="grid min-h-16 place-items-center"><Wave size={32} label="Memuat detail tiket" /></div>}
               <div className="mt-4 flex justify-end gap-3">
                 <button type="button" onClick={closeDetail}>Tutup</button>

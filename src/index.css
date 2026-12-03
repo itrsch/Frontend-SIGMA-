@@ -134,6 +134,23 @@ button:active:not(:disabled) {
 }
 
 @media (width < 64rem) {
+  .mobile-modal-panel {
+    max-height: 84dvh;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+
+  .mobile-modal-panel:where(.w-full, dialog) {
+    width: min(100%, calc(100vw - 3rem));
+  }
+
+  .swal2-container .swal2-popup {
+    max-width: calc(100vw - 3rem);
+    max-height: 84dvh;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+
   [data-sonner-toast] [data-title],
   .swal2-popup .swal2-title {
     font-size: var(--text-ui-title) !important;

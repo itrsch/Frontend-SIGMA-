@@ -25,9 +25,7 @@ export function ServerAccessPage() {
         </nav>
       )}
       {tab === 'history' ? <ServerAccessHistory /> : (
-        <ServerAccessPurposeForm key={user?.id} onSubmitted={() => {
-          if (canReadHistory) setSelected('history');
-        }} />
+        <ServerAccessPurposeForm key={user?.id} />
       )}
     </div>
   </>;

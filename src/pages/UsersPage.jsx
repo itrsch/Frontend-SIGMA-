@@ -1,7 +1,7 @@
 import { TablePagination } from '../components/ui/TablePagination';
 import { PageLoading } from '../components/ui/LoadingSpinner';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
 
 
 import { CustomSelect } from '../components/ui/CustomSelect';
@@ -29,7 +29,16 @@ const userActionButtonClass = 'size-7 shrink-0 rounded-lg border flex items-cent
 const userActionIconClass = 'size-3.5 shrink-0';
 const userActionBlueClass = 'border-blue-200 dark:border-blue-900/60 bg-blue-50/40 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400 hover:bg-blue-100/60 dark:hover:bg-blue-900/40';
 
+const mobileLayoutQuery = '(width < 64rem)';
+const isMobileLayout = () => window.matchMedia(mobileLayoutQuery).matches;
+function subscribeToMobileLayout(callback) {
+  const query = window.matchMedia(mobileLayoutQuery);
+  query.addEventListener('change', callback);
+  return () => query.removeEventListener('change', callback);
+}
+
 export const UsersPage = () => {
+  const isMobile = useSyncExternalStore(subscribeToMobileLayout, isMobileLayout, () => false);
   const { role, user: currentUser } = useAuth();
   const isSuperAdmin = role === 'Super Admin';
   const canManage = isSuperAdmin;
@@ -195,7 +204,7 @@ export const UsersPage = () => {
   return (
     <>
       {(isLoading || isPageChanging) && !isDetailModalOpen && !isFormModalOpen && !isDeleteModalOpen && <PageLoading label="Memuat data pengguna" />}
-      <div className="space-y-4 lg:space-y-5 text-slate-900 dark:text-slate-100">
+      <div hidden={isMobile && isFormModalOpen} className="space-y-4 lg:space-y-5 text-slate-900 dark:text-slate-100">
         <div className="lg:hidden">
           <h1 className="text-sm font-bold max-lg:text-ui-title">Manajemen User</h1>
           <p className="text-ui-body text-slate-500 dark:text-slate-400">Sistem Monitoring Ruang Server - RS Citra Husada</p>
@@ -495,7 +504,7 @@ export const UsersPage = () => {
         </div>
 
         <UserDetailModal
-          isOpen={isDetailModalOpen}
+          isOpen={isDetailModalOpen && !(isMobile && isFormModalOpen)}
           onClose={() => {
             setIsDetailModalOpen(false);
             setSelectedUser(null);
@@ -503,16 +512,6 @@ export const UsersPage = () => {
           user={selectedUser}
           onEdit={(item) => handleOpenEdit(item)}
           canManage={canManage}
-        />
-
-        <UserFormModal
-          isOpen={isFormModalOpen}
-          onClose={() => {
-            setIsFormModalOpen(false);
-            setFormModalUser(null);
-          }}
-          user={formModalUser}
-          onSuccess={() => refetch()}
         />
 
         <UserDeleteModal
@@ -528,6 +527,16 @@ export const UsersPage = () => {
           isSubmitting={isDeleting}
         />
       </div>
+      <UserFormModal
+        isOpen={isFormModalOpen}
+        isMobile={isMobile}
+        onClose={() => {
+          setIsFormModalOpen(false);
+          setFormModalUser(null);
+        }}
+        user={formModalUser}
+        onSuccess={() => refetch()}
+      />
     </>
   );
 };

@@ -260,7 +260,7 @@ export const SensorDetailModal = ({
         </div>
       )}
       <div
-        className="relative w-full min-w-0 max-w-4xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800  p-4 sm:p-6 flex flex-col space-y-3 sm:space-y-4 max-h-[calc(100dvh-1.5rem)] sm:max-h-[94vh] overflow-y-auto custom-scrollbar"
+        className="mobile-modal-panel relative w-full min-w-0 max-w-4xl bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800  p-4 sm:p-6 flex flex-col space-y-3 sm:space-y-4 max-h-[calc(100dvh-1.5rem)] sm:max-h-[94vh] overflow-y-auto custom-scrollbar"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between shrink-0">

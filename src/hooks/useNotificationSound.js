@@ -2,15 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 
 function savedSoundPreference(key) {
   try {
-    return localStorage.getItem(key) === 'on';
+    return localStorage.getItem(key);
   } catch {
-    return false;
+    return null;
   }
 }
 
 export function useNotificationSound(userId, criticalAlarmActive) {
   const key = `sigma:notification-sound:${userId}`;
-  const [enabled, setEnabled] = useState(() => savedSoundPreference(key));
+  const [preference, setPreference] = useState(() => savedSoundPreference(key));
+  const enabled = preference === 'on';
   const latest = useRef(null);
   const audio = useRef(null);
   const tone = useRef(null);
@@ -28,10 +29,10 @@ export function useNotificationSound(userId, criticalAlarmActive) {
       }
     }
 
-    window.addEventListener('pointerdown', unlock);
+    window.addEventListener('pointerup', unlock);
     window.addEventListener('keydown', unlock);
     return () => {
-      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('pointerup', unlock);
       window.removeEventListener('keydown', unlock);
       const context = audio.current;
       audio.current = null;
@@ -67,12 +68,12 @@ export function useNotificationSound(userId, criticalAlarmActive) {
     oscillator.stop(start + 0.18);
   }
 
-  function toggle() {
-    const next = !enabled;
+  function chooseSound(next) {
+    const value = next ? 'on' : 'off';
     latest.current = null;
-    setEnabled(next);
+    setPreference(value);
     try {
-      localStorage.setItem(key, next ? 'on' : 'off');
+      localStorage.setItem(key, value);
     } catch {
       // The preference remains in effect for this session.
     }
@@ -109,5 +110,5 @@ export function useNotificationSound(userId, criticalAlarmActive) {
     if (hasNewItems) play();
   }
 
-  return { enabled, toggle, checkNewItems };
+  return { enabled, hasPreference: preference !== null, chooseSound, checkNewItems };
 }

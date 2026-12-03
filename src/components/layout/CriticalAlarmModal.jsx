@@ -68,7 +68,7 @@ export const CriticalAlarmModal = ({
       onClick={handleClose}
     >
       <div
-        className="relative w-full min-w-0 max-w-[500px] bg-white dark:bg-slate-900 rounded-[28px] border border-slate-100 dark:border-slate-800  p-4 sm:p-7 text-slate-900 dark:text-slate-100 space-y-3 lg:space-y-5 m-auto max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain wrap-anywhere animate-scale-up"
+        className="mobile-modal-panel relative w-full min-w-0 max-w-[500px] bg-white dark:bg-slate-900 rounded-[28px] border border-slate-100 dark:border-slate-800  p-4 sm:p-7 text-slate-900 dark:text-slate-100 space-y-3 lg:space-y-5 m-auto max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain wrap-anywhere animate-scale-up"
         onClick={(e) => e.stopPropagation()}
       >
         <button

@@ -42,7 +42,7 @@ export function RestoreDialog({
       ref={dialog}
       aria-labelledby="restore-modal-title"
       onCancel={(event) => { event.preventDefault(); if (!busy) onClose(); }}
-      className="fixed inset-0 m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] sm:max-h-[90vh] sm:w-[calc(100%-2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-3xl border border-slate-200 bg-white p-4 wrap-anywhere text-slate-900 sm:p-6 shadow-xl backdrop:bg-slate-950/50 backdrop:backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
+      className="mobile-modal-panel fixed inset-0 m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] sm:max-h-[90vh] sm:w-[calc(100%-2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-3xl border border-slate-200 bg-white p-4 wrap-anywhere text-slate-900 sm:p-6 shadow-xl backdrop:bg-slate-950/50 backdrop:backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
     >
       <form onSubmit={submit} className="space-y-5">
         <div className="flex items-start justify-between gap-2 sm:gap-4">

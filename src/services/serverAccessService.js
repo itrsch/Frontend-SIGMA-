@@ -22,15 +22,15 @@ export const serverAccessService = {
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       cache: 'no-store',
     });
-    if (response.success !== true || (response.data != null && !response.data.id)) {
+    if (response.success !== true || typeof response.data?.can_submit_purpose !== 'boolean') {
       throw new Error('Respons akses aktif tidak valid. Periksa koneksi ke API SIGMA.');
     }
     return response;
   },
   options: (signal) => apiClient(`${base}/options`, { signal }),
-  submitPurpose: (id, purpose) => apiClient(`${base}/purpose`, {
+  submitPurpose: (purpose) => apiClient(`${base}/purpose`, {
     method: 'POST',
-    body: JSON.stringify({ access_id: id, purpose }),
+    body: JSON.stringify({ purpose }),
   }),
   async exportHistory(filters) {
     const response = await apiDownload(`${base}/export?${query({ ...filters, format: 'xlsx' })}`);

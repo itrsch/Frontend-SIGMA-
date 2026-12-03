@@ -142,12 +142,11 @@ export function NotificationDrawer({
       const mobile = window.matchMedia('(width < 64rem)').matches;
       const left = Math.min(Math.max(8, anchor.left + (anchor.width - width) / 2), viewport - width - 8);
       Object.assign(dialog.style, {
-        width: mobile ? 'min(448px, calc(100% - 24px))' : `${width}px`,
-        left: mobile ? '0' : `${left}px`,
-        right: mobile ? '0' : 'auto',
-        marginInline: mobile ? 'auto' : '0',
-        top: `${top}px`,
-        maxHeight: `calc(100dvh - ${top + 8}px)`,
+        width: mobile ? 'min(18.75rem, calc(100% - 1.5rem))' : `${width}px`,
+        left: mobile ? 'auto' : `${left}px`,
+        right: mobile ? '0.75rem' : 'auto',
+        top: `${top + (mobile ? 6 : 0)}px`,
+        maxHeight: mobile ? `min(var(--notification-mobile-height), calc(100dvh - ${top + 18}px))` : `calc(100dvh - ${top + 8}px)`,
       });
     };
     position();
@@ -177,10 +176,11 @@ export function NotificationDrawer({
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className="fixed inset-auto m-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-700/25 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:backdrop:bg-black/50"
+      style={{ '--notification-mobile-height': isHistory ? '84dvh' : 'min(55dvh, 22.5rem)' }}
+      className={`fixed inset-auto m-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-700/25 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:backdrop:bg-black/50 ${isHistory ? 'max-lg:h-[var(--notification-mobile-height)]' : ''}`}
     >
-      <div className="flex max-h-[inherit] flex-col">
-        <header className="flex shrink-0 items-center gap-1.5 border-b border-slate-100 px-3 py-3.5 sm:gap-3 sm:px-4 dark:border-slate-800">
+      <div className={`flex max-h-[inherit] flex-col ${isHistory ? 'max-lg:h-full' : ''}`}>
+        <header className="flex shrink-0 items-center gap-1.5 border-b border-slate-100 px-3 py-3.5 max-lg:py-2 sm:gap-3 sm:px-4 dark:border-slate-800">
           <h2 id="notification-title" className="mr-auto flex items-center gap-2 text-sm font-bold max-lg:text-ui-title">
             <NotificationIcon name="bell" />
             Notifikasi
@@ -205,7 +205,7 @@ export function NotificationDrawer({
             <NotificationIcon name="close" />
           </button>
         </header>
-        <div role="group" aria-label="Kategori notifikasi" className="mx-auto grid w-full shrink-0 grid-cols-3 gap-1.5 px-3 py-3.5 lg:mx-0 lg:flex lg:w-auto lg:flex-wrap lg:gap-2 lg:px-4">
+        <div role="group" aria-label="Kategori notifikasi" className="mx-auto grid w-full shrink-0 grid-cols-3 gap-1.5 px-3 py-3.5 max-lg:py-2 lg:mx-0 lg:flex lg:w-auto lg:flex-wrap lg:gap-2 lg:px-4">
           {categories.map(({ id, label, total, icon }) => (
             <button
               key={id}
@@ -250,7 +250,7 @@ export function NotificationDrawer({
             type="button"
             disabled={isSaving}
             onClick={onShowHistory}
-            className="flex shrink-0 cursor-pointer items-center justify-between gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3 text-left text-xs font-semibold text-slate-700 hover:bg-blue-50 disabled:cursor-wait dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 max-lg:text-ui-body"
+            className="flex shrink-0 cursor-pointer items-center justify-between gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3 text-left text-xs font-semibold text-slate-700 hover:bg-blue-50 disabled:cursor-wait dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 max-lg:py-2 max-lg:text-ui-body"
           >
             Lihat semua notifikasi
             <NotificationIcon name="next" className="size-3.5 text-slate-500 dark:text-slate-400" />

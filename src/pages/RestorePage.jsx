@@ -53,7 +53,7 @@ export const RestorePage = () => {
         <p className="text-ui-body text-slate-500 dark:text-slate-400">Sistem Monitoring Ruang Server - RS Citra Husada</p>
       </div>
       <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap lg:items-center lg:justify-end lg:gap-3">
-        <button type="button" onClick={() => setModal('import')} className="toolbar-control px-4 py-2 text-xs font-semibold rounded-xl border border-blue-600 text-blue-600 max-lg:bg-white dark:max-lg:bg-slate-900 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer lg:gap-2 max-lg:text-ui-body">
+        <button type="button" onClick={() => setModal('import')} className="toolbar-control px-4 py-2 text-xs font-semibold rounded-xl border border-blue-600 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer lg:gap-2 max-lg:text-ui-body">
           <RestoreTransferIcon importing />
           <span>Import Database</span>
         </button>

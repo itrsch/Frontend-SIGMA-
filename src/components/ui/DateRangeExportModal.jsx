@@ -41,7 +41,7 @@ export function DateRangeExportModal({ title, subtitle, note, initialRange, onCl
 
   return createPortal(
     <div className="fixed inset-0 z-[100] grid grid-cols-[minmax(0,1fr)] place-items-center bg-black/75 px-2 py-4" onClick={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-labelledby={titleId} className="relative max-h-[calc(100dvh-2rem)] w-full min-w-0 max-w-[632px] overflow-y-auto overscroll-contain rounded-[24px] border border-slate-200 bg-white p-4 text-slate-900 sm:p-6 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
+      <section role="dialog" aria-modal="true" aria-labelledby={titleId} className="mobile-modal-panel relative max-h-[calc(100dvh-2rem)] w-full min-w-0 max-w-[632px] overflow-y-auto overscroll-contain rounded-[24px] border border-slate-200 bg-white p-4 text-slate-900 sm:p-6 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
         <button autoFocus type="button" aria-label="Tutup" disabled={busy} onClick={onClose} className="absolute right-5 top-5 grid size-7 cursor-pointer place-items-center rounded-lg text-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">×</button>
         <h2 id={titleId} className="pr-7 text-base font-bold max-lg:text-ui-title">{title}</h2>
         <p className="text-xs text-slate-500 dark:text-slate-400 max-lg:text-ui-body">{subtitle}</p>

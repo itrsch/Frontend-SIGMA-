@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 
 export const SectionBanner = ({ title }) => (
-  <div className="w-full bg-[#f0f6ff] dark:bg-slate-800/80 px-4 py-2.5 rounded-xl mb-4">
+  <div className="mb-3 w-full rounded-lg bg-[#f0f6ff] px-4 py-1.5 dark:bg-slate-800/80 max-lg:border max-lg:border-blue-100 dark:max-lg:border-slate-700 lg:mb-4 lg:rounded-xl lg:py-2.5">
     <span className="text-xs font-bold text-slate-800 dark:text-slate-200 tracking-wide max-lg:text-ui-body">
       {title}
     </span>

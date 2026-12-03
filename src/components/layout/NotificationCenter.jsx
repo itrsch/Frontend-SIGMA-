@@ -6,6 +6,7 @@ import { useNotificationSound } from '../../hooks/useNotificationSound';
 import { notificationService } from '../../services/notificationService';
 import { alarmHelpdeskPath } from '../../utils/alarmNavigation';
 import { subscribePageResume } from '../../utils/pageResume';
+import { toast } from '../../utils/toast';
 import { NotificationDrawer, NotificationIcon } from './NotificationDrawer';
 
 const activityDestinations = {
@@ -37,8 +38,9 @@ function notificationTarget(item, role) {
 
 export function NotificationCenter({ userId, role, blocked, criticalAlarmActive, compact, mobileSlot, onMobileOpen }) {
   const navigate = useNavigate();
-  const { enabled: soundEnabled, toggle: toggleSound, checkNewItems } = useNotificationSound(userId, criticalAlarmActive);
+  const { enabled: soundEnabled, hasPreference, chooseSound, checkNewItems } = useNotificationSound(userId, criticalAlarmActive);
   const checkSound = useEffectEvent(checkNewItems);
+  const saveSoundPreference = useEffectEvent(chooseSound);
   const triggerRef = useRef(null);
   const readRequest = useRef(null);
   const writeRequest = useRef(null);
@@ -51,6 +53,18 @@ export function NotificationCenter({ userId, role, blocked, criticalAlarmActive,
   const [retry, setRetry] = useState(0);
 
   if (blocked && view) setView(null);
+
+  useEffect(() => {
+    if (hasPreference || blocked || criticalAlarmActive || view) return;
+
+    const prompt = toast('Aktifkan suara notifikasi?', {
+      description: 'Putar bunyi singkat saat notifikasi baru masuk.',
+      duration: Infinity,
+      action: { label: 'Aktifkan', onClick: () => saveSoundPreference(true) },
+      cancel: { label: 'Nanti', onClick: () => saveSoundPreference(false) },
+    });
+    return () => { toast.dismiss(prompt); };
+  }, [hasPreference, blocked, criticalAlarmActive, view]);
 
   useEffect(() => () => writeRequest.current?.abort(), [blocked]);
 
@@ -217,7 +231,7 @@ export function NotificationCenter({ userId, role, blocked, criticalAlarmActive,
           actionError={actionError}
           isSaving={isSaving}
           soundEnabled={soundEnabled}
-          onToggleSound={toggleSound}
+          onToggleSound={() => chooseSound(!soundEnabled)}
           onClose={close}
           onCategoryChange={(category) => changeView({ ...view, category })}
           onShowHistory={() => changeView({ ...view, limit: 'all' })}
