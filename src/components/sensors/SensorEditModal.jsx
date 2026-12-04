@@ -452,11 +452,11 @@ export const SensorEditModal = ({
 
         <form onSubmit={handleSubmit} className="min-w-0 space-y-3">
           {readOnly && <p className="text-xs font-medium text-slate-600 dark:text-slate-300">Threshold tetap · Hanya baca</p>}
-          <fieldset disabled={readOnly} aria-label="Batas threshold" className="min-w-0 space-y-3 [&>div]:min-w-0">
+          <fieldset disabled={readOnly} aria-label="Batas threshold" className="min-w-0 space-y-3 [&>div]:min-w-0 [&>div>:last-child]:justify-self-end">
           {isHum && (
             <>
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:gap-3 sm:p-4">
+                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
                   <div className="min-w-0">
                     <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
@@ -468,7 +468,7 @@ export const SensorEditModal = ({
                   </div>
                 </div>
                 <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-rose-500 shrink-0">
-                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none max-lg:text-ui-body">
+                  <span className="pl-1.5 pr-1 text-xs sm:pl-3 sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none max-lg:text-ui-body">
                     ≤
                   </span>
                   <input
@@ -478,17 +478,17 @@ export const SensorEditModal = ({
                     value={humCritLow}
                     onChange={(e) => setHumCritLow(e.target.value)}
                     required
-                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
+                    className="w-10 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
                     placeholder="29"
                   />
-                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
+                  <span className="whitespace-nowrap px-1.5 py-1.5 text-xs sm:px-3 font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
                     %
                   </span>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:gap-3 sm:p-4">
+                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
                   <div className="min-w-0">
                     <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
@@ -500,7 +500,7 @@ export const SensorEditModal = ({
                   </div>
                 </div>
                 <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-amber-500 shrink-0">
-                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none max-lg:text-ui-body">
+                  <span className="pl-1.5 pr-1 text-xs sm:pl-3 sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none max-lg:text-ui-body">
                     ≥
                   </span>
                   <input
@@ -510,17 +510,17 @@ export const SensorEditModal = ({
                     value={humWarnLow}
                     onChange={(e) => setHumWarnLow(e.target.value)}
                     required
-                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
+                    className="w-10 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
                     placeholder="30"
                   />
-                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
+                  <span className="whitespace-nowrap px-1.5 py-1.5 text-xs sm:px-3 font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
                     %
                   </span>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:gap-3 sm:p-4">
+                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                   <div className="min-w-0">
                     <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
@@ -532,7 +532,7 @@ export const SensorEditModal = ({
                   </div>
                 </div>
                 <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-emerald-500 shrink-0">
-                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none max-lg:text-ui-body">
+                  <span className="pl-1.5 pr-1 text-xs sm:pl-3 sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none max-lg:text-ui-body">
                     ≥
                   </span>
                   <input
@@ -542,17 +542,17 @@ export const SensorEditModal = ({
                     value={humNormal}
                     onChange={(e) => setHumNormal(e.target.value)}
                     required
-                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
+                    className="w-10 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
                     placeholder="40"
                   />
-                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
+                  <span className="whitespace-nowrap px-1.5 py-1.5 text-xs sm:px-3 font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
                     %
                   </span>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:gap-3 sm:p-4">
+                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
                   <div className="min-w-0">
                     <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
@@ -564,7 +564,7 @@ export const SensorEditModal = ({
                   </div>
                 </div>
                 <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-amber-500 shrink-0">
-                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none max-lg:text-ui-body">
+                  <span className="pl-1.5 pr-1 text-xs sm:pl-3 sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none max-lg:text-ui-body">
                     ≥
                   </span>
                   <input
@@ -574,17 +574,17 @@ export const SensorEditModal = ({
                     value={humWarnHigh}
                     onChange={(e) => setHumWarnHigh(e.target.value)}
                     required
-                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
+                    className="w-10 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
                     placeholder="61"
                   />
-                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
+                  <span className="whitespace-nowrap px-1.5 py-1.5 text-xs sm:px-3 font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
                     %
                   </span>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:gap-3 sm:p-4">
+                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
                   <div className="min-w-0">
                     <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
@@ -596,7 +596,7 @@ export const SensorEditModal = ({
                   </div>
                 </div>
                 <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-rose-500 shrink-0">
-                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none max-lg:text-ui-body">
+                  <span className="pl-1.5 pr-1 text-xs sm:pl-3 sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none max-lg:text-ui-body">
                     ≥
                   </span>
                   <input
@@ -606,10 +606,10 @@ export const SensorEditModal = ({
                     value={humCritHigh}
                     onChange={(e) => setHumCritHigh(e.target.value)}
                     required
-                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
+                    className="w-10 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
                     placeholder="71"
                   />
-                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
+                  <span className="whitespace-nowrap px-1.5 py-1.5 text-xs sm:px-3 font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
                     %
                   </span>
                 </div>
@@ -619,8 +619,8 @@ export const SensorEditModal = ({
 
           {isSmoke && (
             <>
-              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:gap-3 sm:p-4">
+                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                   <div className="min-w-0">
                     <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
@@ -631,13 +631,13 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
+                <div className="whitespace-nowrap px-2 py-2 rounded-xl sm:px-4.5 border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
                   Tidak terdeteksi
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:gap-3 sm:p-4">
+                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
                   <div className="min-w-0">
                     <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
@@ -648,7 +648,7 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
+                <div className="whitespace-nowrap px-2 py-2 rounded-xl sm:px-4.5 border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
                   Terdeteksi
                 </div>
               </div>
@@ -657,8 +657,8 @@ export const SensorEditModal = ({
 
           {isDoor && (
             <>
-              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:gap-3 sm:p-4">
+                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                   <div className="min-w-0">
                     <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
@@ -669,13 +669,13 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="px-5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
+                <div className="whitespace-nowrap px-2 py-2 rounded-xl sm:px-5 border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
                   Tertutup
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:gap-3 sm:p-4">
+                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
                   <div className="min-w-0">
                     <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
@@ -687,7 +687,7 @@ export const SensorEditModal = ({
                   </div>
                 </div>
                 <div className="flex items-center rounded-xl border border-amber-300/80 dark:border-amber-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-amber-500 shrink-0">
-                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none max-lg:text-ui-body">
+                  <span className="pl-1.5 pr-1 text-xs sm:pl-3 sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none max-lg:text-ui-body">
                     ≥
                   </span>
                   <input
@@ -697,10 +697,10 @@ export const SensorEditModal = ({
                     value={doorWarnVal}
                     onChange={(e) => setDoorWarnVal(e.target.value)}
                     required
-                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
+                    className="w-10 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
                     placeholder="5"
                   />
-                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
+                  <span className="whitespace-nowrap px-1.5 py-1.5 text-xs sm:px-3 font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
                     Menit
                   </span>
                 </div>
@@ -710,8 +710,8 @@ export const SensorEditModal = ({
 
           {isVib && (
             <>
-              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:gap-3 sm:p-4">
+                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                   <div className="min-w-0">
                     <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
@@ -722,13 +722,13 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
+                <div className="whitespace-nowrap px-2 py-2 rounded-xl sm:px-4.5 border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
                   Tidak terdeteksi
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:gap-3 sm:p-4">
+                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
                   <div className="min-w-0">
                     <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
@@ -740,7 +740,7 @@ export const SensorEditModal = ({
                   </div>
                 </div>
                 <div className="flex items-center rounded-xl border border-rose-300/80 dark:border-rose-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-rose-500 shrink-0">
-                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-rose-600 dark:text-rose-400 select-none max-lg:text-ui-body">
+                  <span className="pl-1.5 pr-1 text-xs sm:pl-3 sm:text-sm font-bold text-rose-600 dark:text-rose-400 select-none max-lg:text-ui-body">
                     ≥
                   </span>
                   <input
@@ -750,10 +750,10 @@ export const SensorEditModal = ({
                     value={vibCritVal}
                     onChange={(e) => setVibCritVal(e.target.value)}
                     required
-                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-rose-600 dark:text-rose-400 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
+                    className="w-10 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-rose-600 dark:text-rose-400 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
                     placeholder="5"
                   />
-                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
+                  <span className="whitespace-nowrap px-1.5 py-1.5 text-xs sm:px-3 font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
                     Detik
                   </span>
                 </div>
@@ -763,8 +763,8 @@ export const SensorEditModal = ({
 
           {isLeak && (
             <>
-              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:gap-3 sm:p-4">
+                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                   <div className="min-w-0">
                     <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
@@ -775,13 +775,13 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
+                <div className="whitespace-nowrap px-2 py-2 rounded-xl sm:px-4.5 border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
                   Tidak terdeteksi
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:gap-3 sm:p-4">
+                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
                   <div className="min-w-0">
                     <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
@@ -792,7 +792,7 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
+                <div className="whitespace-nowrap px-2 py-2 rounded-xl sm:px-4.5 border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
                   Terdeteksi
                 </div>
               </div>
@@ -801,8 +801,8 @@ export const SensorEditModal = ({
 
           {isMotion && (
             <>
-              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:gap-3 sm:p-4">
+                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                   <div className="min-w-0">
                     <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
@@ -813,12 +813,12 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
+                <div className="whitespace-nowrap px-2 py-2 rounded-xl sm:px-4.5 border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
                   Tidak terdeteksi
                 </div>
               </div>
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:gap-3 sm:p-4">
+                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
                   <div className="min-w-0">
                     <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
@@ -829,7 +829,7 @@ export const SensorEditModal = ({
                     </span>
                   </div>
                 </div>
-                <div className="px-4.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
+                <div className="whitespace-nowrap px-2 py-2 rounded-xl sm:px-4.5 border border-slate-200/80 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-800 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300  shrink-0 select-none max-lg:text-ui-body">
                   Terdeteksi
                 </div>
               </div>
@@ -838,8 +838,8 @@ export const SensorEditModal = ({
 
           {isTemp && (
             <>
-              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:gap-3 sm:p-4">
+                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
                   <div className="min-w-0">
                     <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
@@ -851,7 +851,7 @@ export const SensorEditModal = ({
                   </div>
                 </div>
                 <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-emerald-500 shrink-0">
-                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 select-none max-lg:text-ui-body">
+                  <span className="pl-1.5 pr-1 text-xs sm:pl-3 sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 select-none max-lg:text-ui-body">
                     ≥
                   </span>
                   <input
@@ -861,17 +861,17 @@ export const SensorEditModal = ({
                     value={tempNormalMin}
                     onChange={(e) => setTempNormalMin(e.target.value)}
                     required
-                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
+                    className="w-10 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
                     placeholder="0"
                   />
-                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
+                  <span className="whitespace-nowrap px-1.5 py-1.5 text-xs sm:px-3 font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
                     °C
                   </span>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:gap-3 sm:p-4">
+                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
                   <div className="min-w-0">
                     <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
@@ -883,7 +883,7 @@ export const SensorEditModal = ({
                   </div>
                 </div>
                 <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-amber-500 shrink-0">
-                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none max-lg:text-ui-body">
+                  <span className="pl-1.5 pr-1 text-xs sm:pl-3 sm:text-sm font-bold text-slate-600 dark:text-slate-300 select-none max-lg:text-ui-body">
                     ≥
                   </span>
                   <input
@@ -893,17 +893,17 @@ export const SensorEditModal = ({
                     value={tempWarnVal}
                     onChange={(e) => setTempWarnVal(e.target.value)}
                     required
-                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
+                    className="w-10 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-slate-800 dark:text-slate-100 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
                     placeholder="28"
                   />
-                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
+                  <span className="whitespace-nowrap px-1.5 py-1.5 text-xs sm:px-3 font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
                     °C
                   </span>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 p-4 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/50 dark:bg-rose-950/20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-3 sm:gap-3 sm:p-4">
+                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
                   <div className="min-w-0">
                     <span className="text-sm font-bold text-slate-900 dark:text-white block max-lg:text-ui-subtitle">
@@ -915,7 +915,7 @@ export const SensorEditModal = ({
                   </div>
                 </div>
                 <div className="flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden  focus-within:ring-2 focus-within:ring-rose-500 shrink-0">
-                  <span className="pl-3 pr-1 text-xs sm:text-sm font-bold text-rose-600 dark:text-rose-400 select-none max-lg:text-ui-body">
+                  <span className="pl-1.5 pr-1 text-xs sm:pl-3 sm:text-sm font-bold text-rose-600 dark:text-rose-400 select-none max-lg:text-ui-body">
                     ≥
                   </span>
                   <input
@@ -925,10 +925,10 @@ export const SensorEditModal = ({
                     value={tempCritVal}
                     onChange={(e) => setTempCritVal(e.target.value)}
                     required
-                    className="w-12 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-rose-600 dark:text-rose-400 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
+                    className="w-10 sm:w-14 px-1 py-1.5 text-xs sm:text-sm font-bold text-center text-rose-600 dark:text-rose-400 bg-transparent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none max-lg:text-ui-body"
                     placeholder="30"
                   />
-                  <span className="px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
+                  <span className="whitespace-nowrap px-1.5 py-1.5 text-xs sm:px-3 font-semibold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/80 border-l border-slate-200 dark:border-slate-700 select-none max-lg:text-ui-body">
                     °C
                   </span>
                 </div>
