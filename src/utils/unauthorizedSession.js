@@ -9,6 +9,9 @@ export function notifyUnauthorized(details, getToken, callback) {
 }
 
 export function sessionEndMessage(code) {
+  if (code === 'ERR_ACCOUNT_UNAVAILABLE') {
+    return 'Akun Anda sudah tidak tersedia.';
+  }
   if (code === 'ERR_SERVER_UNREACHABLE') {
     return 'Server tidak dapat terhubung. Silakan periksa koneksi atau coba kembali nanti.';
   }

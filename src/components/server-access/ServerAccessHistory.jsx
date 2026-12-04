@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { PageLoading } from '../ui/LoadingSpinner';
 import { CustomDateRangePicker } from '../ui/CustomDateRangePicker';
 import { ExportIcon } from '../ui/DateRangeExportModal';
-import { usePageResume } from '../../hooks/usePageResume';
+import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 import { serverAccessService } from '../../services/serverAccessService';
 import { formatDateTimeWIB } from '../../utils/dateTimeWIB';
 import { getRoleStyle, getInitials } from '../../utils/roleColor';
@@ -16,37 +16,36 @@ const EMPTY_RANGE = { startDate: '', endDate: '' };
 
 export function ServerAccessHistory() {
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [range, setRange] = useState(EMPTY_RANGE);
   const [page, setPage] = useState(1);
-  const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [snapshot, setSnapshot] = useState(null);
   const [exportOpen, setExportOpen] = useState(false);
-  const [revision, setRevision] = useState(0);
-  usePageResume(() => setRevision((value) => value + 1));
+  const queryKey = JSON.stringify([debouncedSearch, range.startDate, range.endDate, page]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      setLoading(true);
-      setError('');
-      try {
-        const response = await serverAccessService.history({ search, ...range, page, limit: PAGE_SIZE }, controller.signal);
-        if (controller.signal.aborted) return;
-        if (page > Math.max(1, response.pagination?.total_pages ?? 0)) {
-          setPage(Math.max(1, response.pagination?.total_pages ?? 0));
-          return;
-        }
-        setResult(response);
-      } catch (err) {
-        if (!controller.signal.aborted) setError(err.message);
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    }, search ? 250 : 0);
-    return () => { clearTimeout(timer); controller.abort(); };
-  }, [search, range, page, revision]);
+    const timer = setTimeout(() => setDebouncedSearch(search), 250);
+    return () => clearTimeout(timer);
+  }, [search]);
 
+  useAutoRefresh(async (signal) => {
+    try {
+      const response = await serverAccessService.history({ search: debouncedSearch, ...range, page, limit: PAGE_SIZE }, signal);
+      if (signal.aborted) return;
+      const lastPage = Math.max(1, response.pagination?.total_pages ?? 0);
+      if (page > lastPage) {
+        setPage(lastPage);
+        return;
+      }
+      setSnapshot({ queryKey, response });
+    } catch (err) {
+      if (!signal.aborted) setSnapshot({ queryKey, error: err.message });
+    }
+  }, 5_000, search === debouncedSearch, queryKey);
+
+  const loading = snapshot?.queryKey !== queryKey;
+  const result = loading ? null : snapshot.response;
+  const error = loading ? '' : snapshot.error;
   const rows = result?.data ?? [];
   const total = result?.pagination?.total_records ?? 0;
   const totalPages = result?.pagination?.total_pages ?? 0;
@@ -98,7 +97,11 @@ export function ServerAccessHistory() {
                 </td>
                 <td className="col-start-2 row-start-2 min-w-0 wrap-anywhere lg:whitespace-nowrap lg:px-4 lg:py-4"><span className="block text-ui-meta text-slate-500 dark:text-slate-400 lg:hidden">Role</span>{row.role || '-'}</td>
                 <td className="col-start-1 row-start-2 min-w-0 pl-[2.875rem] wrap-anywhere lg:whitespace-nowrap lg:px-4 lg:py-4 tabular-nums lg:text-xs"><span className="block text-ui-meta text-slate-500 dark:text-slate-400 lg:hidden">NIK</span>{row.nik || '-'}</td>
-                <td className="col-span-2 col-start-1 row-start-3 min-w-0 pl-[2.875rem] wrap-anywhere lg:px-4 lg:py-4"><span className="block text-ui-meta text-slate-500 dark:text-slate-400 lg:hidden">Tujuan Kunjungan</span>{row.purpose || '-'}</td>
+                <td className="col-span-2 col-start-1 row-start-3 min-w-0 pl-[2.875rem] wrap-anywhere lg:px-4 lg:py-4">
+                  <span className="block text-ui-meta text-slate-500 dark:text-slate-400 lg:hidden">Tujuan Kunjungan</span>
+                  {row.purpose || '-'}
+                  <span className="block text-xs text-slate-500 dark:text-slate-400">{row.status}</span>
+                </td>
                 <td className="col-start-1 row-start-4 min-w-0 wrap-anywhere max-lg:text-[11px] lg:whitespace-nowrap lg:px-4 lg:py-4"><span className="lg:hidden">Login: </span><span className="tabular-nums">{formatDateTimeWIB(row.entry_time)}</span></td>
                 <td className="col-start-2 row-start-4 min-w-0 wrap-anywhere max-lg:text-[11px] lg:whitespace-nowrap lg:px-4 lg:py-4"><span className="lg:hidden">Logout: </span><span className="tabular-nums">{formatDateTimeWIB(row.exit_time)}</span></td>
               </tr>

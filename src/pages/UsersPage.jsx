@@ -109,6 +109,9 @@ export const UsersPage = () => {
           }
           const { perPage, totalRecords, totalPages } = normalizePagination(result.pagination, currentPage, paginationMeta.limit);
           setPaginationMeta({ limit: perPage, total_records: totalRecords, total_pages: totalPages });
+          if (currentPage > totalPages) {
+            setCurrentPage(totalPages);
+          }
         }
       } catch (err) {
         if (!controller.signal.aborted) {
@@ -185,17 +188,17 @@ export const UsersPage = () => {
   };
 
   const handleConfirmDelete = async (targetUser) => {
-    if (!targetUser) return;
+    if (!targetUser || isDeleting) return;
     setIsDeleting(true);
     try {
       await userService.deleteUser(targetUser.id || targetUser.nik);
-      showSuccessToast("Akun " + targetUser.name + " telah berhasil dihapus dari sistem.", "Pengguna Dihapus");
+      showSuccessToast(`Akun ${targetUser.name} telah dihapus.`, 'Pengguna Dihapus');
       setIsDeleteModalOpen(false);
       setDeleteModalUser(null);
       refetch();
     } catch (err) {
       console.error('Gagal menghapus pengguna:', err);
-      showErrorToast(err.message || 'Gagal menghapus pengguna dari database.', 'Operasi Terkendala');
+      showErrorToast(err.message || 'Pengguna gagal dihapus. Silakan coba lagi.', 'Operasi Terkendala');
     } finally {
       setIsDeleting(false);
     }

@@ -56,10 +56,10 @@ export const UserDeleteModal = ({
             Hapus Pengguna
           </h2>
           <p className="text-sm font-medium text-slate-800 dark:text-slate-200 mt-2 max-lg:text-ui-body">
-            Apakah Anda yakin ingin menghapus pengguna ini?
+            Akun akan dihapus dari daftar pengguna dan aksesnya dihentikan.
           </p>
           <p className="text-xs text-slate-400 dark:text-slate-500 mt-1 max-lg:text-ui-body">
-            Data pengguna yang dihapus tidak dapat dikembalikan.
+            Riwayat login dan kunjungan tetap tersimpan.
           </p>
         </div>
 

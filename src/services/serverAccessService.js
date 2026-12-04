@@ -15,7 +15,7 @@ function query({ search, startDate, endDate, page, limit, format }) {
 }
 
 export const serverAccessService = {
-  history: (filters, signal) => apiClient(`${base}/history?${query(filters)}`, { signal }),
+  history: (filters, signal) => apiClient(`${base}/history?${query(filters)}`, { signal, cache: 'no-store' }),
   async active(signal) {
     const timeout = AbortSignal.timeout(5_000);
     const response = await apiClient(`${base}/active?_=${Date.now()}`, {
