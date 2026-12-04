@@ -8,7 +8,7 @@ import { Button } from '../components/ui/Button';
 import { FormField } from '../components/ui/FormField';
 import { BackgroundSlider } from '../components/auth/BackgroundSlider';
 import { ApiError, SERVER_UNREACHABLE_MESSAGE } from '../services/apiClient';
-import { showErrorToast, showSuccessToast } from '../utils/toast';
+import { showErrorToast } from '../utils/toast';
 import { Footer } from '../components/layout/Footer';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import mobileBackground from '../assets/images/patung-rs.png';
@@ -128,7 +128,6 @@ export const Login = () => {
     try {
       await login(nik.trim(), password);
       saveLockout(0);
-      showSuccessToast('Selamat datang kembali di sistem SIGMA!', 'Berhasil Masuk');
       navigate('/dashboard', { replace: true });
     } catch (err) {
       let errorMessage;

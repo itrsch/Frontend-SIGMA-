@@ -4,7 +4,6 @@ import { useTheme } from '../../hooks/useTheme';
 import { getRoleStyle, getInitials } from '../../utils/roleColor';
 import { useAuth } from '../../hooks/useAuth';
 import { NAVIGATION_ITEMS } from '../../config/navigation';
-import { showSuccessToast } from '../../utils/toast';
 import { showLogoutConfirmation } from '../../utils/swal';
 import { Footer } from './Footer';
 import logoImg from '../../assets/images/media_1789701912967.png';
@@ -33,7 +32,6 @@ export const Sidebar = ({
     if (onClose) onClose();
     if (await showLogoutConfirmation()) {
       await logout();
-      showSuccessToast('Anda telah berhasil keluar dari sistem.', 'Sampai Jumpa!');
     }
   };
 
