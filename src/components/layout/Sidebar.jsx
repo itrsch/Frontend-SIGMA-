@@ -19,7 +19,8 @@ export const Sidebar = ({
   notificationSlotRef,
 }) => {
   const { canAccessMenu, isGuest, logout, user, role } = useAuth();
-  const { toggleTheme } = useTheme();
+  const { theme, toggleTheme } = useTheme();
+  const isDark = theme === 'dark';
   const displayName = isGuest ? 'Tamu Publik' : user?.nama_lengkap || user?.nama || user?.name || 'Petugas';
   const displayRole = isGuest ? 'Guest' : user?.role || role || 'Staf';
 
@@ -159,9 +160,16 @@ export const Sidebar = ({
             {compactMobile && (
               <div className="mt-2 space-y-1 border-t border-slate-200 pt-2 dark:border-slate-800 lg:hidden">
                 {!isGuest && <div ref={notificationSlotRef} />}
-                <button type="button" onClick={toggleTheme} className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800">
-                  <span className="w-5 text-center text-base leading-none text-amber-500" aria-hidden="true">&#9728;</span>
-                  Tema
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  aria-label={isDark ? 'Beralih ke Tema Terang' : 'Beralih ke Tema Gelap'}
+                  className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <span className="w-5 text-center text-base leading-none text-amber-500 dark:text-blue-400" aria-hidden="true">
+                    {isDark ? '☾' : '☀'}
+                  </span>
+                  {isDark ? 'Tema Gelap' : 'Tema Terang'}
                 </button>
               </div>
             )}
