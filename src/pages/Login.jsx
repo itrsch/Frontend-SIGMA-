@@ -159,8 +159,7 @@ export const Login = () => {
           }
           errorTitle = 'Percobaan Terlalu Banyak';
         } else if (err.status >= 500) {
-          errorMessage =
-            'Server sedang mengalami kendala internal. Silakan coba kembali beberapa saat lagi.';
+          errorMessage = err.message;
           errorTitle = 'Kendala Server';
         } else if (err.status === 0) {
           errorMessage = SERVER_UNREACHABLE_MESSAGE;

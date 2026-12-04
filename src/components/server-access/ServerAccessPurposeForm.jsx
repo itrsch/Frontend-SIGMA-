@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { LoadingButtonContent } from '../ui/LoadingButtonContent';
+import { LoadError } from '../ui/LoadError';
 import { SaveIcon } from '../ui/SaveIcon';
 import { CustomSelect } from '../ui/CustomSelect';
 import { useAutoRefresh } from '../../hooks/useAutoRefresh';
@@ -37,6 +38,7 @@ export function ServerAccessPurposeForm() {
   const [error, setError] = useState('');
   const [accessError, setAccessError] = useState('');
   const [optionsError, setOptionsError] = useState('');
+  const [revision, setRevision] = useState(0);
   useAutoRefresh(async (signal) => {
     try {
       const choices = await serverAccessService.options(signal);
@@ -46,7 +48,7 @@ export function ServerAccessPurposeForm() {
     } catch (err) {
       if (!signal.aborted) setOptionsError(err.message);
     }
-  }, 10_000, options.length === 0);
+  }, 10_000, options.length === 0, revision);
 
   useAutoRefresh(async (signal) => {
     try {
@@ -61,7 +63,7 @@ export function ServerAccessPurposeForm() {
     } finally {
       if (!signal.aborted) setLoading(false);
     }
-  }, waitingForEntry || inside ? 5_000 : 10_000, !saving);
+  }, waitingForEntry || inside ? 5_000 : 10_000, !saving, revision);
 
   const purposeDisabled = !canEdit || Boolean(accessError) || loading || saving || options.length === 0;
   const canSubmit = !purposeDisabled && Boolean(purpose);
@@ -120,7 +122,8 @@ export function ServerAccessPurposeForm() {
         Sistem menutup setiap sesi secara otomatis setelah 4 jam sejak waktu masuk.
       </p>
     )}
-    {(error || accessError || optionsError) && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error || accessError || optionsError}</p>}
+    {(accessError || optionsError) && <LoadError title="Data kunjungan gagal dimuat" message={accessError || optionsError} onRetry={() => setRevision((value) => value + 1)} />}
+    {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
     <div className="flex flex-wrap justify-end gap-2">
       <button type="submit" className={primary + ' w-full max-lg:h-[34px] max-lg:py-0 max-lg:text-ui-body lg:min-h-11 lg:w-auto'} disabled={!canSubmit}>
         <LoadingButtonContent busy={saving} label="Mengirim tujuan kunjungan">

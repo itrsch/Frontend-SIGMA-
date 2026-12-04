@@ -2,6 +2,7 @@ import { formatDateTimePartsWIB } from '../../utils/dateTimeWIB';
 
 import { useState } from 'react';
 import { useAutoRefresh } from '../../hooks/useAutoRefresh';
+import { LoadError } from '../ui/LoadError';
 import { useNavigate } from 'react-router-dom';
 import { helpdeskService } from '../../services/helpdeskService';
 import { getSensorIcon } from '../../utils/sensorIcon';
@@ -33,6 +34,7 @@ export const AlarmLogTable = ({ limit = 5, assignedOnly = false, onInitialLoad }
   const navigate = useNavigate();
   const [tickets, setTickets] = useState([]);
   const [loadError, setLoadError] = useState('');
+  const [revision, setRevision] = useState(0);
 
   useAutoRefresh(async (signal) => {
     try {
@@ -46,11 +48,11 @@ export const AlarmLogTable = ({ limit = 5, assignedOnly = false, onInitialLoad }
       if (signal.aborted) return;
       console.warn('Server belum dapat memberikan tiket insiden terakhir.', error);
       setTickets([]);
-      setLoadError(error?.status === 0 ? '' : 'Tiket insiden belum dapat dimuat.');
+      setLoadError(error?.message || 'Silakan coba lagi beberapa saat lagi.');
     } finally {
       if (!signal.aborted) onInitialLoad?.(false);
     }
-  }, 10_000);
+  }, 10_000, true, revision);
 
   const displayedTickets = limit ? tickets.slice(0, limit) : tickets;
   const ticketRecords = displayedTickets.map((ticket, index) => ({
@@ -59,11 +61,12 @@ export const AlarmLogTable = ({ limit = 5, assignedOnly = false, onInitialLoad }
     timestamp: formatDateTimePartsWIB(ticket.created_at, 'short', true),
     status: getTicketStatusMeta(ticket.status),
   }));
-  const emptyMessage = loadError
-    ? loadError
-    : assignedOnly
-      ? 'Belum ada tiket insiden yang ditugaskan kepada Anda.'
-      : 'Belum ada tiket insiden terbaru.';
+  const emptyMessage = assignedOnly
+    ? 'Belum ada tiket insiden yang ditugaskan kepada Anda.'
+    : 'Belum ada tiket insiden terbaru.';
+  const errorState = loadError && (
+    <LoadError title="Riwayat alarm gagal dimuat" message={loadError} onRetry={() => setRevision((value) => value + 1)} />
+  );
 
   return (
     <div className="p-4 lg:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800  flex flex-col">
@@ -90,7 +93,7 @@ export const AlarmLogTable = ({ limit = 5, assignedOnly = false, onInitialLoad }
 
       <div className="lg:hidden">
         {ticketRecords.length === 0 ? (
-          <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400 max-lg:text-ui-body">{emptyMessage}</p>
+          errorState || <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400 max-lg:text-ui-body">{emptyMessage}</p>
         ) : (
           <ul className="space-y-2.5">
             {ticketRecords.map(({ ticket, key, timestamp, status }) => (
@@ -142,7 +145,7 @@ export const AlarmLogTable = ({ limit = 5, assignedOnly = false, onInitialLoad }
             {ticketRecords.length === 0 ? (
               <tr>
                 <td colSpan="7" className="py-10 text-center text-slate-500 dark:text-slate-400 font-medium text-xs max-lg:text-ui-body">
-                  {emptyMessage}
+                  {errorState || emptyMessage}
                 </td>
               </tr>
             ) : (

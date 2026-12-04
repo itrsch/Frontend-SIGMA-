@@ -1,6 +1,7 @@
 
 import { useState, useMemo, useRef, useEffect, useSyncExternalStore } from 'react';
 import { useAutoRefresh } from '../../hooks/useAutoRefresh';
+import { LoadError } from '../ui/LoadError';
 import { sensorService } from '../../services/sensorService';
 
 const mobileChartQuery = '(width < 64rem)';
@@ -89,6 +90,7 @@ export const EnvironmentTrendChart = ({ onInitialLoad }) => {
   const [selectedTime, setSelectedTime] = useState(null);
   const [previewTime, setPreviewTime] = useState(null);
   const [trend, setTrend] = useState(null);
+  const [revision, setRevision] = useState(0);
   const chartContainerRef = useRef(null);
   const [containerWidth, setContainerWidth] = useState(0);
 
@@ -132,13 +134,13 @@ export const EnvironmentTrendChart = ({ onInitialLoad }) => {
         setTrend((previous) => ({
           range,
           series: previous?.range === range ? previous.series : [],
-          error: error?.status !== 0,
+          error: error?.message || 'Silakan coba lagi beberapa saat lagi.',
         }));
       }
     } finally {
       if (!signal.aborted) onInitialLoad?.(false);
     }
-  }, 30_000, true, range);
+  }, 30_000, true, `${range}:${revision}`);
 
   const visibleSeries = useMemo(() => {
     if (activeTab === 'temp') return SERIES_CONFIG.filter((s) => s.group === 'temp');
@@ -444,13 +446,9 @@ export const EnvironmentTrendChart = ({ onInitialLoad }) => {
 
       <div role="status" className="mt-2 text-center text-ui-meta leading-snug text-slate-600 dark:text-slate-400">
         {!currentTrend && 'Memuat grafik tren…'}
-        {currentTrend?.error && (typeof currentTrend.error === 'string'
-          ? currentTrend.error
-          : hasAnyData
-            ? 'Pembaruan gagal. Data terakhir masih ditampilkan.'
-            : 'Grafik tren gagal dimuat.')}
         {currentTrend && !currentTrend.error && !hasAnyData && 'Belum ada rekaman untuk periode dan filter ini.'}
       </div>
+      {currentTrend?.error && <LoadError title="Grafik tren gagal diperbarui" message={currentTrend.error} onRetry={() => setRevision((value) => value + 1)} />}
 
       <div className="mt-2 lg:mt-4 pt-2 flex flex-wrap items-center justify-center gap-x-3 lg:gap-x-6 gap-y-2">
         {visibleSeries.map((series) => (

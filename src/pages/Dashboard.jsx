@@ -1,6 +1,7 @@
 
 import { useState } from 'react';
 import { useAutoRefresh } from '../hooks/useAutoRefresh';
+import { LoadError } from '../components/ui/LoadError';
 
 import { SensorCard } from '../components/ui/SensorCard';
 import { EnvironmentTrendChart } from '../components/dashboard/EnvironmentTrendChart';
@@ -121,6 +122,7 @@ export const Dashboard = () => {
   const { role, user } = useAuth();
   const [sensorsList, setSensorsList] = useState([]);
   const [sensorError, setSensorError] = useState('');
+  const [sensorRevision, setSensorRevision] = useState(0);
   const [isLoadingSensors, setIsLoadingSensors] = useState(true);
   const [isLoadingTrend, setIsLoadingTrend] = useState(true);
   const [isLoadingTickets, setIsLoadingTickets] = useState(true);
@@ -137,11 +139,11 @@ export const Dashboard = () => {
     } catch (error) {
       if (signal.aborted) return;
       console.warn('Gagal memuat pembacaan sensor.', error);
-      setSensorError(error?.status === 0 ? '' : 'Pembacaan sensor gagal dimuat.');
+      setSensorError(error?.message || 'Silakan coba lagi beberapa saat lagi.');
     } finally {
       if (!signal.aborted) setIsLoadingSensors(false);
     }
-  }, 5_000);
+  }, 5_000, true, sensorRevision);
 
   return (
     <>
@@ -152,9 +154,7 @@ export const Dashboard = () => {
             <h1 className="text-sm font-bold max-lg:text-ui-title">Dashboard Monitoring</h1>
             <p className="text-ui-body text-slate-500 dark:text-slate-400">Sistem Monitoring Ruang Server - RS Citra Husada</p>
           </div>
-          {sensorError && <p role="alert" className="mb-3 text-xs text-amber-700 dark:text-amber-300">
-            {sensorError}
-          </p>}
+          {sensorError && <LoadError title="Pembacaan sensor gagal diperbarui" message={sensorError} onRetry={() => setSensorRevision((value) => value + 1)} />}
           {!sensorError && sensorsList.length === 0 && <p className="text-xs text-slate-500 dark:text-slate-400">Belum ada sensor terdaftar.</p>}
           <div className="grid grid-cols-3 xl:grid-cols-6 gap-1 sm:gap-3">
             {sensorsList.map((item) => {

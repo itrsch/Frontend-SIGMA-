@@ -1,4 +1,5 @@
 import { PageLoading } from '../components/ui/LoadingSpinner';
+import { LoadError } from '../components/ui/LoadError';
 
 import { loadReportStatistics, jakartaDate } from '../utils/reportData';
 import { useState, useMemo, useEffect, useRef } from 'react';
@@ -128,6 +129,7 @@ export const ReportsPage = () => {
   const [exportOpen, setExportOpen] = useState(false);
   const [sensorOptions, setSensorOptions] = useState([]);
   const [sensorOptionsError, setSensorOptionsError] = useState('');
+  const [sensorOptionsRevision, setSensorOptionsRevision] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -140,12 +142,10 @@ export const ReportsPage = () => {
           .map((item) => ({ code: item.sensor_code, name: item.sensor_name || item.sensor_code })));
       })
       .catch((err) => {
-        if (active && err?.status !== 0) {
-          setSensorOptionsError('Daftar filter sensor gagal dimuat.');
-        }
+        if (active) setSensorOptionsError(err?.message || 'Silakan coba lagi beberapa saat lagi.');
       });
     return () => { active = false; };
-  }, []);
+  }, [sensorOptionsRevision]);
 
   const [selectedSensorIds, setSelectedSensorIds] = useState([]);
   const [isAllSensorsSelected, setIsAllSensorsSelected] = useState(true);
@@ -304,7 +304,7 @@ export const ReportsPage = () => {
         setConditionData([...conditions].map(([condition, count]) => ({ condition, count, color: colors[condition] || '#64748B' })));
       } catch (error) {
         if (!controller.signal.aborted) {
-          setReportError(error?.status === 0 ? '' : (error.message || 'Gagal memuat laporan.'));
+          setReportError(error?.message || 'Silakan coba lagi beberapa saat lagi.');
           setIncidentData([]);
           setConditionData([]);
         }
@@ -342,8 +342,16 @@ export const ReportsPage = () => {
           <p className="text-ui-body text-slate-500 dark:text-slate-400">Sistem Monitoring Ruang Server - RS Citra Husada</p>
         </div>
         {reportLoading && !exportOpen && <PageLoading label="Memuat laporan" />}
-        {sensorOptionsError && <p role="alert" className="text-red-600">{sensorOptionsError}</p>}
-        {reportError && <p role="alert" className="text-red-600">{reportError}</p>}
+        {(sensorOptionsError || reportError) && (
+          <LoadError
+            title={reportError ? 'Laporan gagal dimuat' : 'Pilihan sensor gagal dimuat'}
+            message={reportError || sensorOptionsError}
+            onRetry={() => {
+              if (sensorOptionsError) setSensorOptionsRevision((value) => value + 1);
+              if (reportError) setReportRevision((value) => value + 1);
+            }}
+          />
+        )}
         <div className="flex flex-col lg:flex-row items-stretch lg:items-end justify-between gap-4">
           <div className="relative grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] items-start gap-2 lg:flex lg:flex-wrap lg:items-center lg:gap-3">
             <div className="relative min-w-0 lg:w-72 lg:shrink-0" ref={sensorDropdownRef}>
@@ -762,6 +770,7 @@ export const ReportsPage = () => {
           </div>
         </div>
 
+        {!reportError && <>
         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-3.5 space-y-4 sm:p-6 lg:space-y-6 lg:p-8">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-100 dark:border-blue-900/40">
@@ -898,6 +907,7 @@ export const ReportsPage = () => {
           </div>
         </div>
 
+        </>}
         {exportOpen && (
           <ReportExportModal
             initialRange={hasChosenDateRange ? { startDate, endDate } : undefined}

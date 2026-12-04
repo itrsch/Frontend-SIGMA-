@@ -13,6 +13,7 @@ import { usePageResume } from '../hooks/usePageResume';
 import { useAuth } from '../hooks/useAuth';
 import { userService } from '../services/userService';
 import { showSuccessToast, showErrorToast } from '../utils/toast';
+import { LoadError } from '../components/ui/LoadError';
 import { getRoleStyle, getInitials } from '../utils/roleColor';
 import { normalizePagination } from '../utils/pagination';
 
@@ -117,12 +118,6 @@ export const UsersPage = () => {
         if (!controller.signal.aborted) {
           console.error('Gagal mengambil daftar pengguna:', err);
           setLoadError(err?.message || 'Gagal memuat daftar pengguna dari server.');
-          if (err?.status !== 0) {
-            showErrorToast(
-              err.message || 'Gagal memuat daftar pengguna dari server.',
-              'Koneksi Terkendala'
-            );
-          }
           setUsers([]);
         }
       } finally {
@@ -224,7 +219,7 @@ export const UsersPage = () => {
             <div>
               <div className="text-xs font-medium text-slate-500 dark:text-slate-400 max-lg:text-ui-body">Total Pengguna</div>
               <div className="text-2xl font-bold text-slate-800 dark:text-white mt-0.5">
-                {summary.total_users ?? 0}
+                {loadError ? '—' : (summary.total_users ?? 0)}
               </div>
             </div>
           </div>
@@ -239,7 +234,7 @@ export const UsersPage = () => {
             <div>
               <div className="text-xs font-medium text-slate-500 dark:text-slate-400 max-lg:text-ui-body">User Aktif</div>
               <div className="text-2xl font-bold text-slate-800 dark:text-white mt-0.5">
-                {summary.active_users ?? 0}
+                {loadError ? '—' : (summary.active_users ?? 0)}
               </div>
             </div>
           </div>
@@ -254,7 +249,7 @@ export const UsersPage = () => {
             <div>
               <div className="text-xs font-medium text-slate-500 dark:text-slate-400 max-lg:text-ui-body">Role</div>
               <div className="text-2xl font-bold text-slate-800 dark:text-white mt-0.5">
-                {summary.roles_count ?? 0}
+                {loadError ? '—' : (summary.roles_count ?? 0)}
               </div>
             </div>
           </div>
@@ -367,7 +362,13 @@ export const UsersPage = () => {
                   isPageChanging ? 'opacity-40 pointer-events-none' : 'opacity-100'
                 }`}
               >
-                {isLoading && !isPageChanging ? null : users.length === 0 ? (
+                {isLoading && !isPageChanging ? null : loadError ? (
+                  <tr className="block lg:table-row">
+                    <td colSpan={7} className="block py-10 lg:table-cell">
+                      <LoadError title="Daftar pengguna gagal dimuat" message={loadError} onRetry={refetch} />
+                    </td>
+                  </tr>
+                ) : users.length === 0 ? (
                   <tr className="block lg:table-row">
                     <td colSpan="7" className="block lg:table-cell py-12 text-center text-slate-400">
                       <div className="size-7 lg:size-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-2">
@@ -376,13 +377,11 @@ export const UsersPage = () => {
                         </svg>
                       </div>
                       <span className="font-semibold text-slate-700 dark:text-slate-300 block">
-                        {loadError || 'Tidak ada pengguna ditemukan'}
+                        Tidak ada pengguna ditemukan
                       </span>
-                      {!loadError && (
-                        <span className="text-ui-body text-slate-400 mt-0.5 block">
-                          Coba sesuaikan kata kunci pencarian atau reset filter role/status.
-                        </span>
-                      )}
+                      <span className="text-ui-body text-slate-400 mt-0.5 block">
+                        Coba sesuaikan kata kunci pencarian atau reset filter role/status.
+                      </span>
                     </td>
                   </tr>
                 ) : (
@@ -489,7 +488,7 @@ export const UsersPage = () => {
             </table>
           </div>
 
-          <div className="px-5 py-3.5 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400 max-lg:text-ui-body">
+          {!loadError && <div className="px-5 py-3.5 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400 max-lg:text-ui-body">
             <div className="flex items-center gap-2">
               <span>
                 Menampilkan{' '}
@@ -503,7 +502,7 @@ export const UsersPage = () => {
             </div>
 
             <TablePagination page={currentPage} totalPages={paginationMeta.total_pages || 1} onPageChange={handlePageChange} disabled={isPageChanging} />
-          </div>
+          </div>}
         </div>
 
         <UserDetailModal

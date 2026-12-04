@@ -1,4 +1,5 @@
 import { TablePagination } from '../ui/TablePagination';
+import { LoadError } from '../ui/LoadError';
 import { useEffect, useState } from 'react';
 import { PageLoading } from '../ui/LoadingSpinner';
 import { CustomDateRangePicker } from '../ui/CustomDateRangePicker';
@@ -21,7 +22,8 @@ export function ServerAccessHistory() {
   const [page, setPage] = useState(1);
   const [snapshot, setSnapshot] = useState(null);
   const [exportOpen, setExportOpen] = useState(false);
-  const queryKey = JSON.stringify([debouncedSearch, range.startDate, range.endDate, page]);
+  const [revision, setRevision] = useState(0);
+  const queryKey = JSON.stringify([debouncedSearch, range.startDate, range.endDate, page, revision]);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search), 250);
@@ -39,7 +41,7 @@ export function ServerAccessHistory() {
       }
       setSnapshot({ queryKey, response });
     } catch (err) {
-      if (!signal.aborted) setSnapshot({ queryKey, error: err.message });
+      if (!signal.aborted) setSnapshot({ queryKey, error: err?.message || 'Silakan coba lagi beberapa saat lagi.' });
     }
   }, 5_000, search === debouncedSearch, queryKey);
 
@@ -81,8 +83,8 @@ export function ServerAccessHistory() {
           </thead>
           <tbody className="block space-y-2.5 lg:table-row-group lg:space-y-0">
             {loading ? null : error || rows.length === 0 ? (
-              <tr className="block lg:table-row"><td colSpan={7} className="block px-4 lg:table-cell py-10 text-center text-slate-500" role={error ? 'alert' : undefined}>
-                {error || 'Belum ada riwayat akses pada filter ini.'}
+              <tr className="block lg:table-row"><td colSpan={7} className="block px-4 lg:table-cell py-10 text-center text-slate-500">
+                {error ? <LoadError title="Riwayat akses gagal dimuat" message={error} onRetry={() => setRevision((value) => value + 1)} /> : 'Belum ada riwayat akses pada filter ini.'}
               </td></tr>
             ) : rows.map((row, index) => (
               <tr key={row.id} className="grid table-record grid-cols-2 gap-x-2 gap-y-1.5 overflow-hidden lg:table-row">

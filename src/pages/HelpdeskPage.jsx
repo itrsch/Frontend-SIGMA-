@@ -1,4 +1,5 @@
 import { TablePagination } from '../components/ui/TablePagination';
+import { LoadError } from '../components/ui/LoadError';
 import { formatDateTimePartsWIB } from '../utils/dateTimeWIB';
 import { PageLoading } from '../components/ui/LoadingSpinner';
 import Wave from '../components/ui/Wave';
@@ -17,7 +18,6 @@ import { CustomSelect } from '../components/ui/CustomSelect';
 import { CustomDateRangePicker } from '../components/ui/CustomDateRangePicker';
 import { ExportIcon } from '../components/ui/DateRangeExportModal';
 import { HelpdeskExportModal } from '../components/helpdesk/HelpdeskExportModal';
-import { showErrorToast } from '../utils/toast';
 
 const getSensorIcon = (name = '', code = '') => {
   const codeUpper = (code || '').toUpperCase();
@@ -228,10 +228,7 @@ export const HelpdeskPage = () => {
       if (controller.signal.aborted) return;
       setTickets([]);
       setPaginationMeta(normalizePagination());
-      setLoadError(err?.message || 'Gagal memuat data tiket helpdesk.');
-      if (err?.status !== 0) {
-        showErrorToast(err?.message || 'Gagal memuat data tiket helpdesk');
-      }
+      setLoadError(err?.message || 'Silakan coba lagi beberapa saat lagi.');
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
@@ -271,7 +268,7 @@ export const HelpdeskPage = () => {
                 Total Tiket
               </span>
               <span className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                {summary.total_tickets}
+                {loadError ? '—' : summary.total_tickets}
               </span>
             </div>
           </div>
@@ -287,7 +284,7 @@ export const HelpdeskPage = () => {
                 Tiket Aktif
               </span>
               <span className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                {summary.active_tickets}
+                {loadError ? '—' : summary.active_tickets}
               </span>
             </div>
           </div>
@@ -303,7 +300,7 @@ export const HelpdeskPage = () => {
                 Tiket Diproses
               </span>
               <span className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                {summary.in_progress_tickets}
+                {loadError ? '—' : summary.in_progress_tickets}
               </span>
             </div>
           </div>
@@ -319,7 +316,7 @@ export const HelpdeskPage = () => {
                 Tiket Selesai
               </span>
               <span className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                {summary.resolved_tickets}
+                {loadError ? '—' : summary.resolved_tickets}
               </span>
             </div>
           </div>
@@ -517,7 +514,9 @@ export const HelpdeskPage = () => {
                 ) : (
                   <tr className="block lg:table-row">
                     <td colSpan="8" className="block lg:table-cell px-6 py-12 text-center text-slate-400">
-                      {loadError || 'Tidak ada catatan tiket insiden helpdesk yang sesuai dengan filter.'}
+                      {loadError ? (
+                        <LoadError title="Daftar tiket gagal dimuat" message={loadError} onRetry={fetchTickets} />
+                      ) : 'Tidak ada catatan tiket insiden helpdesk yang sesuai dengan filter.'}
                     </td>
                   </tr>
                 )}
@@ -525,7 +524,7 @@ export const HelpdeskPage = () => {
             </table>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 max-lg:text-ui-body">
+          {!loadError && <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 max-lg:text-ui-body">
             <div>
               Menampilkan {tickets.length > 0 ? (currentPage - 1) * 8 + 1 : 0} –{' '}
               {Math.min(currentPage * 8, paginationMeta.totalRecords)} dari{' '}
@@ -533,16 +532,17 @@ export const HelpdeskPage = () => {
             </div>
 
             <TablePagination page={currentPage} totalPages={paginationMeta.totalPages} onPageChange={setCurrentPage} className="self-end sm:self-auto" />
-          </div>
+          </div>}
         </div>
 
         {showAssignmentDialog && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" role="dialog" aria-modal="true" aria-label="Detail tiket Helpdesk">
             <div className="mobile-modal-panel max-w-md rounded-2xl bg-white p-6 max-lg:max-w-[min(28rem,calc(100vw-3rem))] dark:bg-slate-900">
-              {assignmentError ? <p role="alert">{assignmentError}</p> : <div className="grid min-h-16 place-items-center"><Wave size={32} label="Memuat detail tiket" /></div>}
+              {assignmentError ? (
+                <LoadError title="Detail tiket gagal dimuat" message={assignmentError} onRetry={() => { setAssignmentError(''); setAssignmentRetry((value) => value + 1); }} />
+              ) : <div className="grid min-h-16 place-items-center"><Wave size={32} label="Memuat detail tiket" /></div>}
               <div className="mt-4 flex justify-end gap-3">
                 <button type="button" onClick={closeDetail}>Tutup</button>
-                {assignmentError && <button type="button" onClick={() => { setAssignmentError(''); setAssignmentRetry((value) => value + 1); }}>Coba lagi</button>}
               </div>
             </div>
           </div>

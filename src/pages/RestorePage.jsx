@@ -1,4 +1,5 @@
 import { TablePagination } from '../components/ui/TablePagination';
+import { LoadError } from '../components/ui/LoadError';
 import { useEffect, useState } from 'react';
 import { PageLoading } from '../components/ui/LoadingSpinner';
 import { RestoreImportModal } from '../components/restore/RestoreImportModal';
@@ -79,10 +80,7 @@ export const RestorePage = () => {
               </tr>)}
               {currentResult && !rows.length && <tr className="block lg:table-row"><td colSpan={3} className="block px-4 lg:table-cell py-10 text-center text-slate-500">
                 {currentResult.error ? (
-                  <div role="alert">
-                    <p>{currentResult.error}</p>
-                    <button type="button" className="mt-2 font-semibold text-blue-600 hover:underline dark:text-blue-400" onClick={() => setRevision((value) => value + 1)}>Coba lagi</button>
-                  </div>
+                  <LoadError title="Riwayat pemulihan gagal dimuat" message={currentResult.error} onRetry={() => setRevision((value) => value + 1)} />
                 ) : 'Belum ada aktivitas pemulihan.'}
               </td></tr>}
             </tbody>

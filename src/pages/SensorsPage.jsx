@@ -4,6 +4,7 @@ import { PageLoading } from '../components/ui/LoadingSpinner';
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAutoRefresh } from '../hooks/useAutoRefresh';
+import { LoadError } from '../components/ui/LoadError';
 import { useLocation, useSearchParams } from 'react-router-dom';
 
 
@@ -39,7 +40,7 @@ export const SensorsPage = () => {
 
 
   const [syncError, setSyncError] = useState('');
-  const [loadError, setLoadError] = useState('');
+  const [sensorRevision, setSensorRevision] = useState(0);
   const [isLoadingSensors, setIsLoadingSensors] = useState(true);
 
   const [sensorsList, setSensorsList] = useState([]);
@@ -348,7 +349,6 @@ export const SensorsPage = () => {
           setServerSummary(response.summary ?? null);
           setSensorsList(mapManagedSensors(response.data, sensorService.mapThresholdsToInfo));
           setSyncError('');
-          setLoadError('');
           return;
         }
       } catch (error) {
@@ -373,19 +373,17 @@ export const SensorsPage = () => {
           } : sensor;
         });
       });
-      setLoadError('');
       setSyncError('Konfigurasi sensor belum dapat dimuat. Pembacaan dari Dashboard ditampilkan.');
     } catch (error) {
       if (signal?.aborted) return;
-      setSyncError(error?.status === 0 ? '' : 'Data sensor gagal diperbarui. Data terakhir ditampilkan jika tersedia.');
-      setLoadError('');
+      setSyncError(error?.message || 'Silakan coba lagi beberapa saat lagi.');
       console.warn('Backend sensor belum dapat dihubungi.', error);
     } finally {
       if (!signal?.aborted) setIsLoadingSensors(false);
     }
   }, []);
 
-  useAutoRefresh(fetchSensors, 15_000);
+  useAutoRefresh(fetchSensors, 15_000, true, sensorRevision);
 
   const detailStatus = detailModalOpen && selectedSensor
     ? sensorsList.find((item) => item.sensor_code === selectedSensor.sensor_code)?.status
@@ -394,6 +392,7 @@ export const SensorsPage = () => {
 
 
   const totalSensors = serverSummary?.total_sensor ?? sensorsList.length;
+  const sensorCountsUnavailable = Boolean(syncError) && !serverSummary && sensorsList.length === 0;
 
   const onlineCount = serverSummary?.online ?? sensorsList.filter((s) => s.status !== 'OFFLINE').length;
 
@@ -441,15 +440,7 @@ export const SensorsPage = () => {
           <p className="text-ui-body text-slate-500 dark:text-slate-400">Sistem Monitoring Ruang Server - RS Citra Husada</p>
         </div>
 
-        {syncError && (
-
-          <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">
-
-            {syncError}
-
-          </p>
-
-        )}
+        {syncError && <LoadError title="Data sensor gagal diperbarui" message={syncError} onRetry={() => setSensorRevision((value) => value + 1)} />}
 
 
 
@@ -466,7 +457,7 @@ export const SensorsPage = () => {
                 <div>
                   <div className="text-ui-meta font-medium uppercase tracking-wide text-[#8CA0BE] dark:text-slate-400">Total Sensor</div>
                   <div className="text-xl leading-6 font-bold text-slate-900 dark:text-white mt-0.5">
-                    {totalSensors}
+                    {sensorCountsUnavailable ? '—' : totalSensors}
                   </div>
                 </div>
               </div>
@@ -481,7 +472,7 @@ export const SensorsPage = () => {
                 <div>
                   <div className="text-ui-meta font-medium uppercase tracking-wide text-[#8CA0BE] dark:text-slate-400">Online</div>
                   <div className="text-xl leading-6 font-bold text-slate-900 lg:text-slate-500 dark:text-slate-300 mt-0.5">
-                    {onlineCount}
+                    {sensorCountsUnavailable ? '—' : onlineCount}
                   </div>
                 </div>
               </div>
@@ -496,7 +487,7 @@ export const SensorsPage = () => {
                 <div>
                   <div className="text-ui-meta font-medium uppercase tracking-wide text-[#8CA0BE] dark:text-slate-400">Offline</div>
                   <div className="text-xl leading-6 font-bold text-slate-900 dark:text-white mt-0.5">
-                    {offlineCount}
+                    {sensorCountsUnavailable ? '—' : offlineCount}
                   </div>
                 </div>
               </div>
@@ -1013,7 +1004,7 @@ export const SensorsPage = () => {
 
                         <td colSpan="7" className="block px-5 py-8 text-center text-slate-500 lg:table-cell">
 
-                          {loadError || 'Tidak ada sensor yang cocok dengan pencarian Anda.'}
+                          {!syncError && 'Tidak ada sensor yang cocok dengan pencarian Anda.'}
 
                         </td>
 
