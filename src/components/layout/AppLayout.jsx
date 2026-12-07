@@ -41,7 +41,7 @@ export const AppLayout = () => {
         />
         <main
           key={location.pathname}
-          className={`relative flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto animate-page-smooth focus:outline-none ${compactMobile ? 'max-sm:pt-2' : ''}`}
+          className={`relative flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto animate-page-smooth focus:outline-none ${compactMobile ? 'max-sm:pt-2' : ''} ${location.pathname === '/dashboard' ? 'dashboard-content' : ''}`}
         >
           <Suspense fallback={<PageLoading label="Memuat halaman" />}>
             <Outlet />

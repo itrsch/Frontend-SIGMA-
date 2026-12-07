@@ -1,4 +1,5 @@
 import { apiClient, apiDownload } from './apiClient';
+import { requestSignal } from '../utils/requestSignal';
 import { readServerExport, saveServerExport } from '../utils/serverExport';
 
 const base = '/api/secure/server-access';
@@ -17,9 +18,8 @@ function query({ search, startDate, endDate, page, limit, format }) {
 export const serverAccessService = {
   history: (filters, signal) => apiClient(`${base}/history?${query(filters)}`, { signal, cache: 'no-store' }),
   async active(signal) {
-    const timeout = AbortSignal.timeout(5_000);
     const response = await apiClient(`${base}/active?_=${Date.now()}`, {
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      signal: requestSignal(5_000, signal),
       cache: 'no-store',
     });
     if (response.success !== true || typeof response.data?.can_submit_purpose !== 'boolean') {

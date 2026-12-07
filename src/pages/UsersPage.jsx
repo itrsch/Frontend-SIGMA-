@@ -16,6 +16,7 @@ import { showSuccessToast, showErrorToast } from '../utils/toast';
 import { LoadError } from '../components/ui/LoadError';
 import { getRoleStyle, getInitials } from '../utils/roleColor';
 import { normalizePagination } from '../utils/pagination';
+import { isMobileViewport, subscribeToMobileViewport } from '../utils/mobileViewport';
 
 const ROLE_OPTIONS = [
   'Super Admin',
@@ -30,16 +31,8 @@ const userActionButtonClass = 'size-7 shrink-0 rounded-lg border flex items-cent
 const userActionIconClass = 'size-3.5 shrink-0';
 const userActionBlueClass = 'border-blue-200 dark:border-blue-900/60 bg-blue-50/40 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400 hover:bg-blue-100/60 dark:hover:bg-blue-900/40';
 
-const mobileLayoutQuery = '(width < 64rem)';
-const isMobileLayout = () => window.matchMedia(mobileLayoutQuery).matches;
-function subscribeToMobileLayout(callback) {
-  const query = window.matchMedia(mobileLayoutQuery);
-  query.addEventListener('change', callback);
-  return () => query.removeEventListener('change', callback);
-}
-
 export const UsersPage = () => {
-  const isMobile = useSyncExternalStore(subscribeToMobileLayout, isMobileLayout, () => false);
+  const isMobile = useSyncExternalStore(subscribeToMobileViewport, isMobileViewport, () => false);
   const { role, user: currentUser } = useAuth();
   const isSuperAdmin = role === 'Super Admin';
   const canManage = isSuperAdmin;

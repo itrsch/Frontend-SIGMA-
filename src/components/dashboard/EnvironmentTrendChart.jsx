@@ -3,14 +3,7 @@ import { useState, useMemo, useRef, useEffect, useSyncExternalStore } from 'reac
 import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 import { LoadError } from '../ui/LoadError';
 import { sensorService } from '../../services/sensorService';
-
-const mobileChartQuery = '(width < 64rem)';
-const subscribeToMobileChart = (callback) => {
-  const query = window.matchMedia(mobileChartQuery);
-  query.addEventListener('change', callback);
-  return () => query.removeEventListener('change', callback);
-};
-const isMobileChart = () => window.matchMedia(mobileChartQuery).matches;
+import { isMobileViewport, subscribeToMobileViewport } from '../../utils/mobileViewport';
 
 const WIB = 'Asia/Jakarta';
 const clock = new Intl.DateTimeFormat('en-GB', { timeZone: WIB, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -83,8 +76,8 @@ const SERIES_CONFIG = [
   },
 ];
 
-export const EnvironmentTrendChart = ({ onInitialLoad }) => {
-  const mobile = useSyncExternalStore(subscribeToMobileChart, isMobileChart);
+export const EnvironmentTrendChart = ({ onInitialLoad, visible }) => {
+  const mobile = useSyncExternalStore(subscribeToMobileViewport, isMobileViewport);
   const [activeTab, setActiveTab] = useState('both');
   const [range, setRange] = useState('1d');
   const [selectedTime, setSelectedTime] = useState(null);
@@ -96,7 +89,7 @@ export const EnvironmentTrendChart = ({ onInitialLoad }) => {
 
   useEffect(() => {
     const el = chartContainerRef.current;
-    if (!el) return;
+    if (!visible || !el) return;
     const update = () => {
       const next = Math.round(el.getBoundingClientRect().width);
       if (next > 0) setContainerWidth((prev) => (prev === next ? prev : next));
@@ -109,13 +102,13 @@ export const EnvironmentTrendChart = ({ onInitialLoad }) => {
     const observer = new ResizeObserver(update);
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [visible]);
   const currentTrend = trend?.range === range ? trend : null;
   const slotData = useMemo(() => buildChartSlots(currentTrend?.series), [currentTrend?.series]);
   const rangeConfig = RANGES[range];
   const title = `Grafik Tren Lingkungan ${rangeConfig.title}`;
   const startTime = slotData[0]?.time;
-  const endTime = slotData.at(-1)?.time;
+  const endTime = slotData[slotData.length - 1]?.time;
   const ticks = slotData.flatMap(({ time }, index) => {
     const label = rangeConfig.format.format(time);
     if (range === '1d' && label === '00:00') return [];
@@ -150,8 +143,8 @@ export const EnvironmentTrendChart = ({ onInitialLoad }) => {
 
   const svgWidth = containerWidth || (mobile ? 340 : 1120);
   const compact = svgWidth < 520;
-  const axisFontClass = svgWidth < 420 ? 'text-[9px]' : svgWidth < 768 ? 'text-[10px]' : 'text-[11px]';
-  const svgHeight = compact ? 190 : Math.min(340, Math.max(210, Math.round(svgWidth * 0.32)));
+  const axisFontClass = svgWidth < 420 ? 'text-[9px]' : svgWidth < 768 ? 'text-[10px]' : 'text-[0.6875rem]';
+  const svgHeight = compact ? 190 : Math.max(210, Math.min(600, Math.round(svgWidth * 0.25)));
   const pad = svgWidth < 420
     ? { top: 8, right: 10, bottom: 22, left: 24 }
     : compact
@@ -170,7 +163,7 @@ export const EnvironmentTrendChart = ({ onInitialLoad }) => {
   const readableTicks = [];
   for (const tick of ticks) {
     const x = getX(tick.time);
-    const prev = readableTicks.at(-1);
+    const prev = readableTicks[readableTicks.length - 1];
     if (!prev || x - getX(prev.time) >= minTickGap) {
       readableTicks.push(tick);
     }
@@ -211,7 +204,7 @@ export const EnvironmentTrendChart = ({ onInitialLoad }) => {
     return segments.map((pts) => {
       const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
       const areaPath = pts.length > 1
-        ? `${linePath} L ${pts.at(-1).x} ${baselineY} L ${pts[0].x} ${baselineY} Z`
+        ? `${linePath} L ${pts[pts.length - 1].x} ${baselineY} L ${pts[0].x} ${baselineY} Z`
         : '';
       return { pts, linePath, areaPath };
     });

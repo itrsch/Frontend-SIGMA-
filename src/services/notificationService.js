@@ -1,12 +1,12 @@
 import { apiClient } from './apiClient';
+import { requestSignal } from '../utils/requestSignal';
 
 const endpoint = '/api/secure/notifications';
 
 async function request(path, method, signal) {
-  const timeout = AbortSignal.timeout(10_000);
   const response = await apiClient(`${endpoint}${path}`, {
     method,
-    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    signal: requestSignal(10_000, signal),
   });
   return response.data;
 }

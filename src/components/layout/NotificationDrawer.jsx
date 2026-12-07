@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { getSensorIcon } from '../../utils/sensorIcon';
+import { isMobileViewport } from '../../utils/mobileViewport';
 
 const categories = [
   { id: 'all', label: 'Semua', total: 'total_all' },
@@ -139,7 +140,7 @@ export function NotificationDrawer({
       const top = Math.max(8, trigger.closest('header')?.getBoundingClientRect().bottom ?? anchor.bottom);
       const viewport = document.documentElement.clientWidth;
       const width = Math.min(448, viewport - 16);
-      const mobile = window.matchMedia('(width < 64rem)').matches;
+      const mobile = isMobileViewport();
       const left = Math.min(Math.max(8, anchor.left + (anchor.width - width) / 2), viewport - width - 8);
       Object.assign(dialog.style, {
         width: mobile ? 'min(18.75rem, calc(100% - 1.5rem))' : `${width}px`,

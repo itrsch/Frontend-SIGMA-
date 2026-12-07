@@ -58,7 +58,7 @@ export const SensorCard = ({
 
       <div className="my-0.5 pb-0.5 min-w-0">
         <div className="flex items-baseline gap-0.5 lg:gap-1">
-          <span className={`${valueFontSize} font-extrabold tabular-nums text-slate-900 dark:text-slate-100 tracking-tight leading-tight break-words min-w-0 lg:truncate`}>
+          <span className={`dashboard-sensor-value ${valueFontSize} font-extrabold tabular-nums text-slate-900 dark:text-slate-100 tracking-tight leading-tight break-words min-w-0 lg:truncate`}>
             {value}
           </span>
           {unit && (

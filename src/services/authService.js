@@ -1,4 +1,5 @@
 
+import { requestSignal } from '../utils/requestSignal';
 import { apiClient, BASE_URL } from './apiClient';
 import { readSession } from '../utils/authSession';
 import { storage } from '../utils/storage';
@@ -10,7 +11,7 @@ export const authService = {
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ tab_id: tabId }),
       keepalive,
-      signal: AbortSignal.timeout(10_000),
+      signal: requestSignal(10_000),
     },
   ),
   login: async (nik, password) => {
@@ -44,7 +45,7 @@ export const authService = {
       await apiClient('/api/secure/logout', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
-        signal: AbortSignal.timeout(10_000),
+        signal: requestSignal(10_000),
       }).catch((err) => {
         // Tetap keluar secara lokal meski backend tidak menjawab atau sesi sudah berakhir.
         console.warn('Pemberitahuan logout ke backend dilewati:', err.message);
@@ -68,7 +69,7 @@ export const authService = {
   testProtectedStatus: async () => {
     return await apiClient('/api/secure/dashboard/status', {
       method: 'GET',
-      signal: AbortSignal.timeout(10_000),
+      signal: requestSignal(10_000),
       // Validasi awal menyerahkan respons 401 ke AuthContext agar pesan sesi ditangani sekali.
       notifyOnUnauthorized: false,
     });

@@ -1,5 +1,42 @@
 @import "tailwindcss";
 
+/* Scale rem-based spacing and type for wide landscape displays. */
+@media (min-width: 100em) and (min-height: 50em) {
+  html {
+    font-size: 112.5%;
+  }
+}
+
+@media (min-width: 160em) and (min-height: 56em) {
+  html {
+    font-size: 137.5%;
+  }
+}
+
+@media (min-width: 213em) and (min-height: 75em) {
+  html {
+    font-size: 175%;
+  }
+}
+
+@media (min-width: 100em) and (min-height: 50em) {
+  .dashboard-content {
+    max-width: 100rem;
+  }
+
+  .dashboard-sensors h3 {
+    font-size: 0.875rem;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  .dashboard-sensor-value {
+    font-size: 1.25rem;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+}
+
 .lsv-wave {
   display: inline-flex;
   width: var(--lsv-size);

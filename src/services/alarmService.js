@@ -1,9 +1,10 @@
 
+import { requestSignal } from '../utils/requestSignal';
 import { apiClient } from './apiClient';
 
 export const alarmService = {
   getActiveCritical: async () => {
-    const response = await apiClient('/api/secure/alarm/active-critical?all=true', { signal: AbortSignal.timeout(10_000) });
+    const response = await apiClient('/api/secure/alarm/active-critical?all=true', { signal: requestSignal(10_000) });
     return (response.data || []).map((alarm) => ({
       ...alarm, alarm_level: 'Kritis', alarm_trigger_value: alarm.current_value,
     }));
@@ -16,7 +17,7 @@ export const alarmService = {
     const queryString = query.toString() ? `?${query.toString()}` : '';
     const data = await apiClient(`/api/secure/alarm/list${queryString}`, {
       method: 'GET',
-      signal: AbortSignal.timeout(10_000),
+      signal: requestSignal(10_000),
     });
 
     if (Array.isArray(data?.data)) return data.data;

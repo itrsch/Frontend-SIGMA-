@@ -156,7 +156,7 @@ export const Dashboard = () => {
           </div>
           {sensorError && <LoadError title="Pembacaan sensor gagal diperbarui" message={sensorError} onRetry={() => setSensorRevision((value) => value + 1)} />}
           {!sensorError && sensorsList.length === 0 && <p className="text-xs text-slate-500 dark:text-slate-400">Belum ada sensor terdaftar.</p>}
-          <div className="grid grid-cols-3 xl:grid-cols-6 gap-1 sm:gap-3">
+          <div className="dashboard-sensors grid grid-cols-3 xl:grid-cols-6 gap-1 sm:gap-3">
             {sensorsList.map((item) => {
               const isBoolean = item.unit === 'Boolean' || item.unit === 'boolean' || item.unit === '';
               const valNum = Number(item.current_value);
@@ -193,7 +193,7 @@ export const Dashboard = () => {
           </div>
         </div>
 
-        <EnvironmentTrendChart onInitialLoad={setIsLoadingTrend} />
+        <EnvironmentTrendChart onInitialLoad={setIsLoadingTrend} visible={!loading} />
         {showTickets && (
           <AlarmLogTable
             key={`${role}:${user?.id ?? user?.nik ?? ''}`}

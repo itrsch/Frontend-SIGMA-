@@ -20,6 +20,7 @@ export default defineConfig(({ mode }) => ({
     drop: mode === 'production' ? ['console', 'debugger'] : [],
   },
   build: {
+    target: ['chrome87', 'edge88', 'firefox78', 'safari14'],
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
       output: {
