@@ -269,7 +269,7 @@ const UserFormDialogContent = ({
       newErrors.name = 'Nama lengkap minimal 3 karakter.';
     }
 
-    if (!isEdit) {
+    if (!isEdit || formData.nik.trim() !== (user.nik || '').trim()) {
       if (!formData.nik.trim()) {
         newErrors.nik = 'NIK wajib diisi.';
       } else if (formData.nik.trim().length < 4) {
@@ -369,7 +369,7 @@ const UserFormDialogContent = ({
         if (selectedSignatureFile) {
           setIsUploadingSignature(true);
           try {
-            await userService.uploadSignature(user.id || user.nik, selectedSignatureFile);
+            await userService.uploadSignature(user.id || payload.nik, selectedSignatureFile);
           } catch (sigErr) {
             console.error('Gagal mengunggah berkas tanda tangan:', sigErr);
             showErrorToast('Data profil diperbarui, namun gagal mengunggah tanda tangan: ' + (sigErr.message || ''), 'Peringatan Tanda Tangan');
@@ -491,14 +491,14 @@ const UserFormDialogContent = ({
                 </div>
 
                 <div>
-                  <FormLabel label="NIK" required={!isEdit} />
+                  <FormLabel label="NIK" required />
                   <CleanInput
                     id="nik"
                     name="nik"
                     placeholder="Masukkan NIK"
                     value={formData.nik}
                     onChange={handleChange}
-                    disabled={isEdit || isSubmitting}
+                    disabled={isSubmitting}
                     error={Boolean(errors.nik)}
                     icon={
                       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
