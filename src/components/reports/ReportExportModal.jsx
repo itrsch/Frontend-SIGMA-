@@ -26,8 +26,8 @@ export function ReportExportModal({ initialRange, sensorIds, onClose }) {
       afterDate={<fieldset className="grid min-w-0 grid-cols-1 gap-3 min-[360px]:grid-cols-2">
         <legend className="mb-2 text-sm font-semibold max-lg:text-ui-subtitle">Format File <span className="text-red-500">*</span></legend>
         {[
-          { value: 'xlsx', label: 'Excel', description: 'Format Microsoft Excel dengan tabel dan grafik.' },
-          { value: 'png', label: 'PNG', description: 'Format gambar statis yang menampilkan data secara visual.' },
+          { value: 'xlsx', label: 'Excel (.xlsx)', description: 'Format spreadsheet untuk mengolah dan menyimpan data dalam bentuk tabel.' },
+          { value: 'png', label: 'PNG (.png)', description: 'Format gambar untuk menyimpan visualisasi data dalam bentuk gambar.' },
         ].map(({ value, label, description }) => (
           <label key={value} className="relative min-w-0 cursor-pointer rounded-2xl border border-slate-200 p-3.5 transition-colors has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50/50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-500 dark:border-slate-700 dark:has-[:checked]:bg-blue-950/40">
             <input
@@ -39,17 +39,14 @@ export function ReportExportModal({ initialRange, sensorIds, onClose }) {
               className="absolute right-3.5 top-3.5 size-4 accent-blue-600"
             />
             {value === 'xlsx' ? (
-              <svg aria-hidden="true" className="mb-2 size-9" viewBox="0 0 36 36">
-                <path fill="#fff" stroke="#00875a" strokeWidth="2" d="M15 5h18v26H15z" />
-                <path fill="none" stroke="#00875a" strokeWidth="1.5" d="M23 9h7m-7 4h7m-7 4h7m-7 4h7m-7 4h7m-4-16v16" />
-                <path fill="#00875a" d="m2 4 20-3v34L2 32z" />
-                <path fill="none" stroke="#fff" strokeWidth="2.3" d="m8 12 8 12m0-12-8 12" />
+              <svg aria-hidden="true" className="mb-2 size-9 rounded-lg bg-green-100 p-2 text-green-700 dark:bg-green-950 dark:text-green-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <path d="M3 10h18M10 3v18" />
               </svg>
             ) : (
-              <svg aria-hidden="true" className="mb-2 size-9" viewBox="0 0 36 36">
-                <path fill="#f43f5e" d="M8 2h13l9 9v20a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3Z" />
-                <path fill="#fff" d="M20 4v8h8z" />
-                <text x="17.5" y="27" fill="#fff" textAnchor="middle" fontSize="8.5" fontWeight="700">PNG</text>
+              <svg aria-hidden="true" className="mb-2 size-9 rounded-lg bg-red-100 p-2 text-black dark:bg-red-950 dark:text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="9" cy="6" r="2.5" />
+                <path d="m3.5 17 3.7-5a1.5 1.5 0 0 1 2.4 0l2.1 2.7 3.5-4a1.5 1.5 0 0 1 2.4.2l3.2 6a2 2 0 0 1-1.8 3H5.1a2 2 0 0 1-1.6-2.9Z" />
               </svg>
             )}
             <span className="block text-sm font-bold max-lg:text-ui-subtitle">{label}</span>
