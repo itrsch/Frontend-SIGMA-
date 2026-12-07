@@ -50,7 +50,6 @@ export const MENU_PERMISSIONS = {
   ],
   auditLog: [
     ROLES.SUPER_ADMIN_IT,
-    ROLES.IT_SUPPORT,
   ],
   restore: [
     ROLES.SUPER_ADMIN_IT,
