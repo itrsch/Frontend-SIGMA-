@@ -1,5 +1,5 @@
 import Wave from './components/ui/Wave';
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import { MENU_PERMISSIONS } from './constants/permissions';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'sonner';
@@ -7,21 +7,21 @@ import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
-
-const AppLayout = lazy(() => import('./components/layout/AppLayout').then((m) => ({ default: m.AppLayout })));
+import { AppLayout } from './components/layout/AppLayout';
+import { lazyWithRetry } from './utils/lazyWithRetry';
 
 // Muat modul rute saat dibutuhkan untuk mengurangi ukuran bundel awal.
-const LandingPage = lazy(() => import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })));
-const Login = lazy(() => import('./pages/Login').then((m) => ({ default: m.Login })));
-const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })));
-const SensorsPage = lazy(() => import('./pages/SensorsPage').then((m) => ({ default: m.SensorsPage })));
-const UsersPage = lazy(() => import('./pages/UsersPage').then((m) => ({ default: m.UsersPage })));
-const ReportsPage = lazy(() => import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })));
-const HelpdeskPage = lazy(() => import('./pages/HelpdeskPage').then((m) => ({ default: m.HelpdeskPage })));
-const AuditLogPage = lazy(() => import('./pages/AuditLogPage').then((m) => ({ default: m.AuditLogPage })));
-const RestorePage = lazy(() => import('./pages/RestorePage').then((m) => ({ default: m.RestorePage })));
-const ServerAccessPage = lazy(() => import('./pages/ServerAccessPage').then((m) => ({ default: m.ServerAccessPage })));
-const Unauthorized = lazy(() => import('./pages/Unauthorized').then((m) => ({ default: m.Unauthorized })));
+const LandingPage = lazyWithRetry(() => import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })), 'LandingPage');
+const Login = lazyWithRetry(() => import('./pages/Login').then((m) => ({ default: m.Login })), 'Login');
+const Dashboard = lazyWithRetry(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })), 'Dashboard');
+const SensorsPage = lazyWithRetry(() => import('./pages/SensorsPage').then((m) => ({ default: m.SensorsPage })), 'SensorsPage');
+const UsersPage = lazyWithRetry(() => import('./pages/UsersPage').then((m) => ({ default: m.UsersPage })), 'UsersPage');
+const ReportsPage = lazyWithRetry(() => import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })), 'ReportsPage');
+const HelpdeskPage = lazyWithRetry(() => import('./pages/HelpdeskPage').then((m) => ({ default: m.HelpdeskPage })), 'HelpdeskPage');
+const AuditLogPage = lazyWithRetry(() => import('./pages/AuditLogPage').then((m) => ({ default: m.AuditLogPage })), 'AuditLogPage');
+const RestorePage = lazyWithRetry(() => import('./pages/RestorePage').then((m) => ({ default: m.RestorePage })), 'RestorePage');
+const ServerAccessPage = lazyWithRetry(() => import('./pages/ServerAccessPage').then((m) => ({ default: m.ServerAccessPage })), 'ServerAccessPage');
+const Unauthorized = lazyWithRetry(() => import('./pages/Unauthorized').then((m) => ({ default: m.Unauthorized })), 'Unauthorized');
 
 const PageFallback = () => (
   <div className="min-h-screen w-full flex items-center justify-center bg-slate-50 dark:bg-slate-950 transition-colors">

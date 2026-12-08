@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { helpdeskService } from '../../services/helpdeskService';
 import { CustomSelect } from '../ui/CustomSelect';
 import { showSuccessToast, showErrorToast } from '../../utils/toast';
+import { formatAnalogSensorValue } from '../../utils/sensorIdentity';
 
 const formatSensorConditionValue = (val, sensorName = '', unit = '') => {
   if (val === null || val === undefined) return '-';
@@ -35,7 +36,9 @@ const formatSensorConditionValue = (val, sensorName = '', unit = '') => {
       : 'Tidak Terdeteksi';
   }
 
-  return `${val} ${unit || ''}`.trim();
+  const formatted = formatAnalogSensorValue(val, '');
+  if (!formatted) return '-';
+  return `${formatted} ${unit || ''}`.trim();
 };
 
 export const TicketDetailModal = ({

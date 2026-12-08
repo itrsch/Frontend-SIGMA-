@@ -4,6 +4,7 @@ import { useAutoRefresh } from '../../hooks/useAutoRefresh';
 import { LoadError } from '../ui/LoadError';
 import { sensorService } from '../../services/sensorService';
 import { isMobileViewport, subscribeToMobileViewport } from '../../utils/mobileViewport';
+import { formatAnalogSensorValue } from '../../utils/sensorIdentity';
 
 const WIB = 'Asia/Jakarta';
 const clock = new Intl.DateTimeFormat('en-GB', { timeZone: WIB, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -429,7 +430,7 @@ export const EnvironmentTrendChart = ({ onInitialLoad, visible }) => {
                 <span className="h-1.5 w-1.5 shrink-0 rounded-full lg:h-2 lg:w-2" style={{ backgroundColor: color }} />
                 <span className="text-slate-300">{label}</span>
                 <span className="font-semibold tabular-nums">
-                  {Number.isFinite(selectedSlot[key]) ? `${selectedSlot[key]} ${unit}` : '—'}
+                  {Number.isFinite(selectedSlot[key]) ? `${formatAnalogSensorValue(selectedSlot[key])} ${unit}` : '—'}
                 </span>
               </span>
             ))}

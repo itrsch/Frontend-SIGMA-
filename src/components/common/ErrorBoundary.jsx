@@ -1,4 +1,5 @@
 import React from 'react';
+import { clearAllChunkReloadMarks, isChunkLoadError } from '../../utils/lazyWithRetry';
 
 /* Tampilkan pesan cadangan ketika komponen gagal dirender. */
 export class ErrorBoundary extends React.Component {
@@ -16,12 +17,14 @@ export class ErrorBoundary extends React.Component {
   }
 
   handleReload = () => {
+    clearAllChunkReloadMarks();
     this.setState({ hasError: false, error: null });
     window.location.reload();
   };
 
   render() {
     if (this.state.hasError) {
+      const chunkError = isChunkLoadError(this.state.error);
       return (
         <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-6 text-slate-900 dark:text-slate-100 font-sans">
           <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6  text-center space-y-4">
@@ -31,9 +34,13 @@ export class ErrorBoundary extends React.Component {
               </svg>
             </div>
             <div>
-              <h2 className="text-lg font-bold">Terjadi Kendala Tampilan</h2>
+              <h2 className="text-lg font-bold">
+                {chunkError ? 'Pembaruan Tampilan Diperlukan' : 'Terjadi Kendala Tampilan'}
+              </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Sistem mengalami kesalahan sementara saat merender tampilan. Silakan muat ulang halaman.
+                {chunkError
+                  ? 'Modul halaman gagal dimuat karena pembaruan aplikasi atau gangguan koneksi sementara. Silakan muat ulang halaman.'
+                  : 'Sistem mengalami kesalahan sementara saat merender tampilan. Silakan muat ulang halaman.'}
               </p>
             </div>
             {this.state.error?.message && (

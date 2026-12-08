@@ -7,7 +7,7 @@ import { SensorCard } from '../components/ui/SensorCard';
 import { EnvironmentTrendChart } from '../components/dashboard/EnvironmentTrendChart';
 import { AlarmLogTable } from '../components/dashboard/AlarmLogTable';
 import { sensorService } from '../services/sensorService';
-import { normalizeSensorReading } from '../utils/sensorIdentity';
+import { formatAnalogSensorValue, normalizeSensorReading } from '../utils/sensorIdentity';
 import { PageLoading } from '../components/ui/LoadingSpinner';
 import { useAuth } from '../hooks/useAuth';
 import { hasFeaturePermission, hasMenuPermission } from '../constants/permissions';
@@ -162,8 +162,8 @@ export const Dashboard = () => {
               const valNum = Number(item.current_value);
               const nameLower = (item.sensor_name || '').toLowerCase();
 
-              let displayValue = String(item.current_value);
-              let displayUnit = item.unit || '';
+              let displayValue;
+              let displayUnit;
 
               // Sembunyikan pembacaan ketika sensor tidak dapat menyediakan nilai yang berlaku.
               if (item.status === 'OFFLINE' || item.status === 'MAINTENANCE' || item.current_value == null || item.current_value === '') {
@@ -176,6 +176,9 @@ export const Dashboard = () => {
                 } else {
                   displayValue = valNum === 1 ? 'Terdeteksi' : 'Tidak Terdeteksi';
                 }
+              } else {
+                displayValue = formatAnalogSensorValue(item.current_value);
+                displayUnit = displayValue === '—' ? '' : (item.unit || '');
               }
 
               return (

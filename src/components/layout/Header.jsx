@@ -93,11 +93,12 @@ export const Header = ({ onToggleMobileSidebar, compactMobile, mobileSidebarOpen
   }, []);
 
   const pendingAlarmId = pendingCriticalAlarm?.id;
+  const pendingAlarmAssigned = Boolean(pendingCriticalAlarm?.is_ticket_assigned);
   useEffect(() => {
     const syncDismissed = () => {
       const ids = readAlarmIds(dismissKey, localStorage);
       setDismissedAlarmIds(ids);
-      if (!canAssignPIC && pendingAlarmId && ids.includes(String(pendingAlarmId))) {
+      if ((!canAssignPIC || pendingAlarmAssigned) && pendingAlarmId && ids.includes(String(pendingAlarmId))) {
         handleDismissSiren();
       }
       setEmergencyAlarm((alarm) => alarm && ids.includes(String(alarm.id)) ? null : alarm);
@@ -107,14 +108,14 @@ export const Header = ({ onToggleMobileSidebar, compactMobile, mobileSidebarOpen
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
-  }, [canAssignPIC, dismissKey, handleDismissSiren, pendingAlarmId]);
+  }, [canAssignPIC, dismissKey, handleDismissSiren, pendingAlarmAssigned, pendingAlarmId]);
 
   const handleCloseEmergencyModal = useCallback(() => {
     if (emergencyAlarm?.id) {
       const id = String(emergencyAlarm.id);
       rememberAlarmId(dismissKey, id, localStorage);
       setDismissedAlarmIds((ids) => [...new Set([...ids, id])]);
-      if (!canAssignPIC && String(pendingAlarmId) === id) handleDismissSiren();
+      if ((!canAssignPIC || emergencyAlarm.is_ticket_assigned) && String(pendingAlarmId) === id) handleDismissSiren();
     }
     setEmergencyAlarm(null);
   }, [canAssignPIC, emergencyAlarm, dismissKey, handleDismissSiren, pendingAlarmId]);
@@ -166,7 +167,8 @@ export const Header = ({ onToggleMobileSidebar, compactMobile, mobileSidebarOpen
         const alarms = activeAlarms.filter(({ id }) => !isAlarmAcknowledged(id));
         const dismissed = new Set([...dismissedAlarmIds, ...readAlarmIds(dismissKey, localStorage)]);
         const alarmToShow = alarms.find(({ id }) => !dismissed.has(String(id)));
-        const critical = alarmToShow || (canAssignPIC ? alarms[0] : null);
+        const unassignedAlarm = alarms.find((alarm) => !alarm.is_ticket_assigned);
+        const critical = alarmToShow || (canAssignPIC ? unassignedAlarm : null);
         setPendingCriticalAlarm(critical || alarms[0] || null);
         const assignment = new URLSearchParams(location.search);
         const assigning = location.pathname === '/helpdesk' && (assignment.has('ticket_id') || assignment.has('alarm_id'));

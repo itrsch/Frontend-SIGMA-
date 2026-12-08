@@ -4,7 +4,7 @@ import Wave from '../ui/Wave';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { formatDateTimePartsWIB, formatDateTimeWIB } from '../../utils/dateTimeWIB';
-import { resolveSensorCode } from '../../utils/sensorIdentity';
+import { formatAnalogSensorValue, resolveSensorCode } from '../../utils/sensorIdentity';
 import { sensorService } from '../../services/sensorService';
 import { CustomDatePicker } from '../ui/CustomDatePicker';
 import { Badge } from '../ui/Badge';
@@ -38,7 +38,9 @@ const formatSensorValue = (val, sensorItem) => {
       : 'Tidak Terdeteksi';
   }
 
-  return `${val} ${sensorItem?.unit || ''}`.trim();
+  const formatted = formatAnalogSensorValue(val, '');
+  if (!formatted) return '—';
+  return `${formatted} ${sensorItem?.unit || ''}`.trim();
 };
 
 const getSensorIconLarge = (name = '', code = '') => {

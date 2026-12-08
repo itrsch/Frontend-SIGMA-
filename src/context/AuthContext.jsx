@@ -1,7 +1,7 @@
 import { stopIndustrialAlarmSiren, stopTabTitleFlashing } from '../services/alarmNotificationHelper';
-/* eslint-disable react-refresh/only-export-components */
 
-import { createContext, useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { AuthContext } from './authContextInstance';
 import { authService } from '../services/authService';
 import { setUnauthorizedCallback } from '../services/apiClient';
 import { storage } from '../utils/storage';
@@ -10,8 +10,6 @@ import { readSession } from '../utils/authSession';
 import { startSessionLifecycle } from '../utils/sessionLifecycle';
 import { notifyUnauthorized, sessionEndMessage } from '../utils/unauthorizedSession';
 import { ROLES, hasMenuPermission } from '../constants/permissions';
-
-export const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(null);

@@ -1,5 +1,6 @@
 
 import { createAlarmSiren } from '../utils/alarmSiren';
+import { formatAnalogSensorValue } from '../utils/sensorIdentity';
 import { generateUUID } from '../utils/uuid';
 import sirenAudioUrl from '../assets/sounds/alarm-siren.mp3';
 
@@ -92,11 +93,18 @@ export function acknowledgeAlarmSiren(id) {
   alarmChannel?.postMessage({ type: 'ALARM_ACKNOWLEDGED', id: String(id) });
 }
 
-// Aksi tiket hanya menghentikan sirene untuk alarm yang terkait.
+// Aksi tiket menghentikan sirene untuk seluruh alarm yang terkait dengan tiket tersebut.
 export function acknowledgeAssignedTicket(ticketId, alarmId) {
-  const knownId = alarmId && alarmId !== '00000000-0000-0000-0000-000000000000'
-    ? String(alarmId) : ticketAlarms.get(String(ticketId));
-  if (knownId) acknowledgeAlarmSiren(knownId);
+  const idsToAck = new Set();
+  const mapped = ticketId ? ticketAlarms.get(String(ticketId)) : null;
+  if (mapped) {
+    mapped.forEach((id) => idsToAck.add(id));
+  }
+  if (alarmId && alarmId !== '00000000-0000-0000-0000-000000000000') {
+    idsToAck.add(String(alarmId));
+  }
+  idsToAck.forEach((id) => acknowledgeAlarmSiren(id));
+  if (ticketId) ticketAlarms.delete(String(ticketId));
   window.dispatchEvent(new CustomEvent(TICKET_HANDLED_EVENT, { detail: { ticketId: String(ticketId) } }));
 }
 
@@ -129,8 +137,16 @@ export function showDesktopAlarmNotification({ title, message, sensorName, value
 
   try {
     const notifTitle = sensorName || title || 'Sensor Ruang Server';
+    const unitLower = String(unit || '').trim().toLowerCase();
+    const nameLower = String(sensorName || title || '').toLowerCase();
+    const isAnalog =
+      unitLower === '°c' ||
+      unitLower === 'c' ||
+      unitLower === '%' ||
+      (unitLower !== 'boolean' && (nameLower.includes('suhu') || nameLower.includes('kelembap') || nameLower.includes('kelembab')));
+    const displayValue = isAnalog ? formatAnalogSensorValue(value, String(value)) : value;
     const details = message || (value != null
-      ? `Nilai sensor mencapai ${value}${unit ? ` ${unit}` : ''}.`
+      ? `Nilai sensor mencapai ${displayValue}${unit ? ` ${unit}` : ''}.`
       : 'Ambang batas kritis terlampaui.');
     const bodyText = [
       'Status: Kritis',
@@ -159,7 +175,12 @@ export function showDesktopAlarmNotification({ title, message, sensorName, value
 }
 
 export function playIndustrialAlarmSiren(alarmId, ticketId) {
-  if (alarmId && ticketId) ticketAlarms.set(String(ticketId), String(alarmId));
+  if (alarmId && ticketId) {
+    const key = String(ticketId);
+    const existing = ticketAlarms.get(key) || new Set();
+    existing.add(String(alarmId));
+    ticketAlarms.set(key, existing);
+  }
   siren.setAlarm(alarmId);
 }
 

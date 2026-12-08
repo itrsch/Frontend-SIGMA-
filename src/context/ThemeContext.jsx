@@ -1,8 +1,5 @@
-/* eslint-disable react-refresh/only-export-components */
-
-import { createContext, useState, useEffect } from 'react';
-
-export const ThemeContext = createContext(null);
+import { useState, useEffect } from 'react';
+import { ThemeContext } from './themeContextInstance';
 
 const THEME_KEY = 'sigma_theme';
 

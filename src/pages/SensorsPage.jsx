@@ -23,7 +23,7 @@ import { sensorService } from '../services/sensorService';
 import { showSuccessToast, showErrorToast } from '../utils/toast';
 
 import { mapManagedSensors } from '../utils/sensorData';
-import { normalizeSensorReading } from '../utils/sensorIdentity';
+import { formatAnalogSensorValue, normalizeSensorReading } from '../utils/sensorIdentity';
 import { normalizeSeverity } from '../utils/alarmState';
 
 import { CustomSelect } from '../components/ui/CustomSelect';
@@ -715,7 +715,13 @@ export const SensorsPage = () => {
 
                           } else if (item.current_value != null) {
 
-                            kondisiText = `${item.current_value} ${item.unit || (nameLower.includes('suhu') ? '°C' : '%')}`;
+                            const formattedVal = formatAnalogSensorValue(item.current_value, '');
+
+                            kondisiText = formattedVal
+
+                              ? `${formattedVal} ${item.unit || (nameLower.includes('suhu') ? '°C' : '%')}`
+
+                              : '—';
 
                             if (nameLower.includes('suhu')) {
 

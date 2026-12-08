@@ -4,7 +4,7 @@ import { formatDateTimeWIB } from '../../utils/dateTimeWIB';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { alarmHelpdeskPath } from '../../utils/alarmNavigation';
-import { resolveSensorCode } from '../../utils/sensorIdentity';
+import { formatAnalogSensorValue, resolveSensorCode } from '../../utils/sensorIdentity';
 
 const formatWIBDateTime = (value) => formatDateTimeWIB(value, 'short');
 
@@ -35,7 +35,8 @@ export const CriticalAlarmModal = ({
       formattedValue = Number(rawValue) >= 1 || ['true', 'terdeteksi'].includes(String(rawValue).toLowerCase())
         ? 'Terdeteksi' : 'Tidak Terdeteksi';
     } else {
-      formattedValue = `${rawValue} ${unit}`.trim();
+      const formattedNum = formatAnalogSensorValue(rawValue, '');
+      formattedValue = formattedNum ? `${formattedNum} ${unit}`.trim() : '—';
     }
   }
 

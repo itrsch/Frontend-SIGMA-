@@ -38,3 +38,10 @@ export function normalizeSensorReading(sensor, fallback = {}) {
     status: sensor.status?.trim().toUpperCase() || fallback.status || 'OFFLINE',
   };
 }
+
+export function formatAnalogSensorValue(value, emptyFallback = '—') {
+  if (value === null || value === undefined || value === '' || !Number.isFinite(Number(value))) {
+    return emptyFallback;
+  }
+  return Number(value).toFixed(2);
+}
