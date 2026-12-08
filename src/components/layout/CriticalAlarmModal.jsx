@@ -4,7 +4,12 @@ import { formatDateTimeWIB } from '../../utils/dateTimeWIB';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { alarmHelpdeskPath } from '../../utils/alarmNavigation';
-import { formatAnalogSensorValue, resolveSensorCode } from '../../utils/sensorIdentity';
+import {
+  formatAnalogSensorValue,
+  formatBooleanSensorValue,
+  isBooleanSensor,
+  resolveSensorCode,
+} from '../../utils/sensorIdentity';
 
 const formatWIBDateTime = (value) => formatDateTimeWIB(value, 'short');
 
@@ -23,17 +28,16 @@ export const CriticalAlarmModal = ({
 
   const isSuperAdminOrIT = currentUserRole === 'Super Admin' || currentUserRole === 'IT Support';
 
-  const sensorName = alarm.sensor?.sensor_name || alarm.sensor_name || 'Suhu Ruang Server';
+  const sensorName = alarm.sensor?.sensor_name || alarm.sensor_name || 'Sensor Ruang Server';
   const sensorCode = resolveSensorCode(sensorName, alarm.sensor?.sensor_code || alarm.sensor_code, '-');
   const rawValue = alarm.alarm_trigger_value ?? alarm.sensor_telemetry?.sensor_value ?? alarm.value ?? alarm.current_value;
   const unit = alarm.sensor?.unit || alarm.unit || (sensorName.toLowerCase().includes('suhu') ? '°C' : sensorName.toLowerCase().includes('kelembap') ? '%' : '');
   const alarmLevel = alarm.alarm_level || alarm.severity || 'Kritis';
-  
-  let formattedValue = '30 °C';
+
+  let formattedValue = '—';
   if (rawValue !== undefined && rawValue !== null) {
-    if (unit.toLowerCase() === 'boolean' || unit === '' || typeof rawValue === 'boolean') {
-      formattedValue = Number(rawValue) >= 1 || ['true', 'terdeteksi'].includes(String(rawValue).toLowerCase())
-        ? 'Terdeteksi' : 'Tidak Terdeteksi';
+    if (typeof rawValue === 'boolean' || isBooleanSensor(sensorName, unit)) {
+      formattedValue = formatBooleanSensorValue(rawValue, sensorName);
     } else {
       const formattedNum = formatAnalogSensorValue(rawValue, '');
       formattedValue = formattedNum ? `${formattedNum} ${unit}`.trim() : '—';

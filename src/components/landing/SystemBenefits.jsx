@@ -42,9 +42,6 @@ export const SystemBenefits = () => {
               </div>
 
               <div className="flex flex-col gap-2 self-start pt-3 border-t border-slate-100 dark:border-slate-800">
-                <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 leading-5">
-                  {item.highlightsHeader || 'Informasi yang tersedia:'}
-                </p>
                 <ul className="flex flex-col gap-1">
                   {item.highlights.map((highlight, idx) => (
                     <li key={idx} className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">

@@ -40,12 +40,6 @@ export const HowItWorks = () => {
                   {item.description}
                 </p>
               </div>
-
-              <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 w-full text-center">
-                <span className="text-[10px] font-mono font-bold text-slate-400 dark:text-slate-500">
-                  Langkah {item.step} dari 5
-                </span>
-              </div>
             </div>
           ))}
         </div>

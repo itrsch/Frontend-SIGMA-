@@ -1,10 +1,8 @@
-
+﻿
 export const MONITORING_PARAMETERS = [
   {
     id: 'suhu',
     name: 'Suhu',
-    tag: 'SUHU',
-    actionText: 'Pantau Suhu',
     description: 'Memantau temperatur ruang server secara terus-menerus untuk mengetahui apakah kondisi suhu tetap dalam batas yang ditentukan.',
     icon: (
       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -27,8 +25,6 @@ export const MONITORING_PARAMETERS = [
   {
     id: 'kelembapan',
     name: 'Kelembapan',
-    tag: 'KELEMBAPAN',
-    actionText: 'Pantau Kelembapan',
     description: 'Memantau tingkat kelembapan udara di ruang server untuk membantu menjaga kondisi lingkungan tetap sesuai.',
     icon: (
       <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
@@ -43,8 +39,6 @@ export const MONITORING_PARAMETERS = [
   {
     id: 'asap',
     name: 'Asap',
-    tag: 'DETEKSI ASAP',
-    actionText: 'Deteksi Asap',
     description: 'Mendeteksi adanya asap di ruang server sebagai tanda awal yang perlu segera diperhatikan.',
     icon: (
       <svg className="w-6 h-6" viewBox="0 -960 960 960" fill="currentColor">
@@ -55,8 +49,6 @@ export const MONITORING_PARAMETERS = [
   {
     id: 'pintu',
     name: 'Pintu',
-    tag: 'STATUS PINTU',
-    actionText: 'Pantau Pintu',
     description: 'Memantau apakah pintu ruang server dalam kondisi terbuka atau tertutup, termasuk durasi pintu terbuka.',
     icon: (
       <svg className="w-6 h-6" viewBox="0 -960 960 960" fill="currentColor">
@@ -67,8 +59,6 @@ export const MONITORING_PARAMETERS = [
   {
     id: 'gerakan',
     name: 'Gerakan',
-    tag: 'DETEKSI GERAKAN',
-    actionText: 'Deteksi Gerakan',
     description: 'Mendeteksi adanya aktivitas atau pergerakan di area ruang server sebagai bagian dari pemantauan keamanan ruang.',
     icon: (
       <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
@@ -79,8 +69,6 @@ export const MONITORING_PARAMETERS = [
   {
     id: 'getaran',
     name: 'Getaran',
-    tag: 'DETEKSI GETARAN',
-    actionText: 'Deteksi Getaran',
     description: 'Memantau adanya getaran fisik yang tidak biasa pada area atau rak server.',
     icon: (
       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -96,8 +84,6 @@ export const MONITORING_PARAMETERS = [
   {
     id: 'kebocoran',
     name: 'Kebocoran',
-    tag: 'DETEKSI KEBOCORAN',
-    actionText: 'Deteksi Kebocoran',
     description: 'Mendeteksi adanya air di area ruang server untuk membantu mengetahui potensi kebocoran lebih awal.',
     icon: (
       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -133,7 +119,6 @@ export const SYSTEM_BENEFITS = [
         />
       </svg>
     ),
-    highlightsHeader: 'Informasi yang tersedia:',
     highlights: [
       'Kondisi sensor secara real-time',
       'Status setiap parameter',
@@ -155,7 +140,6 @@ export const SYSTEM_BENEFITS = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M17 12.5v1m0 5v1m-3.5-3.5h1m5 0h1m-4.6-2.5l.7.7m4.2 4.2l.7.7m-5.6 0l.7-.7m4.2-4.2l.7-.7" />
       </svg>
     ),
-    highlightsHeader: 'Informasi yang tersedia:',
     highlights: [
       'Status sensor',
       'Kondisi Normal, Warning, atau Critical',
@@ -172,7 +156,6 @@ export const SYSTEM_BENEFITS = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
       </svg>
     ),
-    highlightsHeader: 'Informasi yang tersedia:',
     highlights: [
       'Informasi kondisi yang memicu alarm',
       'Konfirmasi bahwa alarm sudah ditangani',
@@ -201,7 +184,6 @@ export const SYSTEM_BENEFITS = [
         <path strokeLinecap="round" strokeWidth="2.2" d="M8 18v-5M12 18v-8M16 18v-3" />
       </svg>
     ),
-    highlightsHeader: 'Informasi yang tersedia:',
     highlights: [
       'Riwayat perubahan kondisi sensor',
       'Riwayat alarm dan kejadian',
@@ -216,7 +198,6 @@ export const HOW_IT_WORKS_STEPS = [
     step: 1,
     title: 'Sensor Mengukur Kondisi',
     badge: 'TAHAP 01',
-    stepLabel: 'Langkah 1 dari 5',
     description: 'Sensor memantau suhu, kelembapan, asap, pintu, gerakan, getaran, dan kebocoran air di ruang server.',
     icon: (
       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -233,7 +214,6 @@ export const HOW_IT_WORKS_STEPS = [
     step: 2,
     title: 'Data Dikirim ke Sistem',
     badge: 'TAHAP 02',
-    stepLabel: 'Langkah 2 dari 5',
     description: 'Data dari sensor dikirim ke sistem secara berkala agar kondisi ruang server dapat dipantau.',
     icon: (
       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -245,7 +225,6 @@ export const HOW_IT_WORKS_STEPS = [
     step: 3,
     title: 'Sistem Memeriksa Data',
     badge: 'TAHAP 03',
-    stepLabel: 'Langkah 3 dari 5',
     description: 'Sistem memeriksa data yang diterima dan membandingkannya dengan batas yang telah ditentukan.',
     icon: (
       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -257,7 +236,6 @@ export const HOW_IT_WORKS_STEPS = [
     step: 4,
     title: 'Status dan Peringatan',
     badge: 'TAHAP 04',
-    stepLabel: 'Langkah 4 dari 5',
     description: 'Jika ditemukan kondisi yang tidak normal, sistem memperbarui status dan memberikan peringatan.',
     icon: (
       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -269,7 +247,6 @@ export const HOW_IT_WORKS_STEPS = [
     step: 5,
     title: 'Petugas Melakukan Tindakan',
     badge: 'TAHAP 05',
-    stepLabel: 'Langkah 5 dari 5',
     description: 'Petugas dapat melihat informasi tersebut dan melakukan tindakan sesuai dengan kondisi yang terjadi.',
     icon: (
       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">

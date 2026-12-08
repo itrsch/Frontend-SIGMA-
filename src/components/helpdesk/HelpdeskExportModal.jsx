@@ -10,7 +10,7 @@ export function HelpdeskExportModal({ initialSensor, sensorOptions, status, sear
     <DateRangeExportModal
       title="Export Helpdesk"
       subtitle="Pilih sensor dan rentang waktu data yang ingin diekspor."
-      note="Data diekspor menggunakan format pdf yang akan mengikuti sensor dan rentang waktu yang dipilih."
+      note="Data diekspor dalam format PDF sesuai sensor dan rentang waktu yang dipilih."
       canSubmit={exportSensors === null || exportSensors.length > 0}
       onClose={onClose}
       onExport={({ startDate, endDate }) => exportHelpdeskPDF({

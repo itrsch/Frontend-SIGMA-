@@ -116,12 +116,6 @@ export function ServerAccessPurposeForm() {
           ? (canEdit ? 'Anda masih bisa mengisi tujuan kunjungan satu kali. Lakukan fingerprint saat keluar.' : 'Tujuan tersimpan. Lakukan fingerprint saat keluar.')
           : 'Pilih dan kirim tujuan kunjungan, lalu lakukan fingerprint masuk dalam 30 menit.'}
     </p>
-    {inside && !accessError && (
-      <p className="rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-ui-body lg:px-4 lg:py-3 lg:text-sm text-violet-900 dark:border-violet-900 dark:bg-violet-950/40 dark:text-violet-200">
-        Sensor getaran dan gerakan otomatis masuk mode Maintenance selama ada sesi akses aktif.
-        Sistem menutup setiap sesi secara otomatis setelah 4 jam sejak waktu masuk.
-      </p>
-    )}
     {(accessError || optionsError) && <LoadError title="Data kunjungan gagal dimuat" message={accessError || optionsError} onRetry={() => setRevision((value) => value + 1)} />}
     {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
     <div className="flex flex-wrap justify-end gap-2">

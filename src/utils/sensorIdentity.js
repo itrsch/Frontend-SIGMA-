@@ -45,3 +45,30 @@ export function formatAnalogSensorValue(value, emptyFallback = '—') {
   }
   return Number(value).toFixed(2);
 }
+
+export function isBooleanSensor(sensorName = '', unit = '') {
+  const nameLower = String(sensorName || '').toLowerCase();
+  const unitLower = String(unit || '').trim().toLowerCase();
+  return (
+    unitLower === 'boolean' ||
+    unitLower === '' ||
+    nameLower.includes('asap') ||
+    nameLower.includes('pintu') ||
+    nameLower.includes('getaran') ||
+    nameLower.includes('bocor') ||
+    nameLower.includes('air') ||
+    nameLower.includes('gerak')
+  );
+}
+
+export function formatBooleanSensorValue(value, sensorName = '') {
+  const nameLower = String(sensorName || '').toLowerCase();
+  const valNum = Number(value);
+  const valLower = String(value ?? '').toLowerCase();
+  const active = valNum >= 1 || value === true || ['true', 'terbuka', 'terdeteksi'].includes(valLower);
+
+  if (nameLower.includes('pintu')) {
+    return active ? 'Terbuka' : 'Tertutup';
+  }
+  return active ? 'Terdeteksi' : 'Tidak Terdeteksi';
+}

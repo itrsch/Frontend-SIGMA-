@@ -23,9 +23,7 @@ export const MonitoringOverview = () => {
             <MonitoringCard
               key={item.id}
               name={item.name}
-              tag={item.tag}
               description={item.description}
-              actionText={item.actionText}
               icon={item.icon}
             />
           ))}

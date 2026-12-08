@@ -505,8 +505,6 @@ export const UsersPage = () => {
             setSelectedUser(null);
           }}
           user={selectedUser}
-          onEdit={(item) => handleOpenEdit(item)}
-          canManage={canManage}
         />
 
         <UserDeleteModal

@@ -365,7 +365,7 @@ export function CustomDateRangePicker({
                 <svg className="w-3.5 h-3.5 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
-                <span>{tempStartDate ? formatDisplayDateID(tempStartDate) : 'Belum dipilih'}</span>
+                <span>{tempStartDate ? formatDisplayDateID(tempStartDate) : '-'}</span>
               </div>
             </div>
             <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-2.5 border border-slate-200/80 dark:border-slate-700/80">
@@ -376,7 +376,7 @@ export function CustomDateRangePicker({
                 <svg className="w-3.5 h-3.5 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
-                <span>{tempEndDate ? formatDisplayDateID(tempEndDate) : 'Belum dipilih'}</span>
+                <span>{tempEndDate ? formatDisplayDateID(tempEndDate) : '-'}</span>
               </div>
             </div>
           </div>

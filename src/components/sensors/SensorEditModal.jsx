@@ -6,71 +6,7 @@ import { resolveSensorCode } from '../../utils/sensorIdentity';
 import { showErrorToast } from '../../utils/toast';
 import { SaveIcon } from '../ui/SaveIcon';
 import { validateThresholds } from '../../utils/sensorValidation';
-
-const getSensorIconLarge = (name = '', code = '') => {
-  const n = (name || '').toLowerCase();
-  const c = (code || '').toUpperCase();
-
-  if (n.includes('suhu') || n.includes('temp') || c.includes('SHU')) {
-    return (
-      <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M14.8 5.5v7.5a4.5 4.5 0 1 1-5.6 0V5.5a2.8 2.8 0 0 1 5.6 0Z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M12 7.5v6" strokeWidth="1.8" />
-        <circle cx="12" cy="16.5" r="2" fill="currentColor" stroke="none" />
-      </svg>
-    );
-  }
-  if (n.includes('kelembapan') || n.includes('kelembab') || n.includes('hum') || c.includes('HUM')) {
-    return (
-      <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
-        <path fillRule="evenodd" clipRule="evenodd" d="M12 2.5c.35 0 .68.18.88.48 2.2 3.32 5.72 9.07 5.72 11.76a6.6 6.6 0 0 1-13.2 0c0-2.69 3.52-8.44 5.72-11.76.2-.3.53-.48.88-.48zm-3.39 8.85l6.78 6.78a4.8 4.8 0 0 1-6.78-6.78z" />
-      </svg>
-    );
-  }
-  if (n.includes('asap') || n.includes('smoke') || c.includes('SMK')) {
-    return (
-      <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M7 8a5 5 0 0110 0H7z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M5.5 8.5h13" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M8.5 12c0 1.2.6 1.8.6 3M12 12c0 1.2.6 1.8.6 3M15.5 12c0 1.2.6 1.8.6 3" />
-      </svg>
-    );
-  }
-  if (n.includes('pintu') || n.includes('door') || c.includes('DOOR')) {
-    return (
-      <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M8 3h8a2 2 0 012 2v14a2 2 0 01-2 2H8a2 2 0 01-2-2V5a2 2 0 012-2z" />
-        <circle cx="14.8" cy="12" r="1.3" fill="currentColor" />
-      </svg>
-    );
-  }
-  if (n.includes('getaran') || n.includes('getar') || n.includes('vib') || c.includes('VBR')) {
-    return (
-      <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v18M9 6v12M15 6v12M6 8.5v7M18 8.5v7M3 10.5v3M21 10.5v3" />
-      </svg>
-    );
-  }
-  if (n.includes('kebocoran') || n.includes('bocor') || n.includes('water') || n.includes('leak') || c.includes('LEAK')) {
-    return (
-      <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M12 3.5c-2.5 3.5-6 8-6 11.5a6 6 0 0 0 12 0c0-3.5-3.5-8-6-11.5z" />
-      </svg>
-    );
-  }
-  if (n.includes('gerak') || n.includes('mov') || c.includes('MOV')) {
-    return (
-      <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
-        <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-      </svg>
-    );
-  }
-  return (
-    <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
-    </svg>
-  );
-};
+import { getSensorIcon } from '../../utils/sensorIcon';
 
 // Terima angka dari label batas yang juga bisa memuat operator dan satuan.
 const extractNum = (str, fallback = '') => {
@@ -112,7 +48,6 @@ export const SensorEditModal = ({
   const [vibCritVal, setVibCritVal] = useState('5');
 
   const [tempNormalMin, setTempNormalMin] = useState('0');
-  const [, setTempNormalMax] = useState('26');
   const [tempWarnVal, setTempWarnVal] = useState('27');
   const [tempCritVal, setTempCritVal] = useState('30');
 
@@ -216,7 +151,7 @@ export const SensorEditModal = ({
       }
       setVibCritVal(critSec);
     } else if (isTemp) {
-      let nMin = '0', nMax = '26', wVal = '27', cVal = '30';
+      let nMin = '0', wVal = '27', cVal = '30';
 
       if (Array.isArray(sensor.threshold_info) && sensor.threshold_info.length > 0) {
         const normBadge = sensor.threshold_info.find(t => t.label?.toLowerCase().includes('normal'));
@@ -225,12 +160,7 @@ export const SensorEditModal = ({
 
         if (normBadge) {
           const nums = normBadge.label.match(/\d+(\.\d+)?/g);
-          if (nums && nums.length >= 2) {
-            nMin = nums[0];
-            nMax = nums[1];
-          } else if (nums && nums.length === 1) {
-            nMin = nums[0];
-          }
+          if (nums && nums[0]) nMin = nums[0];
         }
         if (warnBadge) {
           const nums = warnBadge.label.match(/\d+(\.\d+)?/g);
@@ -247,7 +177,6 @@ export const SensorEditModal = ({
 
         if (normItem) {
           nMin = extractNum(normItem.min_threshold ?? normItem.value, '0');
-          nMax = extractNum(normItem.max_threshold, '26');
         }
         if (warnItem) {
           wVal = extractNum(warnItem.value ?? warnItem.min_threshold, '27');
@@ -257,17 +186,11 @@ export const SensorEditModal = ({
         }
       } else {
         nMin = extractNum(sensor.tempNormalMin, '0');
-        nMax = extractNum(sensor.tempNormalMax, '26');
         wVal = extractNum(sensor.tempWarnVal || sensor.warningRange, '27');
         cVal = extractNum(sensor.tempCritVal || sensor.criticalRange, '30');
       }
 
-      if (!nMax || Number(nMax) >= Number(wVal)) {
-        nMax = String(Math.max(Number(nMin), Number(wVal) - 1));
-      }
-
       setTempNormalMin(nMin);
-      setTempNormalMax(nMax);
       setTempWarnVal(wVal);
       setTempCritVal(cVal);
     }
@@ -427,7 +350,7 @@ export const SensorEditModal = ({
         <div className="p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-              {getSensorIconLarge(sensor.sensor_name, sensorCode)}
+              {getSensorIcon(sensor.sensor_name, sensorCode, 'w-6 h-6')}
             </div>
             <div className="min-w-0">
               <h3 className="break-words text-sm font-bold text-slate-900 dark:text-white max-lg:text-ui-body">

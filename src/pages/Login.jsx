@@ -223,10 +223,6 @@ export const Login = () => {
 
       <main className="relative z-10 shrink-0 w-full max-w-7xl mx-auto px-7 sm:px-10 md:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-8 lg:gap-12 items-center my-auto py-7 md:py-10">
         <div className="md:col-span-7 flex flex-col items-start justify-center text-left py-3 md:py-4 space-y-5 md:space-y-5">
-          <span className="inline-block text-xs sm:text-sm font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-            Sistem Informasi Monitoring
-          </span>
-
           <h1 className="text-[clamp(1.375rem,5.8vw,2rem)] uppercase md:normal-case md:text-5xl font-extrabold text-black dark:text-white tracking-tight leading-tight transition-colors duration-300">
             Pemantauan Kondisi <br />
             <span className="text-blue-600 dark:text-blue-400">

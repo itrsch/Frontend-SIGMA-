@@ -18,10 +18,6 @@ export const HeroSection = ({ active = true }) => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           <div className="lg:col-span-7 xl:col-span-6 flex flex-col items-start text-left space-y-4 sm:space-y-5">
-            <span className="inline-block text-xs sm:text-sm font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-              Kenali Sistem Monitoring
-            </span>
-
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-black dark:text-white tracking-tight leading-tight">
               Sistem Monitoring <br className="hidden sm:inline" />
               <span className="text-blue-600 dark:text-blue-400">

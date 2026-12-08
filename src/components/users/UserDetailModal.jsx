@@ -1,6 +1,7 @@
 
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { formatDateTimeWIB } from '../../utils/dateTimeWIB';
 import { getRoleStyle, getInitials } from '../../utils/roleColor';
 import { getSignatureUrl } from '../../utils/imageUrl';
 
@@ -35,25 +36,9 @@ export const UserDetailModal = ({
     idTelegram !== '-'
   );
   
-  let createdAtFormatted = '-';
-  if (user.created_at) {
-    try {
-      const dt = new Date(user.created_at);
-      if (!isNaN(dt.getTime())) {
-        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-        const day = dt.getDate();
-        const month = months[dt.getMonth()];
-        const year = dt.getFullYear();
-        const hours = String(dt.getHours()).padStart(2, '0');
-        const minutes = String(dt.getMinutes()).padStart(2, '0');
-        createdAtFormatted = `${day} ${month} ${year}, ${hours}:${minutes} WIB`;
-      }
-    } catch {
-      // Biarkan nilai cadangan jika tanggal tidak bisa dibaca.
-    }
-  } else if (user.created_at_formatted) {
-    createdAtFormatted = user.created_at_formatted;
-  }
+  const createdAtFormatted = user.created_at
+    ? formatDateTimeWIB(user.created_at, 'short')
+    : (user.created_at_formatted || '-');
 
   const modalContent = (
     <div
@@ -108,11 +93,6 @@ export const UserDetailModal = ({
         </div>
 
         <div className="space-y-3.5 text-xs sm:text-[13px] pt-2 max-lg:text-ui-body">
-          <div className="flex items-start justify-between gap-2 sm:gap-4">
-            <span className="text-slate-500 dark:text-slate-400">Nama Lengkap</span>
-            <span className="font-semibold text-slate-800 dark:text-slate-100 min-w-0 wrap-anywhere text-right">{name}</span>
-          </div>
-
           <div className="flex items-start justify-between gap-2 sm:gap-4">
             <span className="text-slate-500 dark:text-slate-400">Jabatan</span>
             <span className="font-semibold text-slate-800 dark:text-slate-100 min-w-0 wrap-anywhere text-right max-w-[62%] leading-snug">{jabatan}</span>
@@ -189,18 +169,6 @@ export const UserDetailModal = ({
           <div className="flex items-start justify-between gap-2 sm:gap-4">
             <span className="text-slate-500 dark:text-slate-400">Tanggal Dibuat</span>
             <span className="font-semibold text-slate-800 dark:text-slate-100 min-w-0 wrap-anywhere text-right">{createdAtFormatted}</span>
-          </div>
-        </div>
-
-        <div className="p-3.5 rounded-2xl bg-[#eff6ff] dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/40 flex items-start gap-2.5">
-          <svg className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <div className="text-xs max-lg:text-ui-body">
-            <span className="font-bold text-blue-700 dark:text-blue-300 block mb-0.5">Informasi</span>
-            <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
-              Data pengguna dapat dilihat oleh Super Admin dan IT Support sesuai dengan hak akses masing-masing.
-            </p>
           </div>
         </div>
       </div>

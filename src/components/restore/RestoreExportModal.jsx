@@ -5,9 +5,9 @@ import { RestoreTransferIcon } from './RestoreTransferIcon';
 export function RestoreExportModal({ onClose, onComplete }) {
   return (
     <RestoreDialog
-      title="Export Riwayat"
+      title="Export Database"
       subtitle="Unduh cadangan lengkap database SIGMA dalam format SQL."
-      submitContent={<span className="flex items-center gap-2"><RestoreTransferIcon />Export Riwayat</span>}
+      submitContent={<span className="flex items-center gap-2"><RestoreTransferIcon />Export Database</span>}
       dividedFooter
       onClose={onClose}
       onTransfer={async () => {

@@ -356,7 +356,7 @@ export const ReportsPage = () => {
           <div className="relative grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] items-start gap-2 lg:flex lg:flex-wrap lg:items-center lg:gap-3">
             <div className="relative min-w-0 lg:w-72 lg:shrink-0" ref={sensorDropdownRef}>
               <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5 block max-lg:text-ui-body">
-                Sensor <span className="text-rose-500">*</span>
+                Sensor
               </label>
               <div
                 onClick={() => setIsSensorOpen(!isSensorOpen)}
@@ -465,7 +465,7 @@ export const ReportsPage = () => {
 
             <div className="min-w-0 lg:relative lg:w-64 lg:shrink-0" ref={dateRangeRef}>
               <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5 block max-lg:text-ui-body">
-                Rentang Waktu Tiket
+                Rentang Waktu
               </label>
               <button
                 type="button"

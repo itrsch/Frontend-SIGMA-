@@ -25,7 +25,7 @@ export const LandingFooter = () => {
 
           <div className="text-center md:text-right space-y-1">
             <h4 className="text-xs font-extrabold uppercase tracking-wider text-blue-400">
-              SIGMA IoT — Sistem Monitoring Ruang Server
+              SIGMA IoT
             </h4>
             <p className="text-xs text-slate-400 font-medium max-md:text-ui-body">
               Sistem Monitoring Ruang Server v1.0
@@ -35,9 +35,6 @@ export const LandingFooter = () => {
 
         <div className="pt-6 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs text-slate-500">
           <p>© 2026 RS Citra Husada Jember</p>
-          <div className="flex items-center gap-2">
-            <span>Sistem Monitoring Ruang Server</span>
-          </div>
         </div>
       </div>
     </footer>

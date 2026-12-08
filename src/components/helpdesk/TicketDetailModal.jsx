@@ -7,33 +7,17 @@ import { createPortal } from 'react-dom';
 import { helpdeskService } from '../../services/helpdeskService';
 import { CustomSelect } from '../ui/CustomSelect';
 import { showSuccessToast, showErrorToast } from '../../utils/toast';
-import { formatAnalogSensorValue } from '../../utils/sensorIdentity';
+import {
+  formatAnalogSensorValue,
+  formatBooleanSensorValue,
+  isBooleanSensor,
+} from '../../utils/sensorIdentity';
 
 const formatSensorConditionValue = (val, sensorName = '', unit = '') => {
   if (val === null || val === undefined) return '-';
 
-  const nameLower = (sensorName || '').toLowerCase();
-  const unitLower = (unit || '').toLowerCase();
-  const isBoolean =
-    unitLower === 'boolean' ||
-    unitLower === '' ||
-    nameLower.includes('asap') ||
-    nameLower.includes('pintu') ||
-    nameLower.includes('getaran') ||
-    nameLower.includes('bocor') ||
-    nameLower.includes('air') ||
-    nameLower.includes('gerak');
-
-  if (isBoolean) {
-    const valNum = Number(val);
-    if (nameLower.includes('pintu')) {
-      return valNum === 1 || String(val).toLowerCase() === 'terbuka' || val === true
-        ? 'Terbuka'
-        : 'Tertutup';
-    }
-    return valNum === 1 || String(val).toLowerCase() === 'terdeteksi' || val === true
-      ? 'Terdeteksi'
-      : 'Tidak Terdeteksi';
+  if (isBooleanSensor(sensorName, unit)) {
+    return formatBooleanSensorValue(val, sensorName);
   }
 
   const formatted = formatAnalogSensorValue(val, '');

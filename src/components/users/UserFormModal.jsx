@@ -424,9 +424,6 @@ const UserFormDialogContent = ({
               <h1 id="user-form-title" className="text-ui-subtitle font-bold text-slate-900 dark:text-white">
                 {isEdit ? 'Mengubah Data Pengguna' : 'Tambah Pengguna'}
               </h1>
-              <p className="mt-0.5 text-ui-meta text-slate-400 dark:text-slate-500">
-                {isEdit ? 'Mengubah data pengguna ke dalam sistem.' : 'Tambahkan pengguna baru ke dalam sistem.'}
-              </p>
             </div>
         </div>
       ) : (
@@ -447,9 +444,6 @@ const UserFormDialogContent = ({
               <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight max-lg:text-ui-title">
                 {isEdit ? 'Mengubah Data Pengguna' : 'Tambah Pengguna'}
               </h2>
-              <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5 max-lg:text-ui-body">
-                {isEdit ? 'Mengubah data pengguna ke dalam sistem.' : 'Tambahkan pengguna baru ke dalam sistem.'}
-              </p>
             </div>
           </div>
 
@@ -653,7 +647,7 @@ const UserFormDialogContent = ({
             <div className="space-y-3 lg:grid lg:grid-cols-2 lg:gap-6 lg:space-y-0">
               <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-start lg:justify-start lg:gap-0">
                 <div className="min-w-0 lg:contents">
-                  <FormLabel label="Status Akun" required />
+                  <FormLabel label="Status Akun" />
                   <p className="text-ui-body text-slate-400 dark:text-slate-500 leading-relaxed lg:order-last lg:mt-1.5">
                     Akun aktif dapat digunakan untuk login ke sistem.
                   </p>
@@ -684,7 +678,7 @@ const UserFormDialogContent = ({
 
               <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-start lg:justify-start lg:gap-0">
                 <div className="min-w-0 lg:contents">
-                  <FormLabel label="Status Notifikasi Telegram" required />
+                  <FormLabel label="Status Notifikasi Telegram" />
                   <p className="text-ui-body text-slate-400 dark:text-slate-500 leading-relaxed lg:order-last lg:mt-1.5">
                     Notifikasi Telegram akan dikirim ke akun yang terhubung.
                   </p>
@@ -708,7 +702,7 @@ const UserFormDialogContent = ({
                     />
                   </button>
                   <span className={`text-xs font-semibold ${formData.is_telegram_enabled ? 'text-slate-800 dark:text-slate-200' : 'text-slate-400 dark:text-slate-500'}`}>
-                    {formData.is_telegram_enabled ? 'Aktif' : 'Terputus'}
+                    {formData.is_telegram_enabled ? 'Tersambung' : 'Terputus'}
                   </span>
                 </div>
               </div>

@@ -1,205 +1,94 @@
 "use client"
-
-
-
 import * as React from "react"
-
-
-
 import { cn } from "@/utils/cn"
-
-
 
 /** Shader dan gerak pegas diadaptasi dari zanwei/glass-icon-reveal, lisensi MIT.
  * https://github.com/zanwei/glass-icon-reveal */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 const LIGHT = {
-
   tileSize: 256, logoScale: 0.7, finalScale: 0.69, logoOffset: [0, 0], iconPlate: false, keepPlate: false, originalColors: false, transparent: false,
-
   opticalDepth: 1.1, dispersion: 1.7, colorBleed: 1.25, doubleBevel: 1, bevelWidth: 0.14, corner: 4.8,
-
   cornerPull: 2.1, cornerWidth: 2.2, cornerFocus: 0.58, edgeSmear: 2.85, stretch: 0, tilt: 0.35, bulge: 1,
-
   specular: 1, halo: 0, shadow: 1, ripple: 1,
-
   bounce: 0, response: 0.42, startSize: 0.2, startZoom: 2.6, glide: 2.3, present: 2.4, drift: 0.12, swell: 0.5, focus: 1,
-
   sheen: 1, lightTurn: 0.9,
-
   hold: 1, background: "#e9e9eb", plateColor: "#ffffff", logoColor: "#0e1428",
-
 }
-
-
 
 const LOOKS = {
-
   light: LIGHT,
-
   dark: {
-
     ...LIGHT, logoScale: 0.72, finalScale: 1, iconPlate: true,
-
     halo: 1, shadow: 0, ripple: 0.5, startZoom: 1.6, drift: 0.05,
-
     opticalDepth: 0.75, bevelWidth: 0.22, dispersion: 0.9,
-
     colorBleed: 0.45, corner: 5, cornerPull: 1.4, edgeSmear: 1.2, tilt: 0, cornerWidth: 1.2, cornerFocus: 0.4,
-
     background: "#000000", plateColor: "#05070b", logoColor: "#ffffff",
-
   },
-
 }
-
-
-
 
 const TEX = 1024  
-
 const BOX = 0.75 // Sisa ruang tekstur dipakai untuk jarak di luar siluet.
 
-
-
-
-
-
-
 function loadImage(src) {
-
   return new Promise((resolve, reject) => {
-
     const img = new Image()
-
     if (!src.startsWith("data:")) img.crossOrigin = "anonymous"
-
     img.onload = () => resolve(img)
-
     img.onerror = () => reject(new Error("GlassIconReveal: the logo could not be loaded"))
-
     img.src = src
-
   })
-
 }
-
-
 
 function isMarkup(logo) {
-
   return logo.trimStart().startsWith("<")
-
 }
-
-
 
 // Ubah SVG menjadi tekstur putih karena perhitungan hanya membutuhkan bentuk logo.
 
 function svgToUrl(text) {
-
   const svg = new DOMParser().parseFromString(text, "image/svg+xml").documentElement
-
   if (!svg || svg.nodeName.toLowerCase() !== "svg") throw new Error("GlassIconReveal: the SVG could not be read")
-
   let w = parseFloat(svg.getAttribute("width") || "")
-
   let h = parseFloat(svg.getAttribute("height") || "")
-
   const vb = (svg.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number)
-
   if (vb.length === 4 && vb[2] > 0 && vb[3] > 0) [w, h] = [vb[2], vb[3]]
-
   if (!(w > 0 && h > 0)) w = h = 100
-
   const s = TEX / Math.max(w, h)
-
   svg.setAttribute("width", String(Math.round(w * s)))
-
   svg.setAttribute("height", String(Math.round(h * s)))
-
   const out = new XMLSerializer().serializeToString(svg).replace(/currentColor/g, "#ffffff")
-
   return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(out)
-
 }
 
-
-
 const logoUrl = (logo) => (isMarkup(logo) ? svgToUrl(logo) : logo)
-
-
 
 // Paskan area gambar yang terlihat ke ukuran tekstur logo sebelum membangun SDF.
 
 // Hilangkan warna sudut pada gambar buram untuk memperoleh siluet logo.
 
 function fitToTexture(source, sw, sh) {
-
   const tmp = document.createElement("canvas")
-
   tmp.width = tmp.height = TEX
-
   const tc = tmp.getContext("2d", { willReadFrequently: true })
-
   const s0 = Math.min(TEX / sw, TEX / sh)
-
   const dx0 = (TEX - sw * s0) / 2
-
   const dy0 = (TEX - sh * s0) / 2
-
   tc.drawImage(source, dx0, dy0, sw * s0, sh * s0)
-
   const d = tc.getImageData(0, 0, TEX, TEX).data
-
-
-
   let opaque = true
-
   for (let i = 3; i < d.length; i += 4 * 97) if (d[i] < 250) { opaque = false; break }
-
   const key = [d[0], d[1], d[2]]
-
   const keyAlpha = (r, g, b) =>
-
     Math.min(1, Math.max(0, (Math.hypot(r - key[0], g - key[1], b - key[2]) / 441 - 0.08) / 0.2))
-
-
-
   let x0 = TEX, y0 = TEX, x1 = -1, y1 = -1
-
   for (let y = 0; y < TEX; y++) {
-
     for (let x = 0; x < TEX; x++) {
-
       const i = (y * TEX + x) * 4
-
       const a = opaque ? keyAlpha(d[i], d[i + 1], d[i + 2]) * 255 : d[i + 3]
-
       if (a > 8) {
-
         if (x < x0) x0 = x
-
         if (x > x1) x1 = x
-
         if (y < y0) y0 = y
-
         if (y > y1) y1 = y
-
       }
 
     }
@@ -207,206 +96,114 @@ function fitToTexture(source, sw, sh) {
   }
 
   if (x1 < 0) throw new Error("GlassIconReveal: the logo is empty")
-
   const bw = x1 - x0 + 1
-
   const bh = y1 - y0 + 1
-
   const s = (TEX * BOX) / Math.max(bw, bh)
-
-
-
   const out = document.createElement("canvas")
-
   out.width = out.height = TEX
-
   const oc = out.getContext("2d", { willReadFrequently: true })
-
   oc.imageSmoothingQuality = "high"
-
   oc.drawImage(source, TEX / 2 - (x0 + bw / 2 - dx0) * s, TEX / 2 - (y0 + bh / 2 - dy0) * s, sw * s0 * s, sh * s0 * s)
-
   if (opaque) {
-
     const im = oc.getImageData(0, 0, TEX, TEX)
-
     const e = im.data
-
     for (let i = 0; i < e.length; i += 4) e[i + 3] = Math.round(e[i + 3] * keyAlpha(e[i], e[i + 1], e[i + 2]))
-
     oc.putImageData(im, 0, 0)
-
   }
 
   return out
-
 }
-
-
 
 // Bangun SDF dari kanal alfa. Jarak positif berada di luar bentuk dan jarak negatif di dalam.
 
 function buildSdf(canvas) {
-
   const n = TEX * TEX
-
   const alpha = canvas.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, TEX, TEX).data
-
   const INF = 1e20
-
   const outer = new Float64Array(n)
-
   const inner = new Float64Array(n)
-
   for (let i = 0; i < n; i++) {
-
     const a = alpha[i * 4 + 3] / 255
-
     if (a >= 1) { outer[i] = 0; inner[i] = INF }
-
     else if (a <= 0) { outer[i] = INF; inner[i] = 0 }
-
     else {
-
       const dd = 0.5 - a
-
       outer[i] = dd > 0 ? dd * dd : 0
-
       inner[i] = dd < 0 ? dd * dd : 0
-
     }
 
   }
 
   const f = new Float64Array(TEX)
-
   const z = new Float64Array(TEX + 1)
-
   const v = new Uint16Array(TEX)
-
   edt(outer, f, v, z, INF)
-
   edt(inner, f, v, z, INF)
-
   const sdf = new Float32Array(n)
-
   for (let i = 0; i < n; i++) sdf[i] = (Math.sqrt(outer[i]) - Math.sqrt(inner[i])) / TEX
-
   return sdf
-
 }
-
-
 
 function edt(grid, f, v, z, INF) {
-
   for (let x = 0; x < TEX; x++) edt1d(grid, x, TEX, f, v, z, INF)
-
   for (let y = 0; y < TEX; y++) edt1d(grid, y * TEX, 1, f, v, z, INF)
-
 }
 
-
-
 function edt1d(grid, offset, stride, f, v, z, INF) {
-
   v[0] = 0
-
   z[0] = -INF
-
   z[1] = INF
-
   f[0] = grid[offset]
-
   let s;
   for (let q = 1, k = 0; q < TEX; q++) {
-
     f[q] = grid[offset + q * stride]
-
     const q2 = q * q
-
     do {
-
       const r = v[k]
-
       s = (f[q] - f[r] + q2 - r * r) / (q - r) / 2
-
     } while (s <= z[k] && --k > -1)
-
     k++
-
     v[k] = q
-
     z[k] = s
-
     z[k + 1] = INF
-
   }
 
   for (let q = 0, k = 0; q < TEX; q++) {
-
     while (z[k + 1] < q) k++
-
     const r = v[k]
-
     const qr = q - r
-
     grid[offset + q * stride] = f[r] + qr * qr
-
   }
 
 }
 
-
-
 // Pakai ulang SDF untuk logo yang sama agar tekstur tidak dihitung setiap kali komponen dipasang.
-
 const logoCache = new Map()
 
-
-
 function loadLogo(logo) {
-
   let job = logoCache.get(logo)
-
   if (!job) {
-
     job = loadImage(logoUrl(logo)).then((img) => {
-
       const canvas = fitToTexture(img, img.naturalWidth || TEX, img.naturalHeight || TEX)
-
       return { canvas, sdf: buildSdf(canvas) }
-
     })
-
     logoCache.set(logo, job)
-
     job.catch(() => logoCache.delete(logo))
-
   }
 
   return job
-
 }
-
-
-
 
 const VERT = `#version 300 es
 
 in vec2 aPos;
 
 void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`
-
-
-
 const FRAG = `#version 300 es
 
 precision highp float;
 
 out vec4 outColor;
-
-
 
 uniform vec2 uCenter;      
 
@@ -419,8 +216,6 @@ uniform sampler2D uCol;
 uniform float uTexSize;
 
 uniform float uBoxFrac;
-
-
 
 uniform float uPlateScale; 
 
@@ -494,8 +289,6 @@ uniform float uFaceDisp;
 
 uniform float uVivid;      
 
-
-
 uniform float uDisp;
 
 uniform float uDouble;
@@ -522,23 +315,15 @@ uniform float uSweep;
 
 uniform float uLightAng;   
 
-
-
 uniform vec3 uBg;
 
 uniform vec3 uPlateCol;
 
 uniform vec3 uLogoCol;
 
-
-
 float px; 
 
-
-
 vec2 rot(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
-
-
 
 // Ukuran satu piksel layar pada titik q, dalam satuan bidang.
 
@@ -580,8 +365,6 @@ vec4 logoAt(vec2 q, float blur, float aa) {
 
 }
 
-
-
 // Medan superelips bernilai negatif di dalam bentuk. Nilai g mencapai 1 di tepi.
 
 float shape(vec2 p, float scale, float n, out vec2 nOut, out float g, out vec2 dg) {
@@ -602,8 +385,6 @@ float shape(vec2 p, float scale, float n, out vec2 nOut, out float g, out vec2 d
 
 }
 
-
-
 // Hitung jari-jari kelengkungan kontur pada titik p.
 
 float contourRadius(vec2 p, float scale, float n) {
@@ -619,8 +400,6 @@ float contourRadius(vec2 p, float scale, float n) {
   return scale / max(k, 1e-3);
 
 }
-
-
 
 // Hitung titik pandang dari tepi kaca yang membulat.
 
@@ -644,13 +423,9 @@ vec2 refractSample(float x, float bwF, float eta, float R, vec2 dirOut, vec2 p, 
 
 }
 
-
-
 float gauss(float x, float c, float w) { float d = (x - c) / w; return exp(-0.5 * d * d); }
 
 float band(float x, float a, float b, float w) { return smoothstep(a - w, a, x) * (1.0 - smoothstep(b, b + w, x)); }
-
-
 
 // Petakan spektrum dari merah (0) ke ungu (1).
 
@@ -662,11 +437,7 @@ vec3 spectrum(float x) {
 
 }
 
-
-
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-
-
 
 void main() {
 
@@ -674,13 +445,9 @@ void main() {
 
   vec2 p = (gl_FragCoord.xy - uCenter) * px;
 
-
-
   vec4 lg = logoAt(p, uBlur, px);
 
   vec3 plain = uTransparent > 0.5 ? lg.rgb : mix(uBg, lg.rgb, lg.a * uBare);
-
-
 
   vec2 nOut, dg; float g;
 
@@ -727,8 +494,6 @@ void main() {
   vec2 qc = refractSample(xf, bwF, 1.5, R, dirOut, p, dome, offMul);
 
   float foot = max(max(length(dFdx(qc)), length(dFdy(qc))), 0.25 * px);
-
-
 
   // Gabungkan bayangan dan riak untuk memberi kedalaman pada latar.
 
@@ -871,788 +636,399 @@ void main() {
 
 }`
 
-
-
-
-
-
-
 function createRenderer(canvas) {
-
   const gl = canvas.getContext("webgl2", { antialias: false, premultipliedAlpha: true })
-
   if (!gl) return null
-
   const compile = (type, src) => {
-
     const sh = gl.createShader(type)
-
     gl.shaderSource(sh, src)
-
     gl.compileShader(sh)
-
     if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh) || "shader")
-
     return sh
-
   }
 
   const prog = gl.createProgram()
-
   gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT))
-
   gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG))
-
   gl.linkProgram(prog)
-
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || "program")
-
   gl.useProgram(prog)
-
-
-
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-
   const loc = gl.getAttribLocation(prog, "aPos")
-
   gl.enableVertexAttribArray(loc)
-
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
-
-
-
   const U = {}
-
   const count = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS) 
-
   for (let i = 0; i < count; i++) {
-
     const info = gl.getActiveUniform(prog, i)
-
     U[info.name] = gl.getUniformLocation(prog, info.name)
-
   }
-
-
 
   const sdfTex = gl.createTexture()
-
   const colTex = gl.createTexture()
-
   gl.uniform1i(U.uSdf, 0)
-
   gl.uniform1i(U.uCol, 1)
-
   let hasLogo = false
-
-
-
   const params = (filter) => {
-
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter)
-
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-
   }
-
-
 
   function setLogo(logo) {
-
     gl.activeTexture(gl.TEXTURE0)
-
     gl.bindTexture(gl.TEXTURE_2D, sdfTex)
-
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
-
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, TEX, TEX, 0, gl.RED, gl.FLOAT, logo.sdf)
-
     params(gl.LINEAR)
-
-
-
     gl.activeTexture(gl.TEXTURE1)
-
     gl.bindTexture(gl.TEXTURE_2D, colTex)
-
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
-
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, logo.canvas)
-
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
-
     gl.generateMipmap(gl.TEXTURE_2D)
-
     params(gl.LINEAR_MIPMAP_LINEAR)
-
     hasLogo = true
-
   }
 
-
-
   function render(fr, w, h, tilePx) {
-
     if (!hasLogo) return
-
     gl.viewport(0, 0, w, h)
-
     gl.uniform2f(U.uCenter, w / 2, h / 2)
-
     gl.uniform1f(U.uTile, tilePx)
-
     gl.uniform1f(U.uTexSize, TEX)
-
     gl.uniform1f(U.uBoxFrac, BOX)
-
     for (const k in fr) {
-
       const v = fr[k]
-
       if (typeof v === "number" && U[k]) gl.uniform1f(U[k], v)
-
     }
 
     gl.uniform3fv(U.uBg, fr.uBg)
-
     gl.uniform3fv(U.uPlateCol, fr.uPlateCol)
-
     gl.uniform3fv(U.uLogoCol, fr.uLogoCol)
-
     gl.uniform2fv(U.uLogoOff, fr.uLogoOff)
-
     gl.drawArrays(gl.TRIANGLES, 0, 3)
-
   }
-
-
 
   function dispose() {
-
     gl.getExtension("WEBGL_lose_context")?.loseContext()
-
   }
 
-
-
   return { setLogo, render, dispose }
-
 }
 
-
-
-
 const TAIL = 1.1 // Durasi dihitung sejak kaca melepas hingga logo berhenti, dalam detik.
-
 const OUTRO = 0.5 // Pada mode berulang, logo dikaburkan sebelum siklus berikutnya.
-
 const endOf = (P) => P.present + TAIL
-
-
-
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x)
-
 const mix = (a, b, t) => a + (b - a) * t
-
 const smooth = (a, b, x) => {
-
   const t = clamp01((x - a) / (b - a))
-
   return t * t * (3 - 2 * t)
-
 }
 
 const smoother = (a, b, x) => {
-
   const t = clamp01((x - a) / (b - a))
-
   return t * t * t * (t * (t * 6 - 15) + 10)
-
 }
 
-
-
 function hexToRgb(hex) {
-
   let h = hex.replace("#", "")
-
   if (h.length === 3) h = h.replace(/./g, "$&$&")
-
   const v = parseInt(h.slice(0, 6), 16) || 0
-
   return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255]
-
 }
 
 const luminance = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b
-
-
 
 // Pegas bergerak dari 0 ke 1. Redaman 1 mencegah nilai melewati sasaran.
 
 // Parameter respons adalah periode pegas tanpa redaman, dalam detik.
 
 function spring(t, response, damping) {
-
   if (t <= 0) return 0
-
   const w = (2 * Math.PI) / response
-
   if (damping >= 1) return 1 - Math.exp(-w * t) * (1 + w * t)
-
   const wd = w * Math.sqrt(1 - damping * damping)
-
   return 1 - Math.exp(-damping * w * t) * (Math.cos(wd * t) + ((damping * w) / wd) * Math.sin(wd * t))
-
 }
-
-
 
 const reachCache = new Map()
 
 function timeToReach(level, response, damping) {
-
   const key = `${level}/${response}/${damping}`
-
   let t = reachCache.get(key)
-
   if (t === undefined) {
-
     let lo = 0
-
     let hi = 3
-
     for (let i = 0; i < 40; i++) {
-
       const mid = (lo + hi) / 2
-
       if (spring(mid, response, damping) < level) lo = mid
-
       else hi = mid
-
     }
 
     reachCache.set(key, (t = hi))
-
   }
 
   return t
-
 }
-
-
 
 // Hitung tahapan gerak di JavaScript. Shader hanya menerima nilai hasilnya.
 
-
-
-
 function frameAt(T, P, outro = 0) {
-
   const tx = P.present
-
   const keep = P.keepPlate ? 1 : 0
-
   const damping = 1 - P.bounce
-
   const grow = spring(T + 0.01, P.response, damping)
-
   const tl = timeToReach(0.85, P.response, damping) - 0.01  
-
   const tm = timeToReach(0.92, P.response, damping) - 0.01  
-
   const morph = spring(T - tm, 0.4, 1)
-
   const drop = 1 - smooth(0.05, 1, morph)
-
   const appear = smooth(0, 0.08, T)
-
   const drift = P.drift * spring(T - 0.3, 2.2, 1)
 
   // Sisakan sebagian besar perubahan perbesaran setelah kaca menyentuh bidang agar logo tetap terlihat besar di tepi.
-
-
   const zoomIn = 0.25 * spring(T, 0.7, 1) + 0.75 * smoother(0, P.glide, T)
-
   const settle = spring(T - 0.5, 2.4, 1)
-
   const exit = spring(T - tx, 0.95, 1)
-
   const release = spring(T - tx - 0.05, 0.65, 1)
-
   const dome = 0.15 * P.bulge * (1 - smooth(0.4, 0.95, grow))
-
   const view = (1 + (P.startZoom - 1) * (1 - zoomIn)) * (1 - 0.045 * settle) * mix(1, P.finalScale, exit) * (1 - 0.06 * outro)
-
   const bandW = mix(P.bevelWidth, Math.max(P.bevelWidth, 0.4), drop)
-
   const plateScale = mix(P.startSize, 1, grow) * (1 + drift) * (1 + 0.14 * release * (1 - keep)) * (1 - keep * (0.03 * release + 0.06 * outro))
-
   const bg = hexToRgb(P.background)
-
   return {
-
     uPlateScale: plateScale,
-
     uShapeN: mix(2, P.corner, morph),
-
     uCornerN: P.corner,
-
     uOptics: 1 - smooth(0.55, 1, release),
-
     uPlateAlpha: keep ? appear * (1 - outro) : appear * (1 - smooth(0.45, 1, release)),
-
     uLogoHalf: P.logoScale * view,
-
     uLogoOff: [P.logoOffset[0] * view, P.logoOffset[1] * view] ,
-
     uKeep: keep,
-
     uSheen: P.sheen,
-
     uSweep: mix(-1.6, 1.6, smoother(0.9, tx - 0.1, T)),
-
     uLightAng: P.lightTurn * smoother(0.4, tx + 0.4, T),
-
     uBold: P.swell * 0.03 * (1 - zoomIn),
-
     uBlur: P.focus * 0.05 * (1 - smooth(0.3, 0.95, grow)) + 0.03 * outro,
-
     uFrost: P.focus * (1 - smooth(0.5, 0.95, grow)),
-
     uPinch: 0.38 * P.stretch * smooth(0.1, 0.9, morph) * smooth(0.75, 0.97, zoomIn),
-
     uTilt: P.tilt,
-
     uDome: dome,
-
     uDrop: drop,
-
     uRim: 1 + 0.8 * drop,
-
     uHalo: P.halo * (0.5 + 0.5 * drop) * (1 - keep * release),
-
     uShadow: Math.max(P.shadow * smooth(0.45, 0.8, grow) * (1 - smooth(0, 0.6, morph)), 0.8 * P.shadow * keep * release),
-
     uGhost: smooth(0, 0.03, T) * (1 - smooth(0.04, 0.08, T)),
-
     uRipR: 1 + 0.9 * Math.max(0, T - tl),
-
     uRipA: P.ripple * smooth(tl, tl + 0.06, T) * Math.exp(-Math.max(0, T - tl) / 0.6),
-
     uBare: (1 - keep) * smooth(tx - 0.25, tx, T) * (1 - outro),
-
     uReach: bandW * plateScale,
-
     uCornerPull: P.cornerPull,
-
     uStreak: P.edgeSmear,
-
     uWiden: P.cornerWidth,
-
     uSlab: 0.3 * P.opticalDepth,
-
     uEtaSpread: 0.06,
-
     uFocus: P.cornerFocus,
-
     uFocusK: 1.0,
-
     uFocusSplit: 0.056 * P.colorBleed,
-
     uRimLine: 0.09,
-
     uCornerOn: smooth(0.35, 1, morph),
-
     uGlow: 0.012 * P.colorBleed,
-
     uFaceDisp: 0.012 * P.dispersion,
-
     uVivid: 0.85,
-
     uDissolve: release,
-
     uDisp: P.dispersion,
-
     uDouble: P.doubleBevel,
-
     uBevelW: bandW * (1 - release),
-
     uSpec: P.specular,
-
     uIconPlate: P.iconPlate ? 1 : 0,
-
     uUseColor: P.originalColors ? 1 : 0,
-
     uTransparent: P.transparent ? 1 : 0,
-
     uLightScene: luminance(bg) > 0.5 ? 1 : 0,
-
     uLightGlass: luminance(P.iconPlate ? hexToRgb(P.plateColor) : bg) > 0.5 ? 1 : 0,
-
     uBg: bg,
-
     uPlateCol: hexToRgb(P.plateColor),
-
     uLogoCol: hexToRgb(P.logoColor),
-
   }
 
 }
 
-
-
-
-
-
-
-
 function GlassIconReveal({
-
   logo,
-
   look = "light",
-
   background,
-
   logoColor,
-
   plateColor,
-
   iconPlate,
-
   keepPlate,
-
   originalColors,
-
   transparent = false,
-
   tileSize,
-
   logoScale,
-
   finalScale,
-
   logoOffset,
-
   loop = true,
-
   hold,
-
   speed = 1,
-
   time,
-
   tuning,
-
   label = "Logo",
-
   className,
-
   style,
-
   onClick, onComplete, ...props}) {
-
   const wrapRef = React.useRef(null)
-
   const engineRef = React.useRef(null)
-
   const [fallback, setFallback] = React.useState(false)
 
-
-
   // Bandingkan isi objek agar literal baru pada tiap render tidak memulai ulang animasi.
-
   const tuningKey = JSON.stringify(tuning ?? {})
-
   const offsetKey = logoOffset ? logoOffset.join(",") : ""
-
   const settings = React.useMemo(() => {
-
     const own = { background, logoColor, plateColor, iconPlate, keepPlate, originalColors, transparent, tileSize, logoScale, finalScale, hold }
-
     const set = Object.fromEntries(Object.entries(own).filter(([, v]) => v !== undefined))
-
     if (offsetKey) set.logoOffset = offsetKey.split(",").map(Number) 
-
     return { ...LOOKS[look], ...set, ...(JSON.parse(tuningKey) ) }
-
   }, [look, background, logoColor, plateColor, iconPlate, keepPlate, originalColors, transparent, tileSize, logoScale, finalScale, hold, offsetKey, tuningKey])
-
-
-
   const live = React.useRef({ settings, loop, speed, time, onComplete })
   React.useEffect(() => {
     live.current = { settings, loop, speed, time, onComplete }
   })
-
-
-
   React.useEffect(() => {
-
     const wrap = wrapRef.current
-
     if (!wrap) return
-
     const engine = startEngine(wrap, live)
-
     if (!engine) {
-
       setFallback(true)
-
       return
-
     }
 
     engineRef.current = engine
-
     return () => {
-
       engineRef.current = null
-
       engine.dispose()
-
     }
 
   }, [])
-
-
-
   React.useEffect(() => {
-
     engineRef.current?.invalidate()
-
   }, [settings, loop, speed, time, onComplete])
-
-
-
   React.useEffect(() => {
-
     let cancelled = false
-
     loadLogo(logo).then(
-
       (data) => {
-
         if (cancelled) return
-
         engineRef.current?.setLogo(data)
-
       },
-
       (err) => console.error(err),
-
     )
-
     return () => {
-
       cancelled = true
-
     }
 
   }, [logo])
-
-
-
   const fallbackUrl = React.useMemo(() => (fallback ? logoUrl(logo) : ""), [fallback, logo])
-
-
-
   return (
-
     <div
-
       ref={wrapRef}
-
       role="img"
-
       aria-label={label}
-
       className={cn("relative isolate cursor-pointer overflow-hidden select-none", className)}
-
       style={{ backgroundColor: settings.transparent ? "transparent" : settings.background, ...style }}
-
       onClick={(e) => {
-
         engineRef.current?.replay()
-
         onClick?.(e)
-
       }}
-
       {...props}
-
     >
-
       {fallback && (
-
         <span
-
           aria-hidden
-
           className="absolute inset-0 m-auto block"
-
           style={{
-
             width: settings.tileSize * settings.logoScale * settings.finalScale * BOX,
-
             height: settings.tileSize * settings.logoScale * settings.finalScale * BOX,
-
             maxWidth: "40%",
-
             maxHeight: "40%",
-
             backgroundColor: settings.logoColor,
-
             maskImage: `url("${fallbackUrl}")`,
-
             WebkitMaskImage: `url("${fallbackUrl}")`,
-
             maskSize: "contain",
-
             WebkitMaskSize: "contain",
-
             maskRepeat: "no-repeat",
-
             WebkitMaskRepeat: "no-repeat",
-
             maskPosition: "center",
-
             WebkitMaskPosition: "center",
-
           }}
-
         />
-
       )}
-
     </div>
-
   )
-
 }
-
-
 
 // Buat kanvas baru saat komponen dipasang karena konteks WebGL yang hilang tidak bisa dipakai kembali.
 
 // Gambar ulang hanya jika kanvas terlihat dan ada perubahan.
 
 function startEngine(wrap, live) {
-
   const canvas = document.createElement("canvas")
-
   canvas.setAttribute("aria-hidden", "true")
-
   canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;background:transparent;"
-
   wrap.appendChild(canvas)
-
-
-
   let renderer = null
-
   try {
-
     renderer = createRenderer(canvas)
-
   } catch (err) {
-
     console.error(err)
-
   }
 
   if (!renderer) {
-
     canvas.remove()
-
     return null
-
   }
 
-
-
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-
   let logo = null
-
   let time = reduceMotion ? 1.4 : 0 // Gunakan bingkai statis saat kaca menutupi logo.
-
   let playing = !reduceMotion
-
   let pauseLeft = 0
-
   let outro = 0
-
   let dirty = true
-
   let visible = false
-
   let lost = false
-
   let raf = 0
-
   let last = 0
 
-
-
   function tick(now) {
-
     raf = 0
-
     const dt = Math.min(0.1, (now - last) / 1000)
-
     last = now
-
     const { settings: P, loop, speed, time: fixed } = live.current
-
     const end = endOf(P)
-
     if (fixed !== undefined) {
 
       // Lanjutkan waktu setelah animasi selesai untuk menghitung jeda dan tahap blur.
-
       playing = false
-
       time = fixed
-
       outro = clamp01((fixed - end - Math.max(0.05, P.hold)) / OUTRO)
-
     } else if (playing && logo) {
-
       if (pauseLeft > 0) {
 
         // Tahan logo akhir sebelum mengaburkannya untuk memulai siklus berikutnya.
-
-
         pauseLeft -= dt
-
         const was = outro
-
         outro = clamp01(1 - pauseLeft / OUTRO)
-
         if (pauseLeft <= 0) {
-
           pauseLeft = 0
-
           outro = 0
-
           time = 0
-
         }
 
         if (outro !== was || time === 0) dirty = true
-
       } else {
-
         time += dt * speed
-
         if (time >= end) {
           time = end
           if (loop) {
@@ -1666,250 +1042,130 @@ function startEngine(wrap, live) {
         }
 
         dirty = true
-
       }
 
     }
 
     if (dirty && logo && renderer && !lost) {
-
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
-
       const cw = canvas.clientWidth
-
       const ch = canvas.clientHeight
-
       const w = Math.max(1, Math.round(cw * dpr))
-
       const h = Math.max(1, Math.round(ch * dpr))
-
       if (canvas.width !== w || canvas.height !== h) {
-
         canvas.width = w
-
         canvas.height = h
-
       }
 
       const tile = Math.min(P.tileSize, Math.min(cw, ch) / 1.75)
-
       renderer.render(frameAt(Math.min(time, end), P, outro), w, h, tile * dpr)
-
       dirty = false
-
     }
 
     if (visible && playing && logo && !lost) raf = requestAnimationFrame(tick)
-
   }
-
-
 
   function kick() {
-
     if (raf || !visible || lost) return
-
     last = performance.now()
-
     raf = requestAnimationFrame(tick)
-
   }
 
-
-
   const io = new IntersectionObserver(([entry]) => {
-
     visible = entry.isIntersecting
-
     if (visible) kick()
-
     else if (raf) {
-
       cancelAnimationFrame(raf)
-
       raf = 0
-
     }
 
   })
-
   io.observe(wrap)
-
   const ro = new ResizeObserver(() => {
-
     dirty = true
-
     kick()
-
   })
-
   ro.observe(wrap)
-
-
-
   const onLost = (e) => {
-
     e.preventDefault()
-
     lost = true
-
   }
 
   const onRestored = () => {
-
     lost = false
-
     try {
-
       renderer = createRenderer(canvas)
-
       if (renderer && logo) renderer.setLogo(logo)
-
     } catch (err) {
-
       console.error(err)
-
     }
 
     dirty = true
-
     kick()
-
   }
 
   canvas.addEventListener("webglcontextlost", onLost)
-
   canvas.addEventListener("webglcontextrestored", onRestored)
-
-
-
   return {
-
     setLogo(data) {
-
       logo = data
-
       renderer?.setLogo(data)
-
       if (!reduceMotion) {
-
         time = 0
-
         playing = true
-
         pauseLeft = 0
-
         outro = 0
-
       }
 
       dirty = true
-
       kick()
-
     },
-
     replay() {
-
       time = 0
-
       playing = true
-
       pauseLeft = 0
-
       outro = 0
-
       dirty = true
-
       kick()
-
     },
-
     invalidate() {
-
       dirty = true
-
       kick()
-
     },
-
     dispose() {
-
       if (raf) cancelAnimationFrame(raf)
-
       io.disconnect()
-
       ro.disconnect()
-
       canvas.removeEventListener("webglcontextlost", onLost)
-
       canvas.removeEventListener("webglcontextrestored", onRestored)
-
       renderer?.dispose()
-
       canvas.remove()
-
     },
-
   }
 
 }
 
-
-
-
 const MARK_21ST = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="247.7 247.8 330.4 330.4"><path fill-rule="evenodd" d="M543.595 247.8C562.596 247.8 578 263.209 578 282.217V492.158C578 494.06 576.46 495.6 574.559 495.6H471.345C469.445 495.6 467.906 497.141 467.906 499.042V574.758C467.906 576.66 466.364 578.2 464.464 578.2H282.12C263.118 578.2 247.714 562.791 247.714 543.783V499.499C247.714 497.081 248.988 494.84 251.061 493.597L374.676 419.4C377.484 417.714 376.542 413.562 373.535 413.054L372.915 413H251.156C249.254 413 247.714 411.46 247.714 409.558V333.842C247.714 331.941 249.254 330.4 251.156 330.4H381.893C383.792 330.4 385.334 328.86 385.334 326.958V251.242C385.334 249.341 386.874 247.8 388.773 247.8H543.595ZM388.773 330.4C386.874 330.4 385.334 331.941 385.334 333.842V492.158C385.334 494.06 386.874 495.6 388.773 495.6H464.464C466.364 495.6 467.906 494.06 467.906 492.158V333.842C467.906 331.941 466.364 330.4 464.464 330.4H388.773Z"/></svg>`
-
-
-
-
-
 
 /* Argumen opsional mengganti tampilan bawaan. Opsi tuning digabung dengan nilai bawaan. */
 
 export function GlassReveal21st({ tuning, ...props }) {
-
   return (
-
     <GlassIconReveal
-
       logo={MARK_21ST}
-
       label="21st.dev"
-
       look="light"
-
       logoColor="#0045ff"
-
       logoScale={0.6}
-
       finalScale={0.8}
-
       {...props}
-
       tuning={{
-
         startZoom: 2.3,
-
         ...tuning,
-
       }}
-
     />
-
   )
-
 }
-
-
-
-
-
-
-
-
-
-
 
 export { GlassIconReveal as LiquidGlassLogoReveal }
 export { GlassIconReveal }

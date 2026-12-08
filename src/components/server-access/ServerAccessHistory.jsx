@@ -104,8 +104,8 @@ export function ServerAccessHistory() {
                   {row.purpose || '-'}
                   <span className="block text-xs text-slate-500 dark:text-slate-400">{row.status}</span>
                 </td>
-                <td className="col-start-1 row-start-4 min-w-0 wrap-anywhere max-lg:text-[11px] lg:whitespace-nowrap lg:px-4 lg:py-4"><span className="lg:hidden">Login: </span><span className="tabular-nums">{formatDateTimeWIB(row.entry_time)}</span></td>
-                <td className="col-start-2 row-start-4 min-w-0 wrap-anywhere max-lg:text-[11px] lg:whitespace-nowrap lg:px-4 lg:py-4"><span className="lg:hidden">Logout: </span><span className="tabular-nums">{formatDateTimeWIB(row.exit_time)}</span></td>
+                <td className="col-start-1 row-start-4 min-w-0 wrap-anywhere max-lg:text-[11px] lg:whitespace-nowrap lg:px-4 lg:py-4"><span className="lg:hidden">Masuk: </span><span className="tabular-nums">{formatDateTimeWIB(row.entry_time)}</span></td>
+                <td className="col-start-2 row-start-4 min-w-0 wrap-anywhere max-lg:text-[11px] lg:whitespace-nowrap lg:px-4 lg:py-4"><span className="lg:hidden">Keluar: </span><span className="tabular-nums">{formatDateTimeWIB(row.exit_time)}</span></td>
               </tr>
             ))}
           </tbody>
