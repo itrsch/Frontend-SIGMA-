@@ -21,6 +21,7 @@ const HelpdeskPage = lazyWithRetry(() => import('./pages/HelpdeskPage').then((m)
 const AuditLogPage = lazyWithRetry(() => import('./pages/AuditLogPage').then((m) => ({ default: m.AuditLogPage })), 'AuditLogPage');
 const RestorePage = lazyWithRetry(() => import('./pages/RestorePage').then((m) => ({ default: m.RestorePage })), 'RestorePage');
 const ServerAccessPage = lazyWithRetry(() => import('./pages/ServerAccessPage').then((m) => ({ default: m.ServerAccessPage })), 'ServerAccessPage');
+const ServerAccessMonitorPage = lazyWithRetry(() => import('./pages/ServerAccessMonitorPage').then((m) => ({ default: m.ServerAccessMonitorPage })), 'ServerAccessMonitorPage');
 const Unauthorized = lazyWithRetry(() => import('./pages/Unauthorized').then((m) => ({ default: m.Unauthorized })), 'Unauthorized');
 
 const PageFallback = () => (
@@ -41,6 +42,7 @@ function App() {
                 <Route path="/" element={<LandingPage />} />
 
                 <Route path="/login" element={<Login />} />
+                <Route path="/server-access/monitor" element={<ServerAccessMonitorPage />} />
 
                 <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
                   <Route path="/dashboard" element={<ProtectedRoute allowedRoles={MENU_PERMISSIONS.dashboard}><Dashboard /></ProtectedRoute>} />
